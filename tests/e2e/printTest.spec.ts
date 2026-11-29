@@ -12,9 +12,10 @@ test('الطباعة التجريبية: إيصال من غير قالب بمق�
   const email = uniq('testprint');
   await registerShop(page, email, 'محل التجربة');
 
+  // صفحة الطباعة من غير افتتاحية ولا لوجو التحميل (بتتفتح في إطار كتير)
   await page.goto('/#/print/test/receipt');
-  await afterSplash(page);
   await expect(page.getByTestId('test-print')).toHaveAttribute('data-size', '80xauto');
+  expect(await page.evaluate(() => [!!document.querySelector('.z-\\[100\\]'), !!document.getElementById('boot')])).toEqual([false, false]);
   await expect(page.getByTestId('print-guides')).toBeVisible();
   await expect(page.getByTestId('test-no-template')).toBeVisible();
 
