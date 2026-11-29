@@ -71,6 +71,9 @@ test('ستيكر الجهاز في المصمم: 9 حقول ← بره الست�
   await expect(s.locator('[data-field=price]')).toContainText('700');
   await expect(s.locator('[data-field=remaining]')).toContainText('500');
   await expect(page.getByTestId('sticker-order')).toHaveCount(0);
+  const dev = s.locator('[data-field=device]');
+  await expect(dev).toHaveText('Samsung A35');
+  expect(await dev.evaluate((e) => [getComputedStyle(e).direction, getComputedStyle(e).textAlign])).toEqual(['ltr', 'right']);
   // الفلوس باسمها داخلة في مكانها (مش نازلة سطر ومستخبية)
   for (const k of ['price', 'paid', 'remaining'])
     expect(await s.locator(`[data-field=${k}]`).evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1), k).toBe(true);
@@ -79,6 +82,13 @@ test('ستيكر الجهاز في المصمم: 9 حقول ← بره الست�
   await afterSplash(page);
   await expect(s.locator('[data-field=customer]')).toHaveText('عميل الستيكر');
   await shot('sticker');
+
+  await page.goto('/#/settings?tab=print');
+  await afterSplash(page);
+  await expect(page.getByTestId('sticker-from-template')).toBeVisible();
+  await page.getByTestId('sticker-from-template').getByRole('link').click();
+  await expect(page.getByTestId('print-designer').getByTestId('tpl-doc')).toHaveValue('sticker');
+  await expect(page.getByTestId('tpl-field')).toHaveCount(9);
 
   // رجّع الافتراضي: الاستيكر القديم بالظبط
   await page.goto('/#/settings?tab=printers');
@@ -89,4 +99,8 @@ test('ستيكر الجهاز في المصمم: 9 حقول ← بره الست�
   await expect(page.getByText('رجع القالب الافتراضي')).toBeVisible();
   await page.goto(sticker);
   await expect(page.getByTestId('sticker-order')).toBeVisible();
+  await page.goto('/#/settings?tab=print');
+  await afterSplash(page);
+  await expect(page.getByTestId('sticker-preview')).toBeVisible();
+  await expect(page.getByTestId('sticker-from-template')).toHaveCount(0);
 });

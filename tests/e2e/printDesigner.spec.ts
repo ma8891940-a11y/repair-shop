@@ -33,8 +33,11 @@ test('مصمم الطباعة: طابعة جاهزة ← إخفاء خانة ←
   await d.getByTestId('tpl-printer').selectOption({ index: 1 });
   await d.locator('[data-testid="tpl-block"][data-key="paid"]').getByTestId('tpl-toggle').click();
   await expect(d.getByTestId('tpl-preview')).toBeVisible();
-  await d.getByTestId('tpl-save').click();
-  await expect(page.getByText('اتحفظ القالب')).toBeVisible();
+  // ضغطتين ورا بعض: حفظ واحد، ومن غير رسالة "مش موجود" أو "مكرر"
+  await d.getByTestId('tpl-save').dblclick();
+  await expect(page.getByText('اتحفظ القالب')).toHaveCount(1);
+  await page.waitForTimeout(1500);
+  await expect(page.getByText('اتحفظ القالب')).toHaveCount(1);
 
   // الفاتورة الحقيقية (من غير معاينة) دلوقتي من غير المدفوع، والإجمالي والباقي من البرنامج زي ما هم
   await page.goto(inv.replace('?preview=1', ''));
