@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react';
 import { useBranch } from '../../app/branch';
@@ -145,7 +146,9 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
   const toast = useToast();
   // كشف الحساب والسند ليهم صفحة طباعة لصاحب صلاحية الوضع المالي بس
   const finance = usePerms().grant('finance');
-  const [doc, setDoc] = useState<PrintDoc>('receipt');
+  // ?doc=sticker: الفتح على نوع معيّن (من الإعدادات ← الطباعة)
+  const [params] = useSearchParams();
+  const [doc, setDoc] = useState<PrintDoc>(() => (DOCS as string[]).includes(params.get('doc') ?? '') ? (params.get('doc') as PrintDoc) : 'receipt');
   // الستيكر قالب حر (StickerDesigner)، والباقي خانات بالترتيب
   const flow = doc !== 'sticker';
   const fdoc = doc as TemplateDoc;
@@ -175,6 +178,20 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
   const pr = printers.find((x) => x.id === printer);
   const widthMm = pr?.width_mm ?? (doc === 'receipt' ? 76 : doc === 'barcode' ? 50 : 210);
   const upd = (i: number, p: Partial<Block>) => setBlocks((bs) => bs.map((b, j) => (j === i ? { ...b, ...p } : b)));
+  // ضغطتين ورا بعض: طلب واحد بس (الـ ref قبل ما الزرار يتقفل في الرسم)
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const once = (fn: () => Promise<unknown>) => async () => {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      await fn();
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  };
   async function save() {
     const row = { doc, branch_id: branch || null, printer_id: printer || null, name: t(`printers.docs.${doc}`), blocks, is_default: true };
     const { data: done, error: e } = current
@@ -319,10 +336,10 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
             <Button size="sm" variant="ghost" icon={<Plus className="size-4" />} onClick={() => setBlocks((bs) => [...bs, { key: 'text', show: true, size: 'md', align: 'start', bold: false, text: '' }])} data-testid="tpl-add-text">
               {t('printers.addText')}
             </Button>
-            <Button size="sm" variant="ghost" icon={<RotateCcw className="size-4" />} needsNet onClick={() => void reset()} data-testid="tpl-reset">
+            <Button size="sm" variant="ghost" icon={<RotateCcw className="size-4" />} needsNet disabled={busy} onClick={once(reset)} data-testid="tpl-reset">
               {t('printers.reset')}
             </Button>
-            <Button size="sm" variant="primary" needsNet onClick={() => void save()} data-testid="tpl-save">
+            <Button size="sm" variant="primary" needsNet disabled={busy} onClick={once(save)} data-testid="tpl-save">
               {t('printers.save')}
             </Button>
             {sample && (

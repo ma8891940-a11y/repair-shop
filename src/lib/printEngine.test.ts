@@ -40,6 +40,12 @@ describe('محرّك الطباعة (50.6)', () => {
       position: 'absolute', left: '2.5mm', top: '4mm', width: '30mm', height: '5mm', fontSize: '9pt', fontWeight: 700, textAlign: 'center',
     });
   });
+  it('المحاذاة يمين/شمال من لغة القالب (مش من اتجاه الكلام نفسه)', () => {
+    const f = { key: 'device', x: 0, y: 0, w: 20, h: 4, font: 'sans' as const, pt: 9, align: 'start' as const, bold: false };
+    expect(freeStyle(f).textAlign).toBe('right');
+    expect(freeStyle(f, 'ltr').textAlign).toBe('left');
+    expect(freeStyle({ ...f, align: 'end' }).textAlign).toBe('left');
+  });
   it('حقل أقصر من سطرين: سطر واحد و"..."، والأطول بيلف', () => {
     const f = { key: 'terms', x: 0, y: 0, w: 30, font: 'sans' as const, pt: 10, align: 'start' as const, bold: false };
     expect(freeStyle({ ...f, h: 4 })).toMatchObject({ whiteSpace: 'nowrap', textOverflow: 'ellipsis' });

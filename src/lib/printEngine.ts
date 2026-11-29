@@ -76,8 +76,11 @@ export function planCss(p: PagePlan): string {
   return `@page { size: ${p.w}mm ${p.h ? `${p.h}mm` : 'auto'}; margin: ${p.margin}mm; }`;
 }
 
-/** مكان الحقل الحر بالمللي من شمال الورقة وفوقها (ثابت في العربي والإنجليزي، زي الورق نفسه) */
-export function freeStyle(f: FreeField) {
+/**
+ * مكان الحقل الحر بالمللي من شمال الورقة وفوقها (ثابت في العربي والإنجليزي، زي الورق نفسه).
+ * المحاذاة يمين/شمال حسب لغة القالب (الحقل نفسه dir="auto" عشان الـ "..." تيجي في آخر الكلام بأي لغة).
+ */
+export function freeStyle(f: FreeField, dir: 'rtl' | 'ltr' = 'rtl') {
   return {
     position: 'absolute' as const,
     left: `${f.x}mm`,
@@ -87,7 +90,7 @@ export function freeStyle(f: FreeField) {
     fontFamily: FONT_CSS[f.font],
     fontSize: `${f.pt}pt`,
     fontWeight: f.bold ? 700 : 400,
-    textAlign: f.align,
+    textAlign: f.align === 'center' ? ('center' as const) : (f.align === 'start') === (dir === 'rtl') ? ('right' as const) : ('left' as const),
     lineHeight: 1.15,
     overflow: 'hidden' as const,
     // حقل أقصر من سطرين: سطر واحد و"..." (زي الاستيكر القديم)، بدل ما الباقي ينزل سطر ويختفي

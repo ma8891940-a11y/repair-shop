@@ -138,7 +138,7 @@ export function FreePage({ plan, fields, values, caps, bgUrl, guides, testid = '
         {bgUrl && plan.bg && <img src={bgUrl} alt="" data-testid="print-bg" data-print={plan.bg.print ? 'yes' : 'no'} className={plan.bg.print ? undefined : 'print:hidden'} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />}
         {guides && <Guides plan={plan} height={h} />}
         {fields.map((f, i) => (
-          <div key={`${f.key}-${i}`} data-field={f.key} style={{ ...freeStyle(f), ...(guides ? { outline: '0.2mm dotted #000' } : {}) }}>
+          <div key={`${f.key}-${i}`} data-field={f.key} dir="auto" style={{ ...freeStyle(f, plan.lang === 'en' ? 'ltr' : 'rtl'), ...(guides ? { outline: '0.2mm dotted #000' } : {}) }}>
             {f.cap && caps?.[f.key] ? `${caps[f.key]}: ` : null}
             {f.key === 'text' ? f.text : values[f.key]}
           </div>
