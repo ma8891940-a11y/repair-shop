@@ -3439,7 +3439,7 @@
     "saved": "Template saved",
     "testPrint": "Test print",
     "preview": "Preview at real size ({{w}}mm)",
-    "noDevice": "The preview appears after the first device is recorded",
+    "noDevice": "The statement and voucher preview needs finance permission.",
     "f": {
       "paperW": "Sticker width (mm)",
       "paperH": "Sticker height (mm)",

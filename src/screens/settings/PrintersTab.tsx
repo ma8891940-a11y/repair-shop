@@ -17,6 +17,7 @@ import { useToast } from '../../ui/Toast';
 import { cn } from '../../ui/cn';
 import type { PrintDoc } from '../../lib/printLayout';
 import { StickerDesigner } from './StickerDesigner';
+import { SAMPLE_ID } from '../../app/print/sample';
 
 interface PrinterRow {
   id: string;
@@ -228,7 +229,7 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
   }
   // الورقة اللي بتتعاين وبتتطبع تجربة: آخر جهاز (أو سند أو بيع أو صنف)، وكشف الحساب على أول خزنة.
   // 50.7د: من غيرهم بيانات تجريبية ثابتة (sample)، فالمعاينة شغالة من أول يوم. الكشف والسند لصاحب صلاحية الوضع المالي بس (صفحتهم)
-  const S = 'sample';
+  const S = SAMPLE_ID;
   const sample =
     doc === 'statement'
       ? finance

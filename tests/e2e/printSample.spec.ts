@@ -23,7 +23,8 @@ test('المعاينة من غير بيانات: الإيصال والفاتور
     ['invoice', 'print-invoice', 'أحمد محمود'],
     ['sale', 'print-sale', 'شاحن 20 وات'],
     ['voucher', 'print-voucher', 'أحمد محمود'],
-    ['statement', 'print-statement', 'أحمد محمود'],
+    // الكشف على أول خزنة حقيقية (موجودة من أول يوم)، فاضي برصيد صفر
+    ['statement', 'print-statement', 'الرصيد الافتتاحي'],
   ];
   for (const [doc, testid, text] of cases) {
     await d.getByTestId('tpl-doc').selectOption(doc);
