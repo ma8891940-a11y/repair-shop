@@ -157,11 +157,13 @@ export function stickerLayout(st: Pick<StickerSettings, 'w' | 'h'>): PrintLayout
   line(fs.name, full('customer', { bold: true }));
   line(fs.phone, full('phone', { font: 'mono', bold: true }));
   line(fs.issue, [{ key: 'device', x: r1(inner - dev), w: dev }, { key: 'issue', x: 0, w: r1(inner - dev) }]);
-  line(fs.money, [
+  // حجم الفلوس من العرض: "التكلفة: 1,500" حوالي 13 حرف، والحرف العربي العريض حوالي 0.55 من حجم الخط
+  const money = Math.min(fs.money, half / (13 * 0.55));
+  line(money, [
     { key: 'price', x: half, w: right, bold: true, cap: true },
     { key: 'paid', x: 0, w: half, bold: true, cap: true },
   ]);
-  line(fs.money, [
+  line(money, [
     { key: 'remaining', x: half, w: right, bold: true, cap: true },
     { key: 'date', x: 0, w: half },
   ]);
