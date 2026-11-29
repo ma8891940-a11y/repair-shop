@@ -40,7 +40,7 @@ export function TestPrint() {
   // الاستيكر من غير ملف طابعة: الإزاحة من الإعدادات ← الطباعة (زي StickerLabel)
   const plan = doc === 'sticker' && !data?.printer ? { ...base, dx: sticker.dx, dy: sticker.dy } : base;
   const bgUrl = useBgUrl(shop.id, plan.bg?.file);
-  const ready = data !== undefined && (!plan.bg || !!bgUrl);
+  const ready = data !== undefined && (!plan.bg || bgUrl !== null);
   useEffect(() => {
     if (!ready || !embed) return;
     const tm = setTimeout(() => window.print(), 150);
