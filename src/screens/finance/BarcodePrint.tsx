@@ -12,6 +12,7 @@ import { useFormat } from '../../i18n/format';
 import { Barcode } from '../../ui/Barcode';
 import { Skeleton } from '../../ui/Feedback';
 import { cn } from '../../ui/cn';
+import { SAMPLE_ID, sampleItem } from '../../app/print/sample';
 import { blockStyle, type PrinterRow } from '../../lib/printEngine';
 import { FreePage, Offset, PageStyle, loadForPrint, useDocPlan } from '../../app/print/engine';
 
@@ -36,7 +37,8 @@ export function BarcodePrint() {
   const br = useBranch();
   const navigate = useNavigate();
   const { data, error } = useLoad(async () => {
-    const item = must(await supabase.from('items').select('id, name, barcode, sale_price').eq('id', id).maybeSingle()) as { id: string; name: string; barcode: string | null; sale_price: number | null } | null;
+    // 50.7د: صنف تجريبي ثابت (المعاينة من غير أصناف بباركود)
+    const item = id === SAMPLE_ID ? sampleItem(t) : (must(await supabase.from('items').select('id, name, barcode, sale_price').eq('id', id).maybeSingle()) as { id: string; name: string; barcode: string | null; sale_price: number | null } | null);
     const tmpl = await loadForPrint('barcode', br.working?.id, undefined, preview);
     const tpl = tmpl?.mode === 'flow' && tmpl.blocks != null ? normalizeBlocks('barcode', tmpl.blocks) : null;
     // في المعاينة: الطابعة اللي متختارة في المصمم دلوقتي (حتى قبل الحفظ)

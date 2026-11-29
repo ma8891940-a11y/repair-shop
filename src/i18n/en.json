@@ -3439,7 +3439,7 @@
     "saved": "Template saved",
     "testPrint": "Test print",
     "preview": "Preview at real size ({{w}}mm)",
-    "noDevice": "The preview appears after the first device is recorded",
+    "noDevice": "The statement and voucher preview needs finance permission.",
     "f": {
       "paperW": "Sticker width (mm)",
       "paperH": "Sticker height (mm)",
@@ -4056,7 +4056,7 @@
       "shopName": "Repair shop",
       "shopPhone": "01000000000",
       "shopAddress": "Tahrir St, Cairo",
-      "orderNo": "A-2026-0001",
+      "orderNo": "2026-0001",
       "entryNo": "1024",
       "customer": "Ahmed Mahmoud",
       "phone": "01012345678",
@@ -4071,7 +4071,8 @@
       "method": "Cash",
       "memo": "Payment on account",
       "itemName": "20W charger",
-      "code": "6221234567890"
+      "code": "6221234567890",
+      "cashbox": "Drawer cash"
     }
   },
   "printCap": {

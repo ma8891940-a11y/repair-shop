@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { errorMessage } from '../../lib/errors';
 import { FONTS, FREE_FIELDS, MM, PT, templateError, type FreeField, type PrintLayout } from '../../lib/printLayout';
 import { readPrint, stickerLayout } from '../../lib/printPlan';
+import { SAMPLE_ID } from '../../app/print/sample';
 import { Button } from '../../ui/Button';
 import { Field, Input } from '../../ui/Field';
 import { Alert } from '../../ui/Feedback';
@@ -199,13 +200,10 @@ export function StickerDesigner({ current, branch, printer, lastDevice, onSaved 
       </div>
       <div className="flex min-w-0 flex-col gap-2">
         <div className="readout-label">{t('printers.preview', { w: paper.w })}</div>
-        {lastDevice ? (
-          <div className="overflow-auto rounded-md border border-glass-border bg-white p-2">
-            <iframe title={t('printers.preview', { w: paper.w })} src={`${window.location.pathname}#/print/sticker/${lastDevice}?preview=1&embed=1&v=${v}`} style={{ width: `${(Number(paper.w) || 40) + 10}mm`, height: `${(Number(paper.h) || 30) + 20}mm`, border: 0, background: 'white' }} data-testid="tpl-preview" />
-          </div>
-        ) : (
-          <p className="text-xs text-fg-3">{t('printers.noDevice')}</p>
-        )}
+        {/* 50.7د: من غير أجهزة: الجهاز التجريبي (sample) */}
+        <div className="overflow-auto rounded-md border border-glass-border bg-white p-2">
+          <iframe title={t('printers.preview', { w: paper.w })} src={`${window.location.pathname}#/print/sticker/${lastDevice ?? SAMPLE_ID}?preview=1&embed=1&v=${v}`} style={{ width: `${(Number(paper.w) || 40) + 10}mm`, height: `${(Number(paper.h) || 30) + 20}mm`, border: 0, background: 'white' }} data-testid="tpl-preview" />
+        </div>
       </div>
     </div>
   );

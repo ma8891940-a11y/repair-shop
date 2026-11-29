@@ -17,6 +17,7 @@ import { useToast } from '../../ui/Toast';
 import { cn } from '../../ui/cn';
 import type { PrintDoc } from '../../lib/printLayout';
 import { StickerDesigner } from './StickerDesigner';
+import { SAMPLE_ID } from '../../app/print/sample';
 
 interface PrinterRow {
   id: string;
@@ -226,27 +227,23 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
     toast({ tone: 'ok', title: t('printers.resetDone') });
     onSaved();
   }
-  // الورقة اللي بتتعاين وبتتطبع تجربة: آخر جهاز، وكشف الحساب على أول خزنة
+  // الورقة اللي بتتعاين وبتتطبع تجربة: آخر جهاز (أو سند أو بيع أو صنف)، وكشف الحساب على أول خزنة.
+  // 50.7د: من غيرهم بيانات تجريبية ثابتة (sample)، فالمعاينة شغالة من أول يوم. الكشف والسند لصاحب صلاحية الوضع المالي بس (صفحتهم)
+  const S = SAMPLE_ID;
   const sample =
     doc === 'statement'
-      ? finance && cashbox
-        ? `print/statement/cashbox/${cashbox}`
+      ? finance
+        ? `print/statement/cashbox/${cashbox ?? S}`
         : null
       : doc === 'voucher'
-        ? finance && lastVoucher
-          ? `print/voucher/${lastVoucher}`
+        ? finance
+          ? `print/voucher/${lastVoucher ?? S}`
           : null
         : doc === 'sale'
-          ? lastSale
-            ? `print/sale/${lastSale}`
-            : null
+          ? `print/sale/${lastSale ?? S}`
           : doc === 'barcode'
-            ? lastBarcode
-              ? `print/barcode/${lastBarcode}`
-              : null
-        : lastDevice
-          ? `print/${doc}/${lastDevice}`
-          : null;
+            ? `print/barcode/${lastBarcode ?? S}`
+            : `print/${doc}/${lastDevice ?? S}`;
   // الملصق: المقاس من الطابعة اللي متختارة دلوقتي (حتى قبل الحفظ)
   const previewUrl = useMemo(
     () => (sample ? `${window.location.pathname}#/${sample}?preview=1&embed=1&v=${v}${doc === 'barcode' ? `&printer=${printer}` : ''}` : null),

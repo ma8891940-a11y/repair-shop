@@ -62,7 +62,7 @@ export function TestPrint() {
   const height = plan.h ?? 100;
 
   return (
-    <div className="min-h-dvh bg-white text-black">
+    <div className="flow-root min-h-dvh bg-white text-black">
       {/* حافة الورقة = حافة الصفحة: الهامش مرسوم خط متقطع */}
       <PageStyle plan={{ ...plan, h: height, margin: 0 }} />
       <div className={`flex flex-wrap items-center gap-3 border-b border-neutral-200 bg-neutral-50 px-4 py-3 print:hidden${embed ? ' hidden' : ''}`}>

@@ -19,6 +19,8 @@ import { cn } from '../../ui/cn';
 import { blockStyle, type PagePlan } from '../../lib/printEngine';
 import { FlowBg, FreePage, Offset, PageStyle, loadForPrint, useDocPlan } from '../../app/print/engine';
 import { VOUCHER_SOURCES } from '../../lib/ledger';
+import { SAMPLE_ID, sampleSale, sampleStatement, sampleVoucher } from '../../app/print/sample';
+import i18n from 'i18next';
 
 export function PrintFrame({ ready, children, plan, bgUrl = null, free = false }: { ready: boolean; children: React.ReactNode; plan?: PagePlan; bgUrl?: string | null; free?: boolean }) {
   useBackground('off');
@@ -93,9 +95,12 @@ export function StatementPrint() {
   const preview = params.get('preview') === '1';
   const previewV = params.get('v');
   const { data } = useLoad(async () => {
-    const st = await rpc<Statement>('statement', { p_kind: kind, p_id: id, p_from: range.from.toISOString(), p_to: range.to.toISOString() });
+    // 50.7د: كشف تجريبي ثابت (المعاينة من غير حركات)
+    const sample = id === SAMPLE_ID;
+    const st = sample ? sampleStatement() : await rpc<Statement>('statement', { p_kind: kind, p_id: id, p_from: range.from.toISOString(), p_to: range.to.toISOString() });
     let name = '';
-    if (kind === 'linked') {
+    if (sample) name = i18n.t('printTest.sample.party');
+    else if (kind === 'linked') {
       const li = await loadLink('link', id);
       name = li ? `${li.customer} ⇄ ${li.supplier}` : '';
     } else {
@@ -256,6 +261,11 @@ export function VoucherPrint() {
   const preview = params.get('preview') === '1';
   const previewV = params.get('v');
   const { data, error } = useLoad(async () => {
+    // 50.7د: سند تجريبي ثابت، من غير قراية من القاعدة ولا تجميد وثيقة
+    if (id === SAMPLE_ID) {
+      const tmpl = await loadForPrint('voucher', br.working?.id, undefined, preview);
+      return { ...sampleVoucher(i18n.t.bind(i18n)), tpl: tmpl?.mode === 'flow' && tmpl.blocks != null ? normalizeBlocks('voucher', tmpl.blocks) : null, tmpl };
+    }
     const e = must(await supabase.from('journal_entries').select('id, entry_no, occurred_at, source_type, memo, branch_id').eq('id', id).maybeSingle()) as
       | { id: string; entry_no: number; occurred_at: string; source_type: string; memo: string | null; branch_id: string | null }
       | null;
@@ -429,8 +439,10 @@ export function SaleInvoicePrint() {
   const preview = params.get('preview') === '1';
   const previewV = params.get('v');
   const { data, error } = useLoad(async () => {
-    const inv = (await rpc('sale_invoice', { p_entry: id })) as SaleInvoice;
-    const tmpl = await loadForPrint('sale', inv.branch_id ?? br.working?.id, params.get('test') === '1' ? undefined : id, preview);
+    // 50.7د: بيع تجريبي ثابت، من غير قراية من القاعدة ولا تجميد وثيقة
+    const sample = id === SAMPLE_ID;
+    const inv = sample ? (sampleSale(i18n.t.bind(i18n)) as SaleInvoice) : ((await rpc('sale_invoice', { p_entry: id })) as SaleInvoice);
+    const tmpl = await loadForPrint('sale', inv.branch_id ?? br.working?.id, sample || params.get('test') === '1' ? undefined : id, preview);
     const tpl = tmpl?.mode === 'flow' && tmpl.blocks != null ? normalizeBlocks('sale', tmpl.blocks) : null;
     return { inv, tpl, tmpl };
   }, [id, preview, previewV, br.working?.id]);
