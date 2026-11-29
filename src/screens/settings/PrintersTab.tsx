@@ -185,8 +185,8 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
   }, [doc, branch, current?.id]);
   // القالب كله (الخلفية واللغة المحفوظين زي ما هم)، والمقاس الجديد أو من غيره
   const layout = useMemo((): PrintLayout => {
-    const { paper: _old, ...rest } = (current?.layout ?? {}) as PrintLayout;
-    void _old;
+    const rest = { ...((current?.layout ?? {}) as PrintLayout) };
+    delete rest.paper;
     const p = paper.kind === 'custom' ? { kind: 'custom' as const, w: num(paper.w), h: paper.h.trim() === '' ? null : num(paper.h) } : paper.kind ? { kind: paper.kind } : null;
     return p ? { ...rest, paper: p } : rest;
   }, [current?.layout, paper]);
@@ -297,7 +297,7 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
               <Field label={t('printers.paper.label')}>
                 <Select value={paper.kind} onChange={(e) => setPaper((p) => ({ ...p, kind: e.target.value as PaperKind }))} data-testid="tpl-paper">
                   <option value="">{t('printers.paper.fromPrinter')}</option>
-                  {(['40x30', '58', '80', 'a4', 'custom'] as const).map((k) => (
+                  {(fdoc === 'receipt' ? (['58', '80', 'custom'] as const) : fdoc === 'barcode' ? (['40x30', 'custom'] as const) : (['a4', 'custom'] as const)).map((k) => (
                     <option key={k} value={k}>
                       {t(`printers.paper.${k}`)}
                     </option>
@@ -326,6 +326,11 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
               <Field label={t('printers.paper.h')}>
                 <Input type="number" inputMode="numeric" mono dir="ltr" value={paper.h} placeholder={t('printers.auto')} onChange={(e) => setPaper((p) => ({ ...p, h: e.target.value }))} data-testid="tpl-paper-h" />
               </Field>
+            </div>
+          )}
+          {flow && pr && chosen && pr.width_mm !== chosen.w && (
+            <div data-testid="tpl-paper-mismatch">
+              <Alert tone="info">{t('printers.paper.mismatch', { printer: pr.width_mm, paper: chosen.w })}</Alert>
             </div>
           )}
           {flow && err && (
