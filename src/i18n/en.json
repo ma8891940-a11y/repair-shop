@@ -2720,7 +2720,9 @@
     "testPrint": "Test print",
     "preview": "Real-size preview ({{w}}×{{h}} mm)",
     "sampleName": "Ahmed Mohamed",
-    "sampleIssue": "Samsung A54 · broken screen"
+    "sampleIssue": "Samsung A54 · broken screen",
+    "fromTemplate": "A sticker template is saved in the print designer: the sticker size, text positions and frame now come from it, so the size and frame here have no effect (copies, and the offset when no printer is set, still come from here).",
+    "openDesigner": "Open the sticker designer"
   },
   "export": {
     "button": "Export",
@@ -3350,7 +3352,7 @@
       "a5": "A5",
       "dot": "Dot matrix"
     },
-    "direct": "Direct printing without the print dialog needs a free helper app on the computer (QZ Tray). Steps in README → Direct printing.",
+    "direct": "Direct printing without the print dialog is not supported. Choose the printer once in the browser print dialog, and the browser will remember it.",
     "designer": "Print designer",
     "doc": "Document",
     "docs": {

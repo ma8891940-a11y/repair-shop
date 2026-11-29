@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react';
 import { useBranch } from '../../app/branch';
@@ -80,7 +81,21 @@ export function PrintersTab() {
     };
   }, []);
   const [preset, setPreset] = useState(0);
+  // ضغطتين ورا بعض (أو لمستين على الموبايل) كانوا بيضيفوا طابعتين: طلب واحد بس لحد ما يخلص
+  const [adding, setAdding] = useState(false);
+  const addLock = useRef(false);
   async function addPrinter() {
+    if (addLock.current) return;
+    addLock.current = true;
+    setAdding(true);
+    try {
+      await insertPrinter();
+    } finally {
+      addLock.current = false;
+      setAdding(false);
+    }
+  }
+  async function insertPrinter() {
     const p = PRINTER_PRESETS[preset];
     const { error } = await supabase.from('printers').insert({ id: crypto.randomUUID(), shop_id: crypto.randomUUID(), branch_id: wide ? null : br.working?.id, name: p.model, kind: p.kind, model: p.model, width_mm: p.width_mm, height_mm: p.height_mm, margin_mm: p.margin_mm });
     if (error) return toast({ tone: 'danger', title: errorMessage(error) });
@@ -108,7 +123,7 @@ export function PrintersTab() {
                 ))}
               </Select>
             </Field>
-            <Button icon={<Plus className="size-4" />} needsNet onClick={() => void addPrinter()} className="mb-5" data-testid="printer-add">
+            <Button icon={<Plus className="size-4" />} needsNet loading={adding} onClick={() => void addPrinter()} className="mb-5" data-testid="printer-add">
               {t('printers.add')}
             </Button>
           </div>
@@ -119,7 +134,7 @@ export function PrintersTab() {
               {data.printers.map((x) => (
                 <li key={x.id}>
                   <fieldset disabled={!mayEdit(x.branch_id)} className="m-0 grid min-w-0 border-0 grid-cols-2 items-end gap-2 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto_80px_80px_80px_auto] disabled:opacity-60" data-testid="printer-row">
-                  <Input defaultValue={x.name} onBlur={(e) => e.target.value.trim() && e.target.value !== x.name && void updPrinter(x, { name: e.target.value.trim() })} aria-label={t('printers.name')} maxLength={60} />
+                  <Input defaultValue={x.name} onBlur={(e) => e.target.value.trim() && e.target.value !== x.name && void updPrinter(x, { name: e.target.value.trim() })} aria-label={t('printers.name')} maxLength={60} dir="auto" />
                   <span className="text-2xs text-fg-3">{t(`printers.kinds.${x.kind}`)}</span>
                   <Input mono inputMode="numeric" defaultValue={x.width_mm} onBlur={(e) => Number(e.target.value) !== x.width_mm && void updPrinter(x, { width_mm: Number(e.target.value) })} aria-label={t('printers.width')} suffix="mm" />
                   <Input mono inputMode="numeric" defaultValue={x.height_mm ?? ''} onBlur={(e) => void updPrinter(x, { height_mm: e.target.value ? Number(e.target.value) : null })} aria-label={t('printers.height')} placeholder={t('printers.auto')} suffix="mm" />
@@ -145,7 +160,9 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
   const toast = useToast();
   // كشف الحساب والسند ليهم صفحة طباعة لصاحب صلاحية الوضع المالي بس
   const finance = usePerms().grant('finance');
-  const [doc, setDoc] = useState<PrintDoc>('receipt');
+  // ?doc=sticker: الفتح على نوع معيّن (من الإعدادات ← الطباعة)
+  const [params] = useSearchParams();
+  const [doc, setDoc] = useState<PrintDoc>(() => (DOCS as string[]).includes(params.get('doc') ?? '') ? (params.get('doc') as PrintDoc) : 'receipt');
   // الستيكر قالب حر (StickerDesigner)، والباقي خانات بالترتيب
   const flow = doc !== 'sticker';
   const fdoc = doc as TemplateDoc;
@@ -175,6 +192,20 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
   const pr = printers.find((x) => x.id === printer);
   const widthMm = pr?.width_mm ?? (doc === 'receipt' ? 76 : doc === 'barcode' ? 50 : 210);
   const upd = (i: number, p: Partial<Block>) => setBlocks((bs) => bs.map((b, j) => (j === i ? { ...b, ...p } : b)));
+  // ضغطتين ورا بعض: طلب واحد بس (الـ ref قبل ما الزرار يتقفل في الرسم)
+  const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const once = (fn: () => Promise<unknown>) => async () => {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    try {
+      await fn();
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  };
   async function save() {
     const row = { doc, branch_id: branch || null, printer_id: printer || null, name: t(`printers.docs.${doc}`), blocks, is_default: true };
     const { data: done, error: e } = current
@@ -319,10 +350,10 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
             <Button size="sm" variant="ghost" icon={<Plus className="size-4" />} onClick={() => setBlocks((bs) => [...bs, { key: 'text', show: true, size: 'md', align: 'start', bold: false, text: '' }])} data-testid="tpl-add-text">
               {t('printers.addText')}
             </Button>
-            <Button size="sm" variant="ghost" icon={<RotateCcw className="size-4" />} needsNet onClick={() => void reset()} data-testid="tpl-reset">
+            <Button size="sm" variant="ghost" icon={<RotateCcw className="size-4" />} needsNet disabled={busy} onClick={once(reset)} data-testid="tpl-reset">
               {t('printers.reset')}
             </Button>
-            <Button size="sm" variant="primary" needsNet onClick={() => void save()} data-testid="tpl-save">
+            <Button size="sm" variant="primary" needsNet disabled={busy} onClick={once(save)} data-testid="tpl-save">
               {t('printers.save')}
             </Button>
             {sample && (
