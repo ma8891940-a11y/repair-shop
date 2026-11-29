@@ -12,6 +12,7 @@ import type { PrintLayout } from '../lib/printLayout';
 import { readVat } from '../lib/vat';
 import { cn } from '../ui/cn';
 import { StickerLabel, StickerTest } from '../app/print/StickerLabel';
+import { SAMPLE_ID, sampleDevice } from '../app/print/sample';
 import { useTranslation } from 'react-i18next';
 import { useMe } from '../app/auth';
 import { useBranch } from '../app/branch';
@@ -63,24 +64,28 @@ export function PrintScreen() {
 
   const { data, error } = useLoad(async () => {
     if (isTest) return null;
-    const d = must(await supabase.from('devices').select('*').eq('id', id).maybeSingle()) as Device | null;
+    // 50.7د: جهاز تجريبي ثابت (المعاينة في محل لسه ما استلمش أجهزة)، من غير أي قراية من القاعدة
+    const sample = id === SAMPLE_ID ? sampleDevice(t, br.working?.id) : null;
+    const d = sample ? sample.d : (must(await supabase.from('devices').select('*').eq('id', id).maybeSingle()) as Device | null);
     if (!d) throw new Error('E_NOT_FOUND');
-    const [c, k] = await Promise.all([
-      supabase.from('customers').select('id, name, phone, area').eq('id', d.customer_id).maybeSingle(),
-      supabase.from('device_costs').select('id, device_id, estimated_cost, final_cost').eq('device_id', id).maybeSingle(),
-    ]);
-    const parts = kind === 'invoice' ? ((await supabase.rpc('device_parts', { p_device: id })).data ?? []) as { item_id: string; name: string; qty: number }[] : [];
+    const [c, k] = sample
+      ? [{ data: sample.c }, { data: sample.k }]
+      : await Promise.all([
+          supabase.from('customers').select('id, name, phone, area').eq('id', d.customer_id).maybeSingle(),
+          supabase.from('device_costs').select('id, device_id, estimated_cost, final_cost').eq('device_id', id).maybeSingle(),
+        ]);
+    const parts = sample ? (kind === 'invoice' ? sample.parts : []) : kind === 'invoice' ? ((await supabase.rpc('device_parts', { p_device: id })).data ?? []) as { item_id: string; name: string; qty: number }[] : [];
     // المدفوع والفاضل (الاستيكر والفاتورة)
-    const money = kind === 'sticker' || kind === 'invoice' || kind === 'receipt-a4' ? ((await supabase.rpc('device_money', { p_device: id })).data as { final: number | null; paid: number; due: number } | null) : null;
+    const money = sample ? sample.money : kind === 'sticker' || kind === 'invoice' || kind === 'receipt-a4' ? ((await supabase.rpc('device_money', { p_device: id })).data as { final: number | null; paid: number; due: number } | null) : null;
     // R5: الضريبة من قيد التسليم نفسه (لو المحل مسجّل والجهاز اتسلّم)
-    const vat = kind === 'invoice' ? ((await supabase.rpc('device_vat', { p_device: id })).data as { vat: number; gross: number; net: number } | null) : null;
+    const vat = !sample && kind === 'invoice' ? ((await supabase.rpc('device_vat', { p_device: id })).data as { vat: number; gross: number; net: number } | null) : null;
     // U5: قالب الفرع (أو المحل) الافتراضي لنوع الورقة ده، وملف الطابعة بتاعه
     let tpl: Block[] | null = null;
     let tmpl: LoadedTemplate | null = null;
     if (kind === 'receipt' || kind === 'receipt-a4' || kind === 'invoice') {
       // 50.6: الفاتورة بشكلها من أول طباعة (آخر فاتورة مش متلغية)، والمعاينة من غير ما تتجمّد
       let ref: string | undefined;
-      if (kind === 'invoice' && !preview && params.get('test') !== '1') {
+      if (kind === 'invoice' && !preview && !sample && params.get('test') !== '1') {
         const inv = ((await supabase.rpc('repair_invoices_of', { p_device: id })).data ?? []) as { id: string; reversed: boolean }[];
         ref = [...inv].reverse().find((x) => !x.reversed)?.id;
       }
@@ -204,7 +209,7 @@ export function PrintScreen() {
     .filter(Boolean);
 
   return (
-    <div className="min-h-dvh bg-white text-black">
+    <div className="flow-root min-h-dvh bg-white text-black">
       {/* الاستيكر: الصفحة بالمقاس بالظبط والهوامش صفر، وكل نسخة في صفحة لوحدها */}
       {isDoc || (isSticker && free) ? <PageStyle plan={plan} /> : <style>{`@page { size: ${pageSize(isTest ? 'sticker' : (kind as PrintDoc), st)}; margin: ${isSticker || isTest ? '0' : isLabel ? '1mm' : thermal ? '3mm' : '14mm'}; }${isSticker || isTest ? ' @media print { html, body { margin: 0 !important; padding: 0 !important; } .sticker-page { break-after: page; page-break-after: always; } .sticker-page:last-child { break-after: auto; page-break-after: auto; } }' : ''}`}</style>}
       <div className={`flex flex-wrap items-center gap-3 border-b border-neutral-200 bg-neutral-50 px-4 py-3 print:hidden${embed ? ' hidden' : ''}`}>

@@ -4071,7 +4071,8 @@
       "method": "Cash",
       "memo": "Payment on account",
       "itemName": "20W charger",
-      "code": "6221234567890"
+      "code": "6221234567890",
+      "cashbox": "Drawer cash"
     }
   },
   "printCap": {
