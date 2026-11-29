@@ -4,10 +4,11 @@ import { useBackground } from '../app/stage';
 import { trackingUrl, waLink } from '../lib/messages';
 import { appBase } from '../lib/publicUrl';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { pageSize, readPrint, type PrintDoc } from '../lib/printPlan';
+import { pageSize, readPrint, remaining, type PrintDoc } from '../lib/printPlan';
 import { defaultBlocks, normalizeBlocks, type Block, type BlockKey, type Size, type TemplateDoc } from '../lib/printTemplate';
 import { blockStyle } from '../lib/printEngine';
-import { FlowBg, FreePage, Offset, PageStyle, loadForPrint, useDocPlan, type LoadedTemplate } from '../app/print/engine';
+import { FlowBg, FreePage, Offset, PageStyle, fieldCaps, loadForPrint, loadTemplate, useDocPlan, type LoadedTemplate } from '../app/print/engine';
+import type { PrintLayout } from '../lib/printLayout';
 import { readVat } from '../lib/vat';
 import { cn } from '../ui/cn';
 import { StickerLabel, StickerTest } from '../app/print/StickerLabel';
@@ -86,13 +87,31 @@ export function PrintScreen() {
       tmpl = await loadForPrint(kind, (d as { branch_id?: string }).branch_id, ref, preview);
       if (tmpl?.mode === 'flow' && tmpl.blocks != null) tpl = normalizeBlocks(kind, tmpl.blocks);
     }
+    // 50.8: الستيكر بقالبه الحر لو اتحفظ (ومسودة المصمم في المعاينة)، ومن غيره StickerLabel زي ما هو
+    if (kind === 'sticker') {
+      const saved = await loadTemplate('sticker', (d as { branch_id?: string }).branch_id);
+      let draft: PrintLayout | null = null;
+      if (preview) {
+        try {
+          draft = JSON.parse(sessionStorage.getItem('tpl-preview:sticker') ?? 'null') as PrintLayout | null;
+        } catch {
+          draft = null;
+        }
+      }
+      if (draft) tmpl = { mode: 'free', blocks: [], layout: draft, printer: saved?.printer ?? null };
+      else if (saved?.mode === 'free') tmpl = saved;
+    }
     return { d, c: (c.data as Customer | null) ?? null, k: (k.data as DeviceCost | null) ?? null, parts, money, vat, tpl, tmpl };
   }, [id, kind, preview, previewV]);
 
   // 50.6: المقاس والإزاحة والخلفية واللغة من القالب والطابعة (الإيصالات والفاتورة)
   const isDoc = isReceipt || kind === 'invoice';
   const tmpl = data?.tmpl ?? null;
-  const { plan, free, fields, bgUrl, bgReady, t: tl } = useDocPlan(kind, tmpl);
+  const docPlan = useDocPlan(kind, tmpl);
+  const { free, fields, bgUrl, bgReady, t: tl } = docPlan;
+  // الستيكر من غير ملف طابعة: الإزاحة من الإعدادات ← الطباعة (زي StickerLabel)
+  const plan = isSticker && !tmpl?.printer ? { ...docPlan.plan, dx: st.dx, dy: st.dy } : docPlan.plan;
+  const caps = fieldCaps(kind, tl);
   const needQr = isLabel || isReceipt || fields.some((x) => x.key === 'qr');
   // الـ QR بيفتح صفحة تتبع العميل بالرمز السري بتاع الجهاز (الإيصال وملصق الـ QR بس، الاستيكر من غيره)
   useEffect(() => {
@@ -170,6 +189,15 @@ export function PrintScreen() {
       parts: data.parts.map((x) => `${x.name} × ${Number(x.qty)}`).join(tl('common.sep')),
     };
   };
+  // نفس أرقام StickerLabel: التكلفة النهائية وإلا المتوقعة، والباقي = التكلفة − المدفوع
+  const stickerValues = (): Partial<Record<string, ReactNode>> => {
+    if (!data) return {};
+    const cost = data.money?.final != null ? Number(data.money.final) : (data.k?.estimated_cost ?? null);
+    const paid = Number(data.money?.paid ?? 0);
+    const due = remaining(cost, paid);
+    const money = (n: number | null) => <span className="num" dir="ltr">{n == null ? '—' : f.money(n)}</span>;
+    return { ...freeValues(), orderNo: <span dir="ltr">{noOverride || data.d.order_no}</span>, date: f.date(data.d.received_at), price: money(cost), paid: money(paid), remaining: money(due) };
+  };
   const terms = shopFor.receipt_terms
     .split('\n')
     .map((s) => s.trim())
@@ -178,7 +206,7 @@ export function PrintScreen() {
   return (
     <div className="min-h-dvh bg-white text-black">
       {/* الاستيكر: الصفحة بالمقاس بالظبط والهوامش صفر، وكل نسخة في صفحة لوحدها */}
-      {isDoc ? <PageStyle plan={plan} /> : <style>{`@page { size: ${pageSize(isTest ? 'sticker' : (kind as PrintDoc), st)}; margin: ${isSticker || isTest ? '0' : isLabel ? '1mm' : thermal ? '3mm' : '14mm'}; }${isSticker || isTest ? ' @media print { html, body { margin: 0 !important; padding: 0 !important; } .sticker-page { break-after: page; page-break-after: always; } .sticker-page:last-child { break-after: auto; page-break-after: auto; } }' : ''}`}</style>}
+      {isDoc || (isSticker && free) ? <PageStyle plan={plan} /> : <style>{`@page { size: ${pageSize(isTest ? 'sticker' : (kind as PrintDoc), st)}; margin: ${isSticker || isTest ? '0' : isLabel ? '1mm' : thermal ? '3mm' : '14mm'}; }${isSticker || isTest ? ' @media print { html, body { margin: 0 !important; padding: 0 !important; } .sticker-page { break-after: page; page-break-after: always; } .sticker-page:last-child { break-after: auto; page-break-after: auto; } }' : ''}`}</style>}
       <div className={`flex flex-wrap items-center gap-3 border-b border-neutral-200 bg-neutral-50 px-4 py-3 print:hidden${embed ? ' hidden' : ''}`}>
         <button type="button" onClick={() => window.print()} className="h-9 rounded-md bg-accent px-4 text-sm font-semibold text-on-accent">
           {t('print.print')}
@@ -208,6 +236,15 @@ export function PrintScreen() {
       ) : !data ? (
         <div className="mx-auto w-[76mm] p-4">
           <Skeleton className="h-40 w-full" />
+        </div>
+      ) : isSticker && free ? (
+        <div className="print-sticker" data-testid="print-sticker">
+          <style>{'@media print { .sticker-page { break-after: page; page-break-after: always; } .sticker-page:last-child { break-after: auto; page-break-after: auto; } }'}</style>
+          {Array.from({ length: st.copies }, (_, i) => (
+            <div key={i} className="sticker-page mx-auto my-4 w-fit print:m-0">
+              <FreePage plan={plan} fields={fields} caps={caps} bgUrl={bgUrl} testid={i === 0 ? 'sticker' : `sticker-${i + 1}`} values={stickerValues()} />
+            </div>
+          ))}
         </div>
       ) : isSticker ? (
         <div className="print-sticker" data-testid="print-sticker">
@@ -245,7 +282,7 @@ export function PrintScreen() {
           </div>
         </article>
       ) : free ? (
-        <FreePage plan={plan} fields={fields} bgUrl={bgUrl} testid={`print-${kind}`} values={freeValues()} />
+        <FreePage plan={plan} fields={fields} caps={caps} bgUrl={bgUrl} testid={`print-${kind}`} values={freeValues()} />
       ) : (
         <Offset plan={plan}>
         <div style={{ position: 'relative' }}>

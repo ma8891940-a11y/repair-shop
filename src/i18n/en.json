@@ -3360,7 +3360,8 @@
       "statement": "Account statement (A4)",
       "voucher": "Receipt / payment voucher (A4)",
       "sale": "Sale invoice (A4)",
-      "barcode": "Barcode label"
+      "barcode": "Barcode label",
+      "sticker": "Device sticker"
     },
     "printer": "Printer",
     "defaultSize": "Default size",
@@ -3404,7 +3405,12 @@
       "lines": "Items table",
       "itemName": "Item name",
       "code": "Barcode",
-      "price": "Price"
+      "price": "Price",
+      "shopName": "Shop name",
+      "logo": "Shop logo",
+      "shopPhone": "Shop phone",
+      "shopAddress": "Shop address",
+      "barcode": "Barcode"
     },
     "size": "Font size",
     "sizes": {
@@ -3431,7 +3437,40 @@
     "saved": "Template saved",
     "testPrint": "Test print",
     "preview": "Preview at real size ({{w}}mm)",
-    "noDevice": "The preview appears after the first device is recorded"
+    "noDevice": "The preview appears after the first device is recorded",
+    "f": {
+      "paperW": "Sticker width (mm)",
+      "paperH": "Sticker height (mm)",
+      "fields": "Fields",
+      "x": "From left (mm)",
+      "y": "From top (mm)",
+      "pt": "Font size (pt)",
+      "font": "Font",
+      "cap": "Field name before it",
+      "capShort": "Name",
+      "add": "New field",
+      "addGo": "Add field",
+      "xS": "Left",
+      "yS": "Top",
+      "wS": "Width",
+      "hS": "Height",
+      "ptS": "Size pt"
+    },
+    "fonts": {
+      "sans": "Regular",
+      "mono": "Digits",
+      "system": "System font"
+    },
+    "err": {
+      "bounds": "A field goes outside the sticker: reduce its position, width or height.",
+      "number": "A number is empty or invalid: sizes are in mm with at most one decimal.",
+      "pt": "Font size must be a whole number from 5 to 72.",
+      "count": "At least one field and at most 60.",
+      "duplicate": "A field is repeated.",
+      "paper": "Sticker size must be 20 to 300 mm wide and 10 to 450 mm high.",
+      "text": "Free text is 300 characters at most.",
+      "other": "The template has a problem; check the fields."
+    }
   },
   "upload": {
     "title": "Intake photos",
@@ -4032,5 +4071,31 @@
       "itemName": "20W charger",
       "code": "6221234567890"
     }
+  },
+  "printCap": {
+    "orderNo": "No.",
+    "entryNo": "No.",
+    "date": "Date",
+    "customer": "Customer",
+    "phone": "Mobile",
+    "device": "Device",
+    "imei": "IMEI",
+    "issue": "Issue",
+    "warranty": "Warranty",
+    "terms": "Terms",
+    "parts": "Parts",
+    "lines": "Items",
+    "price": "Cost",
+    "itemPrice": "Price",
+    "paid": "Paid",
+    "remaining": "Due",
+    "party": "Name",
+    "amount": "Amount",
+    "method": "Method",
+    "memo": "Memo",
+    "itemName": "Item",
+    "code": "Code",
+    "shopPhone": "Phone",
+    "shopAddress": "Address"
   }
 }

@@ -14,6 +14,8 @@ import { Field, Input, Select } from '../../ui/Field';
 import { Alert, EmptyState } from '../../ui/Feedback';
 import { useToast } from '../../ui/Toast';
 import { cn } from '../../ui/cn';
+import type { PrintDoc } from '../../lib/printLayout';
+import { StickerDesigner } from './StickerDesigner';
 
 interface PrinterRow {
   id: string;
@@ -27,14 +29,17 @@ interface PrinterRow {
 }
 interface TplRow {
   id: string;
-  doc: TemplateDoc;
+  doc: PrintDoc;
   branch_id: string | null;
   printer_id: string | null;
   name: string;
+  mode: string;
   blocks: unknown;
+  layout: unknown;
   is_default: boolean;
 }
-const DOCS: TemplateDoc[] = ['receipt', 'receipt-a4', 'invoice', 'statement', 'voucher', 'sale', 'barcode'];
+// 50.8: ستيكر الجهاز أول واحد (أكتر حاجة بتتطبع)
+const DOCS: PrintDoc[] = ['sticker', 'receipt', 'receipt-a4', 'invoice', 'statement', 'voucher', 'sale', 'barcode'];
 
 /** RLS بيتجاهل التعديل الممنوع من غير خطأ (صفر صفوف) */
 const denied = (rows: unknown[] | null) => (rows?.length ? null : new Error('E_FORBIDDEN'));
@@ -53,7 +58,7 @@ export function PrintersTab() {
   const { data, reload } = useLoad(async () => {
     const [p, tp, dev, cash, ent, sale, bc] = await Promise.all([
       supabase.from('printers').select('id, branch_id, name, kind, model, width_mm, height_mm, margin_mm').is('deleted_at', null).order('created_at'),
-      supabase.from('print_templates').select('id, doc, branch_id, printer_id, name, blocks, is_default').is('deleted_at', null).order('created_at'),
+      supabase.from('print_templates').select('id, doc, branch_id, printer_id, name, mode, blocks, layout, is_default').is('deleted_at', null).order('created_at'),
       supabase.from('devices').select('id').is('deleted_at', null).order('created_at', { ascending: false }).limit(1),
       // كشف الحساب: المعاينة على أول خزنة
       supabase.from('accounts').select('id').eq('kind', 'cash').is('deleted_at', null).order('created_at').limit(1),
@@ -140,20 +145,25 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
   const toast = useToast();
   // كشف الحساب والسند ليهم صفحة طباعة لصاحب صلاحية الوضع المالي بس
   const finance = usePerms().grant('finance');
-  const [doc, setDoc] = useState<TemplateDoc>('receipt');
+  const [doc, setDoc] = useState<PrintDoc>('receipt');
+  // الستيكر قالب حر (StickerDesigner)، والباقي خانات بالترتيب
+  const flow = doc !== 'sticker';
+  const fdoc = doc as TemplateDoc;
   const [branch, setBranch] = useState<string>(wide ? '' : (branches[0]?.id ?? ''));
   const current = templates.find((x) => x.doc === doc && x.is_default && (x.branch_id ?? '') === branch) ?? null;
-  const [blocks, setBlocks] = useState<Block[]>(() => (current ? normalizeBlocks(doc, current.blocks) : defaultBlocks(doc)));
+  const [blocks, setBlocks] = useState<Block[]>(() => (!flow ? [] : current ? normalizeBlocks(fdoc, current.blocks) : defaultBlocks(fdoc)));
   const [printer, setPrinter] = useState<string>(current?.printer_id ?? '');
   const [drag, setDrag] = useState<number | null>(null);
   const [v, setV] = useState(0);
   useEffect(() => {
-    setBlocks(current ? normalizeBlocks(doc, current.blocks) : defaultBlocks(doc));
+    setBlocks(!flow ? [] : current ? normalizeBlocks(fdoc, current.blocks) : defaultBlocks(fdoc));
     setPrinter(current?.printer_id ?? '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, branch, current?.id]);
   // المعاينة الحية: القالب اللي بيتعدّل بيتحفظ مؤقتًا في الجلسة، والإطار بيقراه
   useEffect(() => {
+    // مسودة الستيكر بيكتبها StickerDesigner
+    if (!flow) return;
     try {
       sessionStorage.setItem(`tpl-preview:${doc}`, JSON.stringify(blocks));
     } catch {
@@ -161,7 +171,7 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
     }
     const tm = setTimeout(() => setV((x) => x + 1), 250);
     return () => clearTimeout(tm);
-  }, [blocks, doc]);
+  }, [blocks, doc, flow]);
   const pr = printers.find((x) => x.id === printer);
   const widthMm = pr?.width_mm ?? (doc === 'receipt' ? 76 : doc === 'barcode' ? 50 : 210);
   const upd = (i: number, p: Partial<Block>) => setBlocks((bs) => bs.map((b, j) => (j === i ? { ...b, ...p } : b)));
@@ -181,7 +191,7 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
       const error = e ?? denied(done);
       if (error) return toast({ tone: 'danger', title: errorMessage(error) });
     }
-    setBlocks(defaultBlocks(doc));
+    setBlocks(defaultBlocks(fdoc));
     toast({ tone: 'ok', title: t('printers.resetDone') });
     onSaved();
   }
@@ -214,11 +224,11 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
   return (
     <Panel data-testid="print-designer">
       <PanelHeader title={t('printers.designer')} />
-      <div className="grid grid-cols-1 gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className={cn('grid grid-cols-1 gap-4 p-4', flow && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]')}>
         <div className="flex min-w-0 flex-col gap-3">
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <Field label={t('printers.doc')}>
-              <Select value={doc} onChange={(e) => setDoc(e.target.value as TemplateDoc)} data-testid="tpl-doc">
+              <Select value={doc} onChange={(e) => setDoc(e.target.value as PrintDoc)} data-testid="tpl-doc">
                 {DOCS.map((d) => (
                   <option key={d} value={d}>
                     {t(`printers.docs.${d}`)}
@@ -249,6 +259,10 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
               </Field>
             )}
           </div>
+          {!flow ? (
+            <StickerDesigner current={current} branch={branch} printer={printer} lastDevice={lastDevice} onSaved={onSaved} />
+          ) : (
+          <>
           <ul className="flex flex-col gap-1" aria-label={t('printers.blocks')} data-testid="tpl-blocks">
             {blocks.map((b, i) => (
               <li
@@ -317,7 +331,10 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
               </a>
             )}
           </div>
+          </>
+          )}
         </div>
+        {flow && (
         <div className="flex min-w-0 flex-col gap-2">
           <div className="readout-label">{t('printers.preview', { w: widthMm })}</div>
           {previewUrl ? (
@@ -328,6 +345,7 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
             <p className="text-xs text-fg-3">{t('printers.noDevice')}</p>
           )}
         </div>
+        )}
       </div>
     </Panel>
   );
