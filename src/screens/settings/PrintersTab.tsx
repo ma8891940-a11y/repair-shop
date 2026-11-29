@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react';
 import { useBranch } from '../../app/branch';
@@ -75,7 +75,21 @@ export function PrintersTab() {
     };
   }, []);
   const [preset, setPreset] = useState(0);
+  // ضغطتين ورا بعض (أو لمستين على الموبايل) كانوا بيضيفوا طابعتين: طلب واحد بس لحد ما يخلص
+  const [adding, setAdding] = useState(false);
+  const addLock = useRef(false);
   async function addPrinter() {
+    if (addLock.current) return;
+    addLock.current = true;
+    setAdding(true);
+    try {
+      await insertPrinter();
+    } finally {
+      addLock.current = false;
+      setAdding(false);
+    }
+  }
+  async function insertPrinter() {
     const p = PRINTER_PRESETS[preset];
     const { error } = await supabase.from('printers').insert({ id: crypto.randomUUID(), shop_id: crypto.randomUUID(), branch_id: wide ? null : br.working?.id, name: p.model, kind: p.kind, model: p.model, width_mm: p.width_mm, height_mm: p.height_mm, margin_mm: p.margin_mm });
     if (error) return toast({ tone: 'danger', title: errorMessage(error) });
@@ -103,7 +117,7 @@ export function PrintersTab() {
                 ))}
               </Select>
             </Field>
-            <Button icon={<Plus className="size-4" />} needsNet onClick={() => void addPrinter()} className="mb-5" data-testid="printer-add">
+            <Button icon={<Plus className="size-4" />} needsNet loading={adding} onClick={() => void addPrinter()} className="mb-5" data-testid="printer-add">
               {t('printers.add')}
             </Button>
           </div>
