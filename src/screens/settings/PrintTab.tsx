@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Ruler } from 'lucide-react';
 import { useMe } from '../../app/auth';
+import { useLoad } from '../../app/useLoad';
+import { supabase } from '../../lib/supabase';
 import { saveExtras } from '../../app/shopExtras';
 import { errorMessage } from '../../lib/errors';
 import { toLatinDigits } from '../../lib/digits';
@@ -25,6 +27,8 @@ export function PrintTab() {
   const { shop, refresh } = useMe();
   const toast = useToast();
   const p = readPrint(shop.extras);
+  // 50.8: قالب ستيكر محفوظ (للمحل أو لأي فرع) = المقاس والإطار من المصمم مش من هنا
+  const { data: tplCount } = useLoad(async () => (await supabase.from('print_templates').select('id', { count: 'exact', head: true }).eq('doc', 'sticker').eq('is_default', true).is('deleted_at', null)).count ?? 0, []);
   const [st, setSt] = useState<StickerSettings>(p.sticker);
   const [w, setW] = useState(String(p.sticker.w));
   const [h, setH] = useState(String(p.sticker.h));
@@ -104,6 +108,13 @@ export function PrintTab() {
         <PanelHeader index="02" title={t('printSet.stickerTitle')} />
         <div className="grid gap-4 p-4 lg:grid-cols-[minmax(0,1fr)_auto]">
           <div className="flex flex-col gap-3">
+            {!!tplCount && (
+              <div data-testid="sticker-from-template">
+                <Alert tone="info" action={<a href="#/settings?tab=printers&doc=sticker" className="font-medium text-accent hover:underline">{t('printSet.openDesigner')}</a>}>
+                  {t('printSet.fromTemplate')}
+                </Alert>
+              </div>
+            )}
             <div className="flex flex-wrap gap-1.5" role="group" aria-label={t('printSet.presets')}>
               {STICKER_PRESETS.map(([pw, ph]) => {
                 const on = st.w === pw && st.h === ph;

@@ -2720,7 +2720,9 @@
     "testPrint": "Test print",
     "preview": "Real-size preview ({{w}}×{{h}} mm)",
     "sampleName": "Ahmed Mohamed",
-    "sampleIssue": "Samsung A54 · broken screen"
+    "sampleIssue": "Samsung A54 · broken screen",
+    "fromTemplate": "A sticker template is saved in the print designer: the sticker size, text positions and frame now come from it, so the size and frame here have no effect (copies, and the offset when no printer is set, still come from here).",
+    "openDesigner": "Open the sticker designer"
   },
   "export": {
     "button": "Export",
