@@ -1,0 +1,82 @@
+import { expect, test } from '@playwright/test';
+import pg from 'pg';
+import { afterSplash, fillAmount, prefs, quickIntake, registerShop, uniq } from './helpers';
+
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+
+// 50.8: ستيكر الجهاز في المصمم: أول نوع، وبيبدأ بشكل الاستيكر الحالي ← حقل بره الستيكر مرفوض ← تحريك حقل والحفظ (بضغطتين) ← الطباعة بمكانه ← رجّع الافتراضي = الشكل القديم
+test('ستيكر الجهاز في المصمم: 9 حقول ← بره الستيكر مرفوض ← تحريك العميل والحفظ مرة واحدة ← الطباعة ← رجّع الافتراضي', async ({ page }, info) => {
+  test.setTimeout(240_000);
+  await prefs(page, info);
+  const mobile = info.project.name.startsWith('mobile');
+  // تعريف الانتهاء: الشكل على 390px للموبايل
+  if (mobile) await page.setViewportSize({ width: 390, height: 844 });
+  const shot = (name: string) => page.screenshot({ path: `test-results/screens/${info.project.name}-${name}.png`, fullPage: true });
+  const email = uniq('sticker');
+  await registerShop(page, email, 'محل الستيكر');
+  const devUrl = await quickIntake(page, `010${String(Date.now()).slice(-8)}`, 'عميل الستيكر');
+  await page.getByLabel('التكلفة النهائية').fill('700');
+  await page.getByRole('button', { name: 'حفظ التكلفة' }).click();
+  await expect(page.getByText('اتحفظت التكلفة')).toBeVisible();
+  await page.getByRole('button', { name: 'تسجيل دفعة' }).click();
+  await fillAmount(page.getByRole('dialog'), '200');
+  await page.getByRole('dialog').getByRole('button', { name: 'سجّل', exact: true }).click();
+  await expect(page.getByText('اتسجلت العملية').first()).toBeVisible();
+  const sticker = devUrl.replace('/devices/', '/print/sticker/');
+
+  // من غير قالب: الاستيكر القديم
+  await page.goto(sticker);
+  await expect(page.getByTestId('sticker-order')).toBeVisible();
+
+  await page.goto('/#/settings?tab=printers');
+  await afterSplash(page);
+  await page.getByRole('tab', { name: 'الطابعات ومصمم الطباعة' }).click();
+  const d = page.getByTestId('print-designer');
+  await expect(d.getByTestId('tpl-doc').locator('option').first()).toHaveText('ستيكر الجهاز');
+  await d.getByTestId('tpl-doc').selectOption('sticker');
+  await expect(d.getByTestId('tpl-field')).toHaveCount(9);
+  await expect(d.getByTestId('tpl-preview')).toBeVisible();
+  await shot('designer');
+
+  // حقل بره الستيكر: رسالة ومن غير حفظ
+  await d.getByLabel('من الشمال (مم) اسم العميل').fill('39');
+  await d.getByTestId('tpl-save').click();
+  await expect(d.getByTestId('tpl-error')).toContainText('بره الستيكر');
+  await expect(page.getByText('اتحفظ القالب')).toHaveCount(0);
+
+  // تحريك العميل والحفظ بضغطتين: قالب واحد بس
+  await d.getByLabel('من الشمال (مم) اسم العميل').fill('5');
+  await d.getByLabel('العرض اسم العميل').fill('30');
+  await d.getByTestId('tpl-save').dblclick();
+  await expect(page.getByText('اتحفظ القالب').first()).toBeVisible();
+  await expect(d.getByTestId('tpl-error')).toHaveCount(0);
+  const db = new pg.Client({ connectionString: DB });
+  await db.connect();
+  try {
+    const n = await db.query(`select count(*)::int as n from print_templates t join profiles p on p.shop_id = t.shop_id where p.email = $1 and t.doc = 'sticker' and t.deleted_at is null`, [email]);
+    expect(n.rows[0].n).toBe(1);
+  } finally {
+    await db.end();
+  }
+
+  // الطباعة: الحقل في مكانه، والفلوس باسمها
+  await page.goto(sticker);
+  const s = page.getByTestId('sticker');
+  await expect(s.locator('[data-field=customer]')).toHaveText('عميل الستيكر');
+  expect(await s.locator('[data-field=customer]').evaluate((e) => [(e as HTMLElement).style.left, (e as HTMLElement).style.width])).toEqual(['5mm', '30mm']);
+  await expect(s.locator('[data-field=price]')).toContainText('التكلفة: ');
+  await expect(s.locator('[data-field=price]')).toContainText('700');
+  await expect(s.locator('[data-field=remaining]')).toContainText('500');
+  await expect(page.getByTestId('sticker-order')).toHaveCount(0);
+  await shot('sticker');
+
+  // رجّع الافتراضي: الاستيكر القديم بالظبط
+  await page.goto('/#/settings?tab=printers');
+  await afterSplash(page);
+  await page.getByRole('tab', { name: 'الطابعات ومصمم الطباعة' }).click();
+  await page.getByTestId('print-designer').getByTestId('tpl-doc').selectOption('sticker');
+  await page.getByTestId('print-designer').getByTestId('tpl-reset').click();
+  await expect(page.getByText('رجع القالب الافتراضي')).toBeVisible();
+  await page.goto(sticker);
+  await expect(page.getByTestId('sticker-order')).toBeVisible();
+});
