@@ -37,6 +37,8 @@ test('ستيكر الجهاز في المصمم: 9 حقول ← بره الست�
   await expect(d.getByTestId('tpl-field')).toHaveCount(9);
   // المعاينة فيها الستيكر فعلًا (بمسودة المصمم)
   await expect(page.frameLocator('[data-testid=tpl-preview]').getByTestId('sticker').locator('[data-field=customer]')).toHaveText('عميل الستيكر');
+  // الافتتاحية جوه الإطار خلصت قبل الصورة
+  await expect(page.frameLocator('[data-testid=tpl-preview]').locator('.z-\\[100\\]')).toHaveCount(0, { timeout: 15_000 });
   await shot('designer');
 
   // حقل بره الستيكر: رسالة ومن غير حفظ
@@ -74,6 +76,7 @@ test('ستيكر الجهاز في المصمم: 9 حقول ← بره الست�
     expect(await s.locator(`[data-field=${k}]`).evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1), k).toBe(true);
   // من غير رسايل "اتحفظ" فوق الستيكر في الصورة
   await page.reload();
+  await afterSplash(page);
   await expect(s.locator('[data-field=customer]')).toHaveText('عميل الستيكر');
   await shot('sticker');
 
