@@ -79,6 +79,7 @@ export const TEMPLATE_CASES: TemplateCase[] = [
   free('اسم الحقل قبله', { cap: true }, null),
   free('اسم الحقل مش true/false', { cap: 'yes' }, 'value'),
   free('فلوس الستيكر', { key: 'remaining' }, null),
+  { ...free('فلوس ملصق الـ QR مرفوضة', { key: 'price' }, 'field'), doc: 'label' },
   free('بره الورقة يمين', { x: 10.1, w: 30 }, 'bounds'),
   free('بره الورقة تحت', { y: 26, h: 4.1 }, 'bounds'),
   free('سالب', { x: -0.1 }, 'bounds'),

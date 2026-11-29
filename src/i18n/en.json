@@ -3449,7 +3449,12 @@
       "cap": "Field name before it",
       "capShort": "Name",
       "add": "New field",
-      "addGo": "Add field"
+      "addGo": "Add field",
+      "xS": "Left",
+      "yS": "Top",
+      "wS": "Width",
+      "hS": "Height",
+      "ptS": "Size pt"
     },
     "fonts": {
       "sans": "Regular",

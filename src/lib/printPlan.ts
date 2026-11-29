@@ -148,18 +148,22 @@ export function stickerLayout(st: Pick<StickerSettings, 'w' | 'h'>): PrintLayout
     y += lh;
   };
   const full = (key: string, o: { font?: FreeField['font']; bold?: boolean } = {}) => [{ key, x: 0, w: inner, ...o }];
-  // من اليمين (عربي): الجهاز ثم العطل، والتكلفة ثم المقدم ثم الباقي
+  // من اليمين (عربي): الجهاز ثم العطل. والفلوس باسمها نصين نصين ("التكلفة: 1,500" ما بيدخلش في تلت السطر)،
+  // والتاريخ جنب الباقي في السطر الأخير، فعدد السطور زي الاستيكر القديم
   const dev = r1(inner * 0.45);
-  const third = r1(inner / 3);
+  const half = r1(inner / 2);
+  const right = r1(inner - half);
   line(fs.order, full('orderNo', { font: 'mono', bold: true }));
   line(fs.name, full('customer', { bold: true }));
   line(fs.phone, full('phone', { font: 'mono', bold: true }));
   line(fs.issue, [{ key: 'device', x: r1(inner - dev), w: dev }, { key: 'issue', x: 0, w: r1(inner - dev) }]);
   line(fs.money, [
-    { key: 'price', x: r1(inner - third), w: third, bold: true, cap: true },
-    { key: 'paid', x: third, w: r1(inner - 2 * third), bold: true, cap: true },
-    { key: 'remaining', x: 0, w: third, bold: true, cap: true },
+    { key: 'price', x: half, w: right, bold: true, cap: true },
+    { key: 'paid', x: 0, w: half, bold: true, cap: true },
   ]);
-  line(fs.date, full('date'));
+  line(fs.money, [
+    { key: 'remaining', x: half, w: right, bold: true, cap: true },
+    { key: 'date', x: 0, w: half },
+  ]);
   return { paper: { kind: 'custom', w, h }, fields };
 }

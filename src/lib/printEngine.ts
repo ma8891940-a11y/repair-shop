@@ -90,6 +90,8 @@ export function freeStyle(f: FreeField) {
     textAlign: f.align,
     lineHeight: 1.15,
     overflow: 'hidden' as const,
+    // حقل أقصر من سطرين: سطر واحد و"..." (زي الاستيكر القديم)، بدل ما الباقي ينزل سطر ويختفي
+    ...(f.h < ((f.pt * 25.4) / 72) * 1.15 * 2 ? { whiteSpace: 'nowrap' as const, textOverflow: 'ellipsis' as const } : {}),
   };
 }
 

@@ -35,7 +35,8 @@ test('ستيكر الجهاز في المصمم: 9 حقول ← بره الست�
   await expect(d.getByTestId('tpl-doc').locator('option').first()).toHaveText('ستيكر الجهاز');
   await d.getByTestId('tpl-doc').selectOption('sticker');
   await expect(d.getByTestId('tpl-field')).toHaveCount(9);
-  await expect(d.getByTestId('tpl-preview')).toBeVisible();
+  // المعاينة فيها الستيكر فعلًا (بمسودة المصمم)
+  await expect(page.frameLocator('[data-testid=tpl-preview]').getByTestId('sticker').locator('[data-field=customer]')).toHaveText('عميل الستيكر');
   await shot('designer');
 
   // حقل بره الستيكر: رسالة ومن غير حفظ
@@ -68,6 +69,12 @@ test('ستيكر الجهاز في المصمم: 9 حقول ← بره الست�
   await expect(s.locator('[data-field=price]')).toContainText('700');
   await expect(s.locator('[data-field=remaining]')).toContainText('500');
   await expect(page.getByTestId('sticker-order')).toHaveCount(0);
+  // الفلوس باسمها داخلة في مكانها (مش نازلة سطر ومستخبية)
+  for (const k of ['price', 'paid', 'remaining'])
+    expect(await s.locator(`[data-field=${k}]`).evaluate((e) => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1), k).toBe(true);
+  // من غير رسايل "اتحفظ" فوق الستيكر في الصورة
+  await page.reload();
+  await expect(s.locator('[data-field=customer]')).toHaveText('عميل الستيكر');
   await shot('sticker');
 
   // رجّع الافتراضي: الاستيكر القديم بالظبط

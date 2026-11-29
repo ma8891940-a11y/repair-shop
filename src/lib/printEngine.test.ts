@@ -40,6 +40,11 @@ describe('محرّك الطباعة (50.6)', () => {
       position: 'absolute', left: '2.5mm', top: '4mm', width: '30mm', height: '5mm', fontSize: '9pt', fontWeight: 700, textAlign: 'center',
     });
   });
+  it('حقل أقصر من سطرين: سطر واحد و"..."، والأطول بيلف', () => {
+    const f = { key: 'terms', x: 0, y: 0, w: 30, font: 'sans' as const, pt: 10, align: 'start' as const, bold: false };
+    expect(freeStyle({ ...f, h: 4 })).toMatchObject({ whiteSpace: 'nowrap', textOverflow: 'ellipsis' });
+    expect(freeStyle({ ...f, h: 20 })).not.toHaveProperty('whiteSpace');
+  });
   it('المسطرة كل 5 مللي لحد آخر الورقة', () => {
     expect(rulerTicks(22)).toEqual([{ at: 0, long: true }, { at: 5, long: false }, { at: 10, long: true }, { at: 15, long: false }, { at: 20, long: true }]);
   });

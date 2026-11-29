@@ -96,8 +96,12 @@ export function StickerDesigner({ current, branch, printer, lastDevice, onSaved 
     onSaved();
   }
 
-  const mm = (label: string, value: number, on: (n: number) => void, step = 0.1) => (
-    <input type="number" inputMode="decimal" step={step} value={Number.isNaN(value) ? '' : value} onChange={(e) => on(num(e.target.value))} aria-label={label} className={cn(small, 'num w-14')} dir="ltr" />
+  // اسم قصير ظاهر فوق كل رقم (والاسم الكامل للقارئ الصوتي)
+  const mm = (short: string, label: string, value: number, on: (n: number) => void, step = 0.1) => (
+    <label className="flex flex-col items-center gap-0.5 text-2xs text-fg-3">
+      <span aria-hidden>{short}</span>
+      <input type="number" inputMode="decimal" step={step} value={Number.isNaN(value) ? '' : value} onChange={(e) => on(num(e.target.value))} aria-label={label} className={cn(small, 'num w-14 text-fg')} dir="ltr" />
+    </label>
   );
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" data-testid="sticker-designer">
@@ -114,14 +118,14 @@ export function StickerDesigner({ current, branch, printer, lastDevice, onSaved 
           {fields.map((x, i) => {
             const name = t(`printers.b.${x.key}`);
             return (
-              <li key={`${x.key}-${i}`} className="flex flex-wrap items-center gap-1.5 rounded-md border border-glass-border px-2 py-1 text-sm" data-testid="tpl-field" data-key={x.key}>
+              <li key={`${x.key}-${i}`} className="flex flex-wrap items-end gap-1.5 rounded-md border border-glass-border px-2 py-1 text-sm" data-testid="tpl-field" data-key={x.key}>
                 <span className="min-w-0 basis-full truncate text-fg sm:basis-auto sm:flex-1">{name}</span>
                 {x.key === 'text' && <Input value={x.text ?? ''} onChange={(e) => upd(i, { text: e.target.value })} maxLength={300} className="h-7 w-40" aria-label={t('printers.b.text')} />}
-                {mm(`${t('printers.f.x')} ${name}`, x.x, (n) => upd(i, { x: n }))}
-                {mm(`${t('printers.f.y')} ${name}`, x.y, (n) => upd(i, { y: n }))}
-                {mm(`${t('printers.width')} ${name}`, x.w, (n) => upd(i, { w: n }))}
-                {mm(`${t('printers.height')} ${name}`, x.h, (n) => upd(i, { h: n }))}
-                {mm(`${t('printers.f.pt')} ${name}`, x.pt, (n) => upd(i, { pt: n }), 1)}
+                {mm(t('printers.f.xS'), `${t('printers.f.x')} ${name}`, x.x, (n) => upd(i, { x: n }))}
+                {mm(t('printers.f.yS'), `${t('printers.f.y')} ${name}`, x.y, (n) => upd(i, { y: n }))}
+                {mm(t('printers.f.wS'), `${t('printers.width')} ${name}`, x.w, (n) => upd(i, { w: n }))}
+                {mm(t('printers.f.hS'), `${t('printers.height')} ${name}`, x.h, (n) => upd(i, { h: n }))}
+                {mm(t('printers.f.ptS'), `${t('printers.f.pt')} ${name}`, x.pt, (n) => upd(i, { pt: n }), 1)}
                 <select value={x.font} onChange={(e) => upd(i, { font: e.target.value as FreeField['font'] })} aria-label={`${t('printers.f.font')} ${name}`} className={small}>
                   {FONTS.map((z) => (
                     <option key={z} value={z}>
