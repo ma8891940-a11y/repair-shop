@@ -15,7 +15,7 @@ import { Field, Input, Select } from '../../ui/Field';
 import { Alert, EmptyState } from '../../ui/Feedback';
 import { useToast } from '../../ui/Toast';
 import { cn } from '../../ui/cn';
-import type { PrintDoc } from '../../lib/printLayout';
+import { paperSize, templateError, type PrintDoc, type PrintLayout } from '../../lib/printLayout';
 import { StickerDesigner } from './StickerDesigner';
 import { SAMPLE_ID } from '../../app/print/sample';
 
@@ -171,27 +171,40 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
   const current = templates.find((x) => x.doc === doc && x.is_default && (x.branch_id ?? '') === branch) ?? null;
   const [blocks, setBlocks] = useState<Block[]>(() => (!flow ? [] : current ? normalizeBlocks(fdoc, current.blocks) : defaultBlocks(fdoc)));
   const [printer, setPrinter] = useState<string>(current?.printer_id ?? '');
+  // 50.7أ: مقاس الورقة للقالب (فاضي = من الطابعة، وإلا مقاس المستند المعتاد)
+  const [paper, setPaper] = useState(() => paperState(current?.layout));
+  const [err, setErr] = useState<string | null>(null);
   const [drag, setDrag] = useState<number | null>(null);
   const [v, setV] = useState(0);
   useEffect(() => {
     setBlocks(!flow ? [] : current ? normalizeBlocks(fdoc, current.blocks) : defaultBlocks(fdoc));
     setPrinter(current?.printer_id ?? '');
+    setPaper(paperState(current?.layout));
+    setErr(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, branch, current?.id]);
+  // القالب كله (الخلفية واللغة المحفوظين زي ما هم)، والمقاس الجديد أو من غيره
+  const layout = useMemo((): PrintLayout => {
+    const { paper: _old, ...rest } = (current?.layout ?? {}) as PrintLayout;
+    void _old;
+    const p = paper.kind === 'custom' ? { kind: 'custom' as const, w: num(paper.w), h: paper.h.trim() === '' ? null : num(paper.h) } : paper.kind ? { kind: paper.kind } : null;
+    return p ? { ...rest, paper: p } : rest;
+  }, [current?.layout, paper]);
   // المعاينة الحية: القالب اللي بيتعدّل بيتحفظ مؤقتًا في الجلسة، والإطار بيقراه
   useEffect(() => {
     // مسودة الستيكر بيكتبها StickerDesigner
     if (!flow) return;
     try {
-      sessionStorage.setItem(`tpl-preview:${doc}`, JSON.stringify(blocks));
+      sessionStorage.setItem(`tpl-preview:${doc}`, JSON.stringify({ blocks, layout }));
     } catch {
       /* مفيش تخزين: المعاينة بالقالب المحفوظ */
     }
     const tm = setTimeout(() => setV((x) => x + 1), 250);
     return () => clearTimeout(tm);
-  }, [blocks, doc, flow]);
+  }, [blocks, layout, doc, flow]);
   const pr = printers.find((x) => x.id === printer);
-  const widthMm = pr?.width_mm ?? (doc === 'receipt' ? 76 : doc === 'barcode' ? 50 : 210);
+  const chosen = layout.paper ? paperSize(layout.paper) : null;
+  const widthMm = chosen?.w ?? pr?.width_mm ?? (doc === 'receipt' ? 76 : doc === 'barcode' ? 50 : 210);
   const upd = (i: number, p: Partial<Block>) => setBlocks((bs) => bs.map((b, j) => (j === i ? { ...b, ...p } : b)));
   // ضغطتين ورا بعض: طلب واحد بس (الـ ref قبل ما الزرار يتقفل في الرسم)
   const [busy, setBusy] = useState(false);
@@ -208,7 +221,11 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
     }
   };
   async function save() {
-    const row = { doc, branch_id: branch || null, printer_id: printer || null, name: t(`printers.docs.${doc}`), blocks, is_default: true };
+    // نفس فحص السيرفر قبل الحفظ (مقاس بره الحدود أو بكسر = رسالة ومن غير حفظ)
+    const e0 = templateError(doc, 'flow', blocks, layout);
+    if (e0) return setErr(t(`printers.err.${e0 === 'paper' || e0 === 'bgsize' ? e0 : 'other'}`));
+    setErr(null);
+    const row = { doc, branch_id: branch || null, printer_id: printer || null, name: t(`printers.docs.${doc}`), blocks, layout, is_default: true };
     const { data: done, error: e } = current
       ? await supabase.from('print_templates').update(row).eq('id', current.id).select('id')
       : await supabase.from('print_templates').insert({ id: crypto.randomUUID(), shop_id: crypto.randomUUID(), ...row }).select('id');
@@ -224,6 +241,8 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
       if (error) return toast({ tone: 'danger', title: errorMessage(error) });
     }
     setBlocks(defaultBlocks(fdoc));
+    setPaper(paperState(null));
+    setErr(null);
     toast({ tone: 'ok', title: t('printers.resetDone') });
     onSaved();
   }
@@ -274,6 +293,18 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
                 ))}
               </Select>
             </Field>
+            {flow && (
+              <Field label={t('printers.paper.label')}>
+                <Select value={paper.kind} onChange={(e) => setPaper((p) => ({ ...p, kind: e.target.value as PaperKind }))} data-testid="tpl-paper">
+                  <option value="">{t('printers.paper.fromPrinter')}</option>
+                  {(['40x30', '58', '80', 'a4', 'custom'] as const).map((k) => (
+                    <option key={k} value={k}>
+                      {t(`printers.paper.${k}`)}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
             {branches.length > 0 && (
               <Field label={t('printers.forBranch')}>
                 <Select value={branch} onChange={(e) => setBranch(e.target.value)} data-testid="tpl-branch">
@@ -287,6 +318,21 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
               </Field>
             )}
           </div>
+          {flow && paper.kind === 'custom' && (
+            <div className="grid grid-cols-2 gap-2">
+              <Field label={t('printers.paper.w')}>
+                <Input type="number" inputMode="numeric" mono dir="ltr" value={paper.w} onChange={(e) => setPaper((p) => ({ ...p, w: e.target.value }))} data-testid="tpl-paper-w" />
+              </Field>
+              <Field label={t('printers.paper.h')}>
+                <Input type="number" inputMode="numeric" mono dir="ltr" value={paper.h} placeholder={t('printers.auto')} onChange={(e) => setPaper((p) => ({ ...p, h: e.target.value }))} data-testid="tpl-paper-h" />
+              </Field>
+            </div>
+          )}
+          {flow && err && (
+            <div data-testid="tpl-error">
+              <Alert tone="danger">{err}</Alert>
+            </div>
+          )}
           {!flow ? (
             <StickerDesigner current={current} branch={branch} printer={printer} lastDevice={lastDevice} onSaved={onSaved} />
           ) : (
@@ -378,3 +424,14 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
     </Panel>
   );
 }
+
+type PaperKind = '' | '40x30' | '58' | '80' | 'a4' | 'custom';
+/** المقاس المحفوظ في القالب لخانات الشاشة (الأرقام نصوص عشان الكتابة) */
+function paperState(layout: unknown): { kind: PaperKind; w: string; h: string } {
+  const p = (layout as PrintLayout | null | undefined)?.paper;
+  if (!p) return { kind: '', w: '', h: '' };
+  if (p.kind === 'custom') return { kind: 'custom', w: String(p.w), h: p.h == null ? '' : String(p.h) };
+  return { kind: p.kind, w: '', h: '' };
+}
+// فاضي أو غلط = NaN، والفحص بيرفضه قبل الحفظ
+const num = (v: string) => (v.trim() === '' ? NaN : Number(v));

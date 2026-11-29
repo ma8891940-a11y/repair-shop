@@ -51,7 +51,10 @@ export async function loadForPrint(doc: PrintDoc, branchId: string | null | unde
   } catch {
     draft = null;
   }
-  return draft ? { ...(tmpl ?? { layout: {}, printer: null }), mode: 'flow', blocks: draft } : tmpl;
+  if (!draft) return tmpl;
+  // 50.7أ: المسودة = الخانات والقالب (المقاس)، والقديمة كانت الخانات بس
+  const d = Array.isArray(draft) ? { blocks: draft } : (draft as { blocks?: unknown; layout?: PrintLayout });
+  return { ...(tmpl ?? { layout: {}, printer: null }), mode: 'flow', blocks: d.blocks ?? null, ...(d.layout ? { layout: d.layout } : {}) };
 }
 
 /** خطة الصفحة للمستند: المقاس والإزاحة والخلفية ولغة القالب (t بلغته)، والحقول لو القالب حر */
