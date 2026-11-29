@@ -294,7 +294,10 @@ function Boot() {
   const location = useLocation();
   // العميل اللي بيفتح صفحة التتبع ما يستناش الشاشة الافتتاحية
   const publicPage = isPublicPath(location.pathname);
-  const show = !publicPage && (!minDone || loading);
+  // صفحات الطباعة (بتتفتح في إطار للمعاينة والطباعة المخفية): من غير افتتاحية، الصفحة بتظهر أول ما الدخول يجهز.
+  // بيتحدد مرة واحدة من أول صفحة: "رجوع" من صفحة طباعة فتحت البرنامج ما يشغّلش الافتتاحية بعدها
+  const [printPage] = useState(() => location.pathname.startsWith('/print/'));
+  const show = !publicPage && !printPage && (!minDone || loading);
   useEffect(() => {
     if (!loading) performance.mark('auth-ready');
   }, [loading]);
@@ -305,15 +308,15 @@ function Boot() {
     const tm = setTimeout(() => setSettled(true), calm ? 0 : getHandoffMs() + 30);
     return () => clearTimeout(tm);
   }, [show, settled, calm]);
-  const phase: SplashPhase = publicPage || settled ? 'done' : show ? 'splash' : calm ? 'done' : 'handoff';
+  const phase: SplashPhase = publicPage || printPage || settled ? 'done' : show ? 'splash' : calm ? 'done' : 'handoff';
   // صفحة التتبع العامة ما فيهاش افتتاحية، فاللوجو الثابت بتاع index.html بيتشال على طول
   useEffect(() => {
-    if (publicPage) document.getElementById('boot')?.remove();
-  }, [publicPage]);
+    if (publicPage || printPage) document.getElementById('boot')?.remove();
+  }, [publicPage, printPage]);
   return (
     <StageProvider phase={phase}>
       {/* صفحة تتبع العميل: بتحمّل نفسها بس (العميل غالبًا على باقة موبايل) */}
-      <PreloadAfterSplash enabled={!publicPage} />
+      <PreloadAfterSplash enabled={!publicPage && !printPage} />
       <EffectsGuard />
       <MotionDiagPanel />
       {(!loading || publicPage) && (
