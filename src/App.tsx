@@ -294,8 +294,9 @@ function Boot() {
   const location = useLocation();
   // العميل اللي بيفتح صفحة التتبع ما يستناش الشاشة الافتتاحية
   const publicPage = isPublicPath(location.pathname);
-  // صفحات الطباعة (بتتفتح في إطار للمعاينة والطباعة المخفية): من غير افتتاحية، الصفحة بتظهر أول ما الدخول يجهز
-  const printPage = location.pathname.startsWith('/print/');
+  // صفحات الطباعة (بتتفتح في إطار للمعاينة والطباعة المخفية): من غير افتتاحية، الصفحة بتظهر أول ما الدخول يجهز.
+  // بيتحدد مرة واحدة من أول صفحة: "رجوع" من صفحة طباعة فتحت البرنامج ما يشغّلش الافتتاحية بعدها
+  const [printPage] = useState(() => location.pathname.startsWith('/print/'));
   const show = !publicPage && !printPage && (!minDone || loading);
   useEffect(() => {
     if (!loading) performance.mark('auth-ready');
