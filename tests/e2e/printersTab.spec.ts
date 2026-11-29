@@ -20,6 +20,8 @@ test('الطابعات: فاضي ← ضغطتين على "أضف" = طابعة �
   await page.waitForTimeout(1500);
   await expect(s.getByTestId('printer-row')).toHaveCount(1);
   await expect(s.getByTestId('printer-row').getByLabel('اسم الطابعة')).toHaveValue('Xprinter XP-80 / XP-N160');
+  // الاسم الإنجليزي في خانة ضيقة على صفحة عربي: أوله باين (مش متزحلق بره الخانة ويبان فاضي)
+  expect(await s.getByTestId('printer-row').getByLabel('اسم الطابعة').evaluate((e) => getComputedStyle(e).direction)).toBe('ltr');
 
   // ضغطة تانية بعد ما الأولى خلصت = طابعة تانية (مقصودة)، والاتنين بأسماءهم
   await s.getByTestId('printer-add').click();

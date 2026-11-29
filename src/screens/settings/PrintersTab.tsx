@@ -134,7 +134,7 @@ export function PrintersTab() {
               {data.printers.map((x) => (
                 <li key={x.id}>
                   <fieldset disabled={!mayEdit(x.branch_id)} className="m-0 grid min-w-0 border-0 grid-cols-2 items-end gap-2 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_auto_80px_80px_80px_auto] disabled:opacity-60" data-testid="printer-row">
-                  <Input defaultValue={x.name} onBlur={(e) => e.target.value.trim() && e.target.value !== x.name && void updPrinter(x, { name: e.target.value.trim() })} aria-label={t('printers.name')} maxLength={60} />
+                  <Input defaultValue={x.name} onBlur={(e) => e.target.value.trim() && e.target.value !== x.name && void updPrinter(x, { name: e.target.value.trim() })} aria-label={t('printers.name')} maxLength={60} dir="auto" />
                   <span className="text-2xs text-fg-3">{t(`printers.kinds.${x.kind}`)}</span>
                   <Input mono inputMode="numeric" defaultValue={x.width_mm} onBlur={(e) => Number(e.target.value) !== x.width_mm && void updPrinter(x, { width_mm: Number(e.target.value) })} aria-label={t('printers.width')} suffix="mm" />
                   <Input mono inputMode="numeric" defaultValue={x.height_mm ?? ''} onBlur={(e) => void updPrinter(x, { height_mm: e.target.value ? Number(e.target.value) : null })} aria-label={t('printers.height')} placeholder={t('printers.auto')} suffix="mm" />
