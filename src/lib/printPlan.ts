@@ -173,7 +173,9 @@ export function stickerLayout(st: Pick<StickerSettings, 'w' | 'h'>): PrintLayout
   // الفلوس: تلات خانات جنب بعض، واسم كل مبلغ فوقه (الخانة بطول سطرين)
   const third = r1(inner / 3);
   const mh = hs[hs.length - 1];
-  const money = (key: string, x: number, fw: number): FreeField => ({ key, x: r1(STICKER_PAD_MM + x), y: r1(y), w: fw, h: mh, font: 'sans', pt: p.money, align: 'center', bold: true, cap: true });
+  // ستيكر أقصر من 17 مللي: الخانة مش هتكفي اسم ومبلغ، فالمبلغ لوحده
+  const cap = h >= 17;
+  const money = (key: string, x: number, fw: number): FreeField => ({ key, x: r1(STICKER_PAD_MM + x), y: r1(y), w: fw, h: mh, font: 'sans', pt: p.money, align: 'center', bold: true, ...(cap ? { cap: true } : {}) });
   // من اليمين (عربي): التكلفة ثم المقدم ثم الباقي
   fields.push(money('price', r1(inner - third), third), money('paid', third, r1(inner - 2 * third)), money('remaining', 0, third));
   return { paper: { kind: 'custom', w, h }, fields };

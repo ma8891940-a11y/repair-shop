@@ -142,8 +142,8 @@ export function FreePage({ plan, fields, values, caps, bgUrl, guides, testid = '
         {guides && <Guides plan={plan} height={h} />}
         {fields.map((f, i) => (
           <div key={`${f.key}-${i}`} data-field={f.key} dir="auto" style={{ ...freeStyle(f, plan.lang === 'en' ? 'ltr' : 'rtl'), ...(guides ? { outline: '0.2mm dotted #000' } : {}) }}>
-            {/* اسم الحقل: في خانة بسطرين فوق القيمة، وإلا قبلها في نفس السطر */}
-            {f.cap && caps?.[f.key] ? multiLine(f) ? <span style={{ display: 'block', fontWeight: 400 }}>{caps[f.key]}</span> : `${caps[f.key]}: ` : null}
+            {/* اسم الحقل: في خانة في النص بسطرين فوق القيمة (مربع الفلوس)، وإلا قبلها في نفس السطر زي الأول */}
+            {f.cap && caps?.[f.key] ? f.align === 'center' && multiLine(f) ? <span style={{ display: 'block', fontWeight: 400 }}>{caps[f.key]}</span> : `${caps[f.key]}: ` : null}
             {f.key === 'text' ? f.text : values[f.key]}
           </div>
         ))}

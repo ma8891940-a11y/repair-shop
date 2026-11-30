@@ -5,7 +5,7 @@ import { afterSplash, fillAmount, prefs, quickIntake, registerShop, uniq } from 
 const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 
 // 50.8: ستيكر الجهاز في المصمم: أول نوع، وبيبدأ بشكل الاستيكر الحالي ← حقل بره الستيكر مرفوض ← تحريك حقل والحفظ (بضغطتين) ← الطباعة بمكانه ← رجّع الافتراضي = الشكل القديم
-test('ستيكر الجهاز في المصمم: 9 حقول ← بره الستيكر مرفوض ← تحريك العميل والحفظ مرة واحدة ← الطباعة ← رجّع الافتراضي', async ({ page }, info) => {
+test('ستيكر الجهاز في المصمم: 8 حقول ← بره الستيكر مرفوض ← تحريك العميل والحفظ مرة واحدة ← الطباعة ← رجّع الافتراضي', async ({ page }, info) => {
   test.setTimeout(240_000);
   await prefs(page, info);
   const mobile = info.project.name.startsWith('mobile');
@@ -93,7 +93,7 @@ test('ستيكر الجهاز في المصمم: 9 حقول ← بره الست�
   await expect(page.getByTestId('sticker-from-template')).toBeVisible();
   await page.getByTestId('sticker-from-template').getByRole('link').click();
   await expect(page.getByTestId('print-designer').getByTestId('tpl-doc')).toHaveValue('sticker');
-  await expect(page.getByTestId('tpl-field')).toHaveCount(9);
+  await expect(page.getByTestId('tpl-field')).toHaveCount(8);
 
   // رجّع الافتراضي: الاستيكر القديم بالظبط
   await page.goto('/#/settings?tab=printers');
