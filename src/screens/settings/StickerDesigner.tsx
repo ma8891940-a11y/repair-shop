@@ -170,18 +170,6 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" data-testid="sticker-designer">
       {/* الموبايل: المعاينة ثابتة تحت شريط البرنامج والحقول تحتها. الكمبيوتر: عمود لوحده جنب الحقول */}
       <div className="sticky top-14 z-10 -mx-4 flex min-w-0 flex-col items-center gap-2 border-b border-glass-border bg-raised px-4 py-2 lg:order-last lg:mx-0 lg:items-start lg:self-start lg:border-0 lg:bg-transparent lg:p-0 lg:top-[72px]" data-testid="tpl-preview-wrap">
-        <div className="flex max-w-full flex-wrap items-center gap-1.5" role="group" aria-labelledby="tpl-presets-title" data-testid="tpl-presets">
-          <span id="tpl-presets-title" className="text-xs text-fg-2">{t('printers.presets.title')}</span>
-          {STICKER_PRESET_KINDS.map((k) => (
-            <Button key={k} variant="ghost" className="h-10" onClick={() => applyPreset(k)} data-testid={`tpl-preset-${k}`}>
-              {t(`printers.presets.${k}`)}
-            </Button>
-          ))}
-          {/* دايمًا موجود (التركيز ما يضيعش بعد آخر تراجع)، ومقفول لما مفيش حاجة ترجع */}
-          <Button variant="ghost" className="h-10" icon={<Undo2 className="size-4" />} onClick={undo} disabled={!hist.length} data-testid="tpl-undo">
-            {t('printers.f.undo')}
-          </Button>
-        </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="readout-label">{t('printers.previewReal', { w: plan.w, h: plan.h })}</span>
           <div className="flex gap-1" role="group" aria-label={t('printers.drag.zoom')}>
@@ -191,10 +179,13 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
               </Button>
             ))}
           </div>
+          {/* دايمًا موجود (التركيز ما يضيعش بعد آخر تراجع)، ومقفول لما مفيش حاجة ترجع */}
+          <Button size="sm" variant="ghost" className="h-10" icon={<Undo2 className="size-4" />} onClick={undo} disabled={!hist.length} data-testid="tpl-undo">
+            {t('printers.f.undo')}
+          </Button>
         </div>
-        <p className="text-2xs text-fg-3">{t('printers.drag.hint')}</p>
         {/* ستيكر طويل: المعاينة لحد نص الشاشة في الموبايل وبتتمرر، عشان الحقول تفضل باينة */}
-        <div className="max-h-[45dvh] max-w-full overflow-auto lg:max-h-none" data-testid="tpl-preview">
+        <div className="max-h-[30dvh] max-w-full overflow-auto lg:max-h-none" data-testid="tpl-preview">
           <div className="inline-block ring-1 ring-line">
             <StickerCanvas paper={{ w: plan.w, h: plan.h ?? 30 }} zoom={zoom} fields={fields} sel={sel} onSelect={setSel} onBegin={record} onChange={(i, box) => move(i, box)} label={(x) => t('printers.drag.box', { name: t(`printers.b.${x.key}`) })}>
               <FreePage plan={plan} fields={fields} values={values} caps={fieldCaps('sticker', t)} bgUrl={bgUrl} testid="sticker-preview" />
@@ -213,6 +204,15 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex max-w-full flex-wrap items-center gap-1.5" role="group" aria-labelledby="tpl-presets-title" data-testid="tpl-presets">
+          <span id="tpl-presets-title" className="text-xs text-fg-2">{t('printers.presets.title')}</span>
+          {STICKER_PRESET_KINDS.map((k) => (
+            <Button key={k} variant="ghost" className="h-10" onClick={() => applyPreset(k)} data-testid={`tpl-preset-${k}`}>
+              {t(`printers.presets.${k}`)}
+            </Button>
+          ))}
+        </div>
+        <p className="text-2xs text-fg-3">{t('printers.drag.hint')}</p>
         <div className="grid grid-cols-2 gap-2">
           <Field label={t('printers.f.paperW')}>
             <Input type="number" inputMode="numeric" mono dir="ltr" value={Number.isNaN(paper.w) ? '' : paper.w} min={MM.minW} max={MM.maxW} onChange={(e) => (record(), setLayout((l) => ({ ...l, paper: { kind: 'custom', w: num(e.target.value), h: paper.h } })))} data-testid="tpl-paper-w" />

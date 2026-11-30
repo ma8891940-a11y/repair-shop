@@ -42,6 +42,11 @@ test('مصمم الستيكر على الموبايل والكمبيوتر: ال
     const top = (await pv.boundingBox())!;
     expect(top.y).toBeGreaterThanOrEqual(0);
     expect(top.y + top.height).toBeLessThan(844 / 2);
+    // اللي ثابت فوق (بالتكبير ×2 وشريط الحقل المختار) أقل من نص الشاشة، عشان الحقول تحته تتلمس
+    await d.getByTestId('tpl-zoom-2').click();
+    await d.locator('[data-testid=tpl-box][data-key=customer]').click();
+    await expect(d.getByTestId('tpl-toolbar')).toBeVisible();
+    expect((await d.getByTestId('tpl-preview-wrap').boundingBox())!.height).toBeLessThan(844 / 2);
   }
   await page.screenshot({ path: `test-results/screens/${info.project.name}-sticker-ui.png`, fullPage: false });
 
