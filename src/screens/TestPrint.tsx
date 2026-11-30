@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { useBackground } from '../app/stage';
 import { useMe } from '../app/auth';
 import { useBranch } from '../app/branch';
-import { useLoad } from '../app/useLoad';
-import { FreePage, Guides, Offset, PageStyle, fieldCaps, loadTemplate, useBgUrl } from '../app/print/engine';
-import { DOC_PAGE, pagePlan } from '../lib/printEngine';
+import { useLoad, must } from '../app/useLoad';
+import { FreePage, Guides, Offset, PageStyle, fieldCaps, loadTemplate, useBgUrl, type LoadedTemplate } from '../app/print/engine';
+import { supabase } from '../lib/supabase';
+import { DOC_PAGE, pagePlan, type PrinterRow } from '../lib/printEngine';
 import { PRINT_DOCS, type FreeField, type PrintDoc } from '../lib/printLayout';
 import { readPrint } from '../lib/printPlan';
 import { useFormat } from '../i18n/format';
@@ -32,7 +33,15 @@ export function TestPrint() {
   const embed = params.get('embed') === '1';
   const known = (PRINT_DOCS as readonly string[]).includes(doc);
   const branch = params.get('branch') ?? br.working?.id ?? null;
-  const { data, error } = useLoad(async () => (known ? loadTemplate(doc as PrintDoc, branch) : null), [doc, branch]);
+  // ?printer=<id>: معايرة طابعة معيّنة (من الإعدادات ← الطابعات): مقاسها وإزاحتها، والإطار بس
+  const pid = params.get('printer');
+  const { data, error } = useLoad(async (): Promise<LoadedTemplate | null> => {
+    if (!known) return null;
+    if (!pid) return loadTemplate(doc as PrintDoc, branch);
+    const pr = must(await supabase.from('printers').select('kind, width_mm, height_mm, margin_mm, offset_x, offset_y').eq('id', pid).is('deleted_at', null).maybeSingle()) as PrinterRow | null;
+    if (!pr) throw new Error('E_NOT_FOUND');
+    return { mode: 'flow', blocks: null, layout: {}, printer: pr };
+  }, [doc, branch, pid]);
   const sticker = readPrint(shop.extras).sticker;
   // الاستيكر من غير قالب: مقاسه من الإعدادات ← الطباعة (زي الطباعة الفعلية)
   const fallback = doc === 'sticker' ? { w: sticker.w, h: sticker.h, margin: 0 } : (DOC_PAGE[doc] ?? DOC_PAGE.receipt);
