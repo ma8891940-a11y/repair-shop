@@ -3456,7 +3456,12 @@
       "yS": "Top",
       "wS": "Width",
       "hS": "Height",
-      "ptS": "Size pt"
+      "ptS": "Size pt",
+      "advanced": "Advanced (numbers in mm)",
+      "advancedHide": "Hide numbers",
+      "smaller": "Smaller font for",
+      "bigger": "Bigger font for",
+      "number": "number"
     },
     "fonts": {
       "sans": "Regular",
@@ -3497,7 +3502,8 @@
       "preprinted": "Pre-printed paper (print the data only)",
       "blank": "Blank paper (print the image and the data)",
       "ratio": "The image must have the paper ratio {{w}}×{{h}} mm (for example {{pw}}×{{ph}} px)."
-    }
+    },
+    "previewReal": "Preview at real size ({{w}}×{{h}} mm)"
   },
   "upload": {
     "title": "Intake photos",

@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus, Printer, RotateCcw, Trash2 } from 'lucide-react';
+import { Minus, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react';
 import { useMe } from '../../app/auth';
 import { supabase } from '../../lib/supabase';
 import { errorMessage } from '../../lib/errors';
 import { FONTS, FREE_FIELDS, MM, PT, templateError, type FreeField, type PrintLayout } from '../../lib/printLayout';
 import { readPrint, stickerLayout } from '../../lib/printPlan';
-import { SAMPLE_ID } from '../../app/print/sample';
+import { sampleDevice } from '../../app/print/sample';
+import { FreePage, fieldCaps, useBgUrl } from '../../app/print/engine';
+import { pagePlan } from '../../lib/printEngine';
+import { remaining } from '../../lib/printPlan';
+import { useFormat } from '../../i18n/format';
 import { BackgroundPicker } from './BackgroundPicker';
 import { Button } from '../../ui/Button';
 import { Field, Input } from '../../ui/Field';
@@ -21,34 +25,28 @@ export interface StickerTpl {
 }
 const ERRS = ['bounds', 'number', 'pt', 'count', 'duplicate', 'paper', 'text', 'bgsize'];
 const small = 'h-7 rounded border border-line bg-sunken/60 px-1 text-2xs';
+// أزرار الحقل: 40px على الأقل عشان اللمس
+const touch = 'grid size-10 shrink-0 place-items-center rounded-md text-sm';
 
 /**
  * 50.8: ستيكر الجهاز في المصمم: قالب حر (كل حقل بمكانه بالمللي). البداية = شكل الاستيكر الحالي من الإعدادات ← الطباعة،
  * والحفظ بنفس فحص السيرفر (templateError). "رجّع الافتراضي" بيمسح القالب، فالستيكر بيرجع بالشكل القديم بالظبط.
  */
-export function StickerDesigner({ current, branch, printer, lastDevice, onSaved }: { current: StickerTpl | null; branch: string; printer: string; lastDevice: string | null; onSaved: () => void }) {
-  const { t } = useTranslation();
+export function StickerDesigner({ current, branch, printer, onSaved }: { current: StickerTpl | null; branch: string; printer: string; onSaved: () => void }) {
+  const { t, i18n } = useTranslation();
+  const f = useFormat();
   const toast = useToast();
   const { shop } = useMe();
   const start = (): PrintLayout => (current?.mode === 'free' && current.layout ? (current.layout as PrintLayout) : stickerLayout(readPrint(shop.extras).sticker));
   const [layout, setLayout] = useState<PrintLayout>(start);
   const [err, setErr] = useState<string | null>(null);
-  const [v, setV] = useState(0);
+  // 50.10ب: الأرقام بالمللي (المكان والمقاس والخط والمحاذاة) في "متقدم"
+  const [adv, setAdv] = useState(false);
   useEffect(() => {
     setLayout(start());
     setErr(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.id, branch]);
-  // المعاينة الحية: المسودة في الجلسة، والإطار بيقراها
-  useEffect(() => {
-    try {
-      sessionStorage.setItem('tpl-preview:sticker', JSON.stringify(layout));
-    } catch {
-      /* مفيش تخزين: المعاينة بالقالب المحفوظ */
-    }
-    const tm = setTimeout(() => setV((x) => x + 1), 250);
-    return () => clearTimeout(tm);
-  }, [layout]);
 
   const fields = layout.fields ?? [];
   const paper = layout.paper && 'w' in layout.paper ? layout.paper : { kind: 'custom' as const, w: 40, h: 30 };
@@ -98,6 +96,25 @@ export function StickerDesigner({ current, branch, printer, lastDevice, onSaved 
     onSaved();
   }
 
+  const bgUrl = useBgUrl(shop.id, layout.bg?.file);
+  const plan = { ...pagePlan('free', layout, null, { w: 40, h: 30, margin: 0 }, i18n.language), dx: 0, dy: 0 };
+  const s = sampleDevice(t, null);
+  const money = (n: number | null) => <span className="num" dir="ltr">{n == null ? '—' : f.money(n)}</span>;
+  const values = {
+    orderNo: <span dir="ltr">{s.d.order_no}</span>,
+    customer: s.c.name,
+    phone: <span dir="ltr">{s.c.phone}</span>,
+    device: `${s.d.brand} ${s.d.model}`,
+    issue: s.d.issue,
+    imei: <span dir="ltr">{s.d.imei}</span>,
+    price: money(s.money.final),
+    paid: money(s.money.paid),
+    remaining: money(remaining(s.money.final, s.money.paid)),
+    date: f.date(s.d.received_at),
+    shopName: shop.name,
+    shopPhone: <span dir="ltr">{shop.phone}</span>,
+  };
+  const bump = (i: number, d: number) => upd(i, { pt: Math.min(PT.max, Math.max(PT.min, (Number.isFinite(fields[i].pt) ? fields[i].pt : 8) + d)) });
   // اسم قصير ظاهر فوق كل رقم (والاسم الكامل للقارئ الصوتي)
   const mm = (short: string, label: string, value: number, on: (n: number) => void, step = 0.1) => (
     <label className="flex flex-col items-center gap-0.5 text-2xs text-fg-3">
@@ -107,6 +124,15 @@ export function StickerDesigner({ current, branch, printer, lastDevice, onSaved 
   );
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" data-testid="sticker-designer">
+      {/* الموبايل: المعاينة ثابتة تحت شريط البرنامج والحقول تحتها. الكمبيوتر: عمود لوحده جنب الحقول */}
+      <div className="sticky top-14 z-10 -mx-4 flex min-w-0 flex-col items-center gap-2 border-b border-glass-border bg-raised px-4 py-2 lg:order-last lg:mx-0 lg:items-start lg:self-start lg:border-0 lg:bg-transparent lg:p-0 lg:top-[72px]" data-testid="tpl-preview-wrap">
+        <div className="readout-label">{t('printers.previewReal', { w: plan.w, h: plan.h })}</div>
+        <div className="max-w-full overflow-x-auto" data-testid="tpl-preview">
+          <div className="inline-block ring-1 ring-line">
+            <FreePage plan={plan} fields={fields} values={values} caps={fieldCaps('sticker', t)} bgUrl={bgUrl} testid="sticker-preview" />
+          </div>
+        </div>
+      </div>
       <div className="flex min-w-0 flex-col gap-3">
         <div className="grid grid-cols-2 gap-2">
           <Field label={t('printers.f.paperW')}>
@@ -121,50 +147,67 @@ export function StickerDesigner({ current, branch, printer, lastDevice, onSaved 
           bg={layout.bg}
           onChange={(b) => setLayout((l) => { const { bg: _x, ...r } = l; void _x; return b ? { ...r, bg: b } : r; })}
         />
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs text-fg-2">{t('printers.f.fields')}</span>
+          <Button size="sm" variant="ghost" onClick={() => setAdv((x) => !x)} aria-pressed={adv} aria-expanded={adv} data-testid="tpl-advanced">
+            {t(adv ? 'printers.f.advancedHide' : 'printers.f.advanced')}
+          </Button>
+        </div>
         <ul className="flex flex-col gap-1" aria-label={t('printers.f.fields')} data-testid="tpl-fields">
           {fields.map((x, i) => {
             const name = t(`printers.b.${x.key}`);
             return (
-              <li key={`${x.key}-${i}`} className="flex flex-wrap items-end gap-1.5 rounded-md border border-glass-border px-2 py-1 text-sm" data-testid="tpl-field" data-key={x.key}>
-                <span className="min-w-0 basis-full truncate text-fg sm:basis-auto sm:flex-1">{name}</span>
-                {x.key === 'text' && <Input value={x.text ?? ''} onChange={(e) => upd(i, { text: e.target.value })} maxLength={300} className="h-7 w-40" aria-label={t('printers.b.text')} />}
-                {mm(t('printers.f.xS'), `${t('printers.f.x')} ${name}`, x.x, (n) => upd(i, { x: n }))}
-                {mm(t('printers.f.yS'), `${t('printers.f.y')} ${name}`, x.y, (n) => upd(i, { y: n }))}
-                {mm(t('printers.f.wS'), `${t('printers.width')} ${name}`, x.w, (n) => upd(i, { w: n }))}
-                {mm(t('printers.f.hS'), `${t('printers.height')} ${name}`, x.h, (n) => upd(i, { h: n }))}
-                {mm(t('printers.f.ptS'), `${t('printers.f.pt')} ${name}`, x.pt, (n) => upd(i, { pt: n }), 1)}
-                <select value={x.font} onChange={(e) => upd(i, { font: e.target.value as FreeField['font'] })} aria-label={`${t('printers.f.font')} ${name}`} className={small}>
-                  {FONTS.map((z) => (
-                    <option key={z} value={z}>
-                      {t(`printers.fonts.${z}`)}
-                    </option>
-                  ))}
-                </select>
-                <select value={x.align} onChange={(e) => upd(i, { align: e.target.value as FreeField['align'] })} aria-label={`${t('printers.align')} ${name}`} className={small}>
-                  {(['start', 'center', 'end'] as const).map((z) => (
-                    <option key={z} value={z}>
-                      {t(`printers.aligns.${z}`)}
-                    </option>
-                  ))}
-                </select>
-                <button type="button" onClick={() => upd(i, { bold: !x.bold })} aria-pressed={x.bold} className={cn('h-7 rounded px-1.5 text-2xs font-bold', x.bold ? 'bg-accent-soft text-fg' : 'text-fg-3')} aria-label={`${t('printers.bold')} ${name}`}>
+              <li key={`${x.key}-${i}`} className="flex flex-wrap items-center gap-1 rounded-md border border-glass-border px-2 py-1 text-sm" data-testid="tpl-field" data-key={x.key}>
+                <span className="min-w-0 flex-1 truncate text-fg">{name}</span>
+                <button type="button" onClick={() => bump(i, -1)} className={cn(touch, 'text-fg-2 hover:text-fg')} aria-label={`${t('printers.f.smaller')} ${name}`} data-testid="tpl-pt-down">
+                  <Minus className="size-4" aria-hidden />
+                </button>
+                <span className="num w-7 text-center text-xs text-fg-2" aria-label={`${t('printers.f.pt')} ${name}`}>{Number.isFinite(x.pt) ? x.pt : '—'}</span>
+                <button type="button" onClick={() => bump(i, 1)} className={cn(touch, 'text-fg-2 hover:text-fg')} aria-label={`${t('printers.f.bigger')} ${name}`} data-testid="tpl-pt-up">
+                  <Plus className="size-4" aria-hidden />
+                </button>
+                <button type="button" onClick={() => upd(i, { bold: !x.bold })} aria-pressed={x.bold} className={cn(touch, 'font-bold', x.bold ? 'bg-accent-soft text-fg' : 'text-fg-3')} aria-label={`${t('printers.bold')} ${name}`}>
                   B
                 </button>
                 {x.key !== 'text' && (
-                  <button type="button" onClick={() => upd(i, { cap: !x.cap })} aria-pressed={!!x.cap} className={cn('h-7 rounded px-1.5 text-2xs', x.cap ? 'bg-accent-soft text-fg' : 'text-fg-3')} aria-label={`${t('printers.f.cap')} ${name}`} data-testid="tpl-cap">
+                  <button type="button" onClick={() => upd(i, { cap: !x.cap })} aria-pressed={!!x.cap} className={cn(touch, 'w-auto px-2 text-xs', x.cap ? 'bg-accent-soft text-fg' : 'text-fg-3')} aria-label={`${t('printers.f.cap')} ${name}`} data-testid="tpl-cap">
                     {t('printers.f.capShort')}
                   </button>
                 )}
-                <button type="button" onClick={() => setFields((fs) => fs.filter((_, j) => j !== i))} className="grid size-7 place-items-center rounded text-fg-3 hover:text-danger" aria-label={t('printers.remove', { name })}>
-                  <Trash2 className="size-3.5" aria-hidden />
+                <button type="button" onClick={() => setFields((fs) => fs.filter((_, j) => j !== i))} className={cn(touch, 'text-fg-3 hover:text-danger')} aria-label={t('printers.remove', { name })}>
+                  <Trash2 className="size-4" aria-hidden />
                 </button>
+                {x.key === 'text' && <Input value={x.text ?? ''} onChange={(e) => upd(i, { text: e.target.value })} maxLength={300} className="basis-full" aria-label={t('printers.b.text')} />}
+                {adv && (
+                  <div className="flex basis-full flex-wrap items-end gap-1.5" data-testid="tpl-field-advanced">
+                    {mm(t('printers.f.xS'), `${t('printers.f.x')} ${name}`, x.x, (n) => upd(i, { x: n }))}
+                    {mm(t('printers.f.yS'), `${t('printers.f.y')} ${name}`, x.y, (n) => upd(i, { y: n }))}
+                    {mm(t('printers.f.wS'), `${t('printers.width')} ${name}`, x.w, (n) => upd(i, { w: n }))}
+                    {mm(t('printers.f.hS'), `${t('printers.height')} ${name}`, x.h, (n) => upd(i, { h: n }))}
+                    {mm(t('printers.f.ptS'), `${t('printers.f.pt')} ${name} (${t('printers.f.number')})`, x.pt, (n) => upd(i, { pt: n }), 1)}
+                    <select value={x.font} onChange={(e) => upd(i, { font: e.target.value as FreeField['font'] })} aria-label={`${t('printers.f.font')} ${name}`} className={small}>
+                      {FONTS.map((z) => (
+                        <option key={z} value={z}>
+                          {t(`printers.fonts.${z}`)}
+                        </option>
+                      ))}
+                    </select>
+                    <select value={x.align} onChange={(e) => upd(i, { align: e.target.value as FreeField['align'] })} aria-label={`${t('printers.align')} ${name}`} className={small}>
+                      {(['start', 'center', 'end'] as const).map((z) => (
+                        <option key={z} value={z}>
+                          {t(`printers.aligns.${z}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
               </li>
             );
           })}
         </ul>
         <div className="flex flex-wrap items-end gap-2">
           <Field label={t('printers.f.add')}>
-            <select value={adding} onChange={(e) => setAdding(e.target.value)} className={cn(small, 'h-8 text-sm')} data-testid="tpl-add-field">
+            <select value={adding} onChange={(e) => setAdding(e.target.value)} className={cn(small, 'h-10 text-sm')} data-testid="tpl-add-field">
               <option value="">—</option>
               {free.map((k) => (
                 <option key={k} value={k}>
@@ -174,7 +217,6 @@ export function StickerDesigner({ current, branch, printer, lastDevice, onSaved 
             </select>
           </Field>
           <Button
-            size="sm"
             variant="ghost"
             icon={<Plus className="size-4" />}
             disabled={!adding}
@@ -193,22 +235,15 @@ export function StickerDesigner({ current, branch, printer, lastDevice, onSaved 
           </div>
         )}
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="ghost" icon={<RotateCcw className="size-4" />} needsNet disabled={busy} onClick={once(reset)} data-testid="tpl-reset">
+          <Button variant="ghost" icon={<RotateCcw className="size-4" />} needsNet disabled={busy} onClick={once(reset)} data-testid="tpl-reset">
             {t('printers.reset')}
           </Button>
-          <Button size="sm" variant="primary" needsNet disabled={busy} onClick={once(save)} data-testid="tpl-save">
+          <Button variant="primary" needsNet disabled={busy} onClick={once(save)} data-testid="tpl-save">
             {t('printers.save')}
           </Button>
-          <a href="#/print/test/sticker" target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-3 text-sm text-fg-2 hover:border-accent" data-testid="tpl-test-print">
+          <a href="#/print/test/sticker" target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-1.5 rounded-md border border-line px-3 text-sm text-fg-2 hover:border-accent" data-testid="tpl-test-print">
             <Printer className="size-4" aria-hidden /> {t('printers.testPrint')}
           </a>
-        </div>
-      </div>
-      <div className="flex min-w-0 flex-col gap-2">
-        <div className="readout-label">{t('printers.preview', { w: paper.w })}</div>
-        {/* 50.7د: من غير أجهزة: الجهاز التجريبي (sample) */}
-        <div className="overflow-auto rounded-md border border-glass-border bg-white p-2">
-          <iframe title={t('printers.preview', { w: paper.w })} src={`${window.location.pathname}#/print/sticker/${lastDevice ?? SAMPLE_ID}?preview=1&embed=1&v=${v}`} style={{ width: `${(Number(paper.w) || 40) + 10}mm`, height: `${(Number(paper.h) || 30) + 20}mm`, border: 0, background: 'white' }} data-testid="tpl-preview" />
         </div>
       </div>
     </div>

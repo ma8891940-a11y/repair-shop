@@ -37,12 +37,17 @@ test('ستيكر الجهاز في المصمم: 8 حقول ← بره الست�
   // 50.10أ: رقم الطلب والعميل والتليفون والجهاز والعطل، والفلوس التلاتة
   await expect(d.getByTestId('tpl-field')).toHaveCount(8);
   // المعاينة فيها الستيكر فعلًا (بمسودة المصمم)
-  await expect(page.frameLocator('[data-testid=tpl-preview]').getByTestId('sticker').locator('[data-field=customer]')).toHaveText('عميل الستيكر');
+  // 50.10ب: المعاينة جوه المصمم نفسه بالجهاز التجريبي، وبالمقاس الحقيقي (40 مم)
+  const pv = d.getByTestId('tpl-preview').getByTestId('sticker-preview');
+  await expect(pv.locator('[data-field=customer]')).toHaveText('أحمد محمود');
+  expect(Math.round((await pv.boundingBox())!.width)).toBe(Math.round((40 * 96) / 25.4));
   // الافتتاحية جوه الإطار خلصت قبل الصورة
-  await expect(page.frameLocator('[data-testid=tpl-preview]').locator('.z-\\[100\\]')).toHaveCount(0, { timeout: 15_000 });
   await shot('designer');
 
   // حقل بره الستيكر: رسالة ومن غير حفظ
+  // الأرقام في "متقدم"
+  await expect(d.getByLabel('من الشمال (مم) اسم العميل')).toHaveCount(0);
+  await d.getByTestId('tpl-advanced').click();
   await d.getByLabel('من الشمال (مم) اسم العميل').fill('39');
   await d.getByTestId('tpl-save').click();
   await expect(d.getByTestId('tpl-error')).toContainText('بره الستيكر');
