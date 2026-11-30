@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMe } from '../auth';
 import { supabase } from '../../lib/supabase';
-import { DOC_PAGE, freeStyle, pagePlan, planCss, rulerTicks, type PagePlan, type PrinterRow } from '../../lib/printEngine';
+import { DOC_PAGE, freeStyle, multiLine, pagePlan, planCss, rulerTicks, type PagePlan, type PrinterRow } from '../../lib/printEngine';
 import type { FreeField, PrintDoc, PrintLayout } from '../../lib/printLayout';
 
 export interface LoadedTemplate {
@@ -142,7 +142,8 @@ export function FreePage({ plan, fields, values, caps, bgUrl, guides, testid = '
         {guides && <Guides plan={plan} height={h} />}
         {fields.map((f, i) => (
           <div key={`${f.key}-${i}`} data-field={f.key} dir="auto" style={{ ...freeStyle(f, plan.lang === 'en' ? 'ltr' : 'rtl'), ...(guides ? { outline: '0.2mm dotted #000' } : {}) }}>
-            {f.cap && caps?.[f.key] ? `${caps[f.key]}: ` : null}
+            {/* اسم الحقل: في خانة في النص بسطرين فوق القيمة (مربع الفلوس)، وإلا قبلها في نفس السطر زي الأول */}
+            {f.cap && caps?.[f.key] ? f.align === 'center' && multiLine(f) ? <span style={{ display: 'block', fontWeight: 400 }}>{caps[f.key]}</span> : `${caps[f.key]}: ` : null}
             {f.key === 'text' ? f.text : values[f.key]}
           </div>
         ))}

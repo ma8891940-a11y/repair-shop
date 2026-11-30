@@ -130,42 +130,53 @@ export function printUrl(doc: PrintDoc, deviceId: string, o: { embed?: boolean; 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const clampInt = (n: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(n)));
 /**
- * 50.8: نقطة البداية لقالب الستيكر في المصمم: نفس سطور الاستيكر الحالي بمقاسه وخطوطه (أقرب pt صحيح).
+ * 50.10أ: نقطة البداية لقالب الستيكر في المصمم (القوالب المحفوظة ما بتتغيّرش):
+ * كل حاجة في سطر لوحدها بعرض الستيكر (رقم الطلب، والعميل، والتليفون، والجهاز، والعطل)، والفلوس مربع واحد تحت
+ * (اسم كل مبلغ فوقه). الخط بيكبر ويصغر مع المقاس (40×30 = المرجع)، والمسافة اللي فاضلة بتتوزع بين السطور.
  * من غير قالب محفوظ، الاستيكر بيتطبع بـ StickerLabel زي ما هو بالظبط.
  */
+export const STICKER_LINES_PT = [
+  { key: 'orderNo', pt: 12, font: 'mono' as const, bold: true },
+  { key: 'customer', pt: 10, font: 'sans' as const, bold: true },
+  { key: 'phone', pt: 9, font: 'mono' as const, bold: false },
+  { key: 'device', pt: 9, font: 'sans' as const, bold: false },
+  { key: 'issue', pt: 9, font: 'sans' as const, bold: false },
+];
+const MONEY_PT = 8;
+const lineMm = (pt: number) => (pt * 25.4) / 72 * 1.15;
 export function stickerLayout(st: Pick<StickerSettings, 'w' | 'h'>): PrintLayout {
   const w = clampInt(st.w, 20, 120);
   const h = clampInt(st.h, 10, 120);
-  const fs = stickerFont({ w, h });
   const inner = r1(w - STICKER_PAD_MM * 2);
-  const pt = (mm: number) => clampInt((mm * 72) / 25.4, 5, 72);
-  let y = STICKER_PAD_MM;
+  const innerH = h - STICKER_PAD_MM * 2;
+  // الخط بنسبة المقاس، ولو مش داخل في الطول بيصغر لحد ما يدخل (وأقل حاجة 5pt)
+  let scale = Math.min(w / 40, h / 30);
+  const pts = () => ({ lines: STICKER_LINES_PT.map((l) => Math.max(5, Math.round(l.pt * scale))), money: Math.max(5, Math.round(MONEY_PT * scale)) });
+  const need = (p: ReturnType<typeof pts>) => p.lines.reduce((a, x) => a + Math.ceil(lineMm(x) * 10) / 10, 0) + Math.ceil(lineMm(p.money) * 2 * 10) / 10;
+  let p = pts();
+  while (need(p) > innerH && scale > 0.2) {
+    scale *= 0.95;
+    p = pts();
+  }
+  const heights = [...p.lines.map((x) => Math.ceil(lineMm(x) * 10) / 10), Math.ceil(lineMm(p.money) * 2 * 10) / 10];
+  // صغير جدًا (أقل من 5pt مش داخل): السطور بتتقص بالتساوي عشان كله يفضل جوه الستيكر
+  const total = heights.reduce((a, x) => a + x, 0);
+  const fit = total > innerH ? innerH / total : 1;
+  const hs = heights.map((x) => Math.max(1, Math.floor(x * fit * 10) / 10));
+  const gap = Math.max(0, Math.floor(((innerH - hs.reduce((a, x) => a + x, 0)) / hs.length) * 10) / 10);
   const fields: FreeField[] = [];
-  const line = (size: number, parts: { key: string; x: number; w: number; font?: FreeField['font']; bold?: boolean; cap?: boolean }[]) => {
-    const lh = Math.max(1, Math.floor(size * LINE_HEIGHT * 10) / 10);
-    for (const p of parts)
-      fields.push({ key: p.key, x: r1(STICKER_PAD_MM + p.x), y: r1(y), w: r1(p.w), h: lh, font: p.font ?? 'sans', pt: pt(size), align: 'start', bold: !!p.bold, ...(p.cap ? { cap: true } : {}) });
-    y += lh;
-  };
-  const full = (key: string, o: { font?: FreeField['font']; bold?: boolean } = {}) => [{ key, x: 0, w: inner, ...o }];
-  // من اليمين (عربي): الجهاز ثم العطل. والفلوس باسمها نصين نصين ("التكلفة: 1,500" ما بيدخلش في تلت السطر)،
-  // والتاريخ جنب الباقي في السطر الأخير، فعدد السطور زي الاستيكر القديم
-  const dev = r1(inner * 0.45);
-  const half = r1(inner / 2);
-  const right = r1(inner - half);
-  line(fs.order, full('orderNo', { font: 'mono', bold: true }));
-  line(fs.name, full('customer', { bold: true }));
-  line(fs.phone, full('phone', { font: 'mono', bold: true }));
-  line(fs.issue, [{ key: 'device', x: r1(inner - dev), w: dev }, { key: 'issue', x: 0, w: r1(inner - dev) }]);
-  // حجم الفلوس من العرض: "التكلفة: 1,500" حوالي 13 حرف، والحرف العربي العريض حوالي 0.55 من حجم الخط
-  const money = Math.min(fs.money, half / (13 * 0.55));
-  line(money, [
-    { key: 'price', x: half, w: right, bold: true, cap: true },
-    { key: 'paid', x: 0, w: half, bold: true, cap: true },
-  ]);
-  line(money, [
-    { key: 'remaining', x: half, w: right, bold: true, cap: true },
-    { key: 'date', x: 0, w: half },
-  ]);
+  let y = STICKER_PAD_MM;
+  STICKER_LINES_PT.forEach((l, i) => {
+    fields.push({ key: l.key, x: STICKER_PAD_MM, y: r1(y), w: inner, h: hs[i], font: l.font, pt: p.lines[i], align: 'start', bold: l.bold });
+    y += hs[i] + gap;
+  });
+  // الفلوس: تلات خانات جنب بعض، واسم كل مبلغ فوقه (الخانة بطول سطرين)
+  const third = r1(inner / 3);
+  const mh = hs[hs.length - 1];
+  // ستيكر أقصر من 17 مللي: الخانة مش هتكفي اسم ومبلغ، فالمبلغ لوحده
+  const cap = h >= 17;
+  const money = (key: string, x: number, fw: number): FreeField => ({ key, x: r1(STICKER_PAD_MM + x), y: r1(y), w: fw, h: mh, font: 'sans', pt: p.money, align: 'center', bold: true, ...(cap ? { cap: true } : {}) });
+  // من اليمين (عربي): التكلفة ثم المقدم ثم الباقي
+  fields.push(money('price', r1(inner - third), third), money('paid', third, r1(inner - 2 * third)), money('remaining', 0, third));
   return { paper: { kind: 'custom', w, h }, fields };
 }

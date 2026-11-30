@@ -5,7 +5,7 @@ import { afterSplash, fillAmount, prefs, quickIntake, registerShop, uniq } from 
 const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 
 // 50.8: ستيكر الجهاز في المصمم: أول نوع، وبيبدأ بشكل الاستيكر الحالي ← حقل بره الستيكر مرفوض ← تحريك حقل والحفظ (بضغطتين) ← الطباعة بمكانه ← رجّع الافتراضي = الشكل القديم
-test('ستيكر الجهاز في المصمم: 9 حقول ← بره الستيكر مرفوض ← تحريك العميل والحفظ مرة واحدة ← الطباعة ← رجّع الافتراضي', async ({ page }, info) => {
+test('ستيكر الجهاز في المصمم: 8 حقول ← بره الستيكر مرفوض ← تحريك العميل والحفظ مرة واحدة ← الطباعة ← رجّع الافتراضي', async ({ page }, info) => {
   test.setTimeout(240_000);
   await prefs(page, info);
   const mobile = info.project.name.startsWith('mobile');
@@ -34,7 +34,8 @@ test('ستيكر الجهاز في المصمم: 9 حقول ← بره الست�
   const d = page.getByTestId('print-designer');
   await expect(d.getByTestId('tpl-doc').locator('option').first()).toHaveText('ستيكر الجهاز');
   await d.getByTestId('tpl-doc').selectOption('sticker');
-  await expect(d.getByTestId('tpl-field')).toHaveCount(9);
+  // 50.10أ: رقم الطلب والعميل والتليفون والجهاز والعطل، والفلوس التلاتة
+  await expect(d.getByTestId('tpl-field')).toHaveCount(8);
   // المعاينة فيها الستيكر فعلًا (بمسودة المصمم)
   await expect(page.frameLocator('[data-testid=tpl-preview]').getByTestId('sticker').locator('[data-field=customer]')).toHaveText('عميل الستيكر');
   // الافتتاحية جوه الإطار خلصت قبل الصورة
@@ -67,12 +68,16 @@ test('ستيكر الجهاز في المصمم: 9 حقول ← بره الست�
   const s = page.getByTestId('sticker');
   await expect(s.locator('[data-field=customer]')).toHaveText('عميل الستيكر');
   expect(await s.locator('[data-field=customer]').evaluate((e) => [(e as HTMLElement).style.left, (e as HTMLElement).style.width])).toEqual(['5mm', '30mm']);
-  await expect(s.locator('[data-field=price]')).toContainText('التكلفة: ');
+  // اسم المبلغ فوقه في سطر لوحده
+  await expect(s.locator('[data-field=price] > span').first()).toHaveText('التكلفة');
   await expect(s.locator('[data-field=price]')).toContainText('700');
   await expect(s.locator('[data-field=remaining]')).toContainText('500');
   await expect(page.getByTestId('sticker-order')).toHaveCount(0);
   const dev = s.locator('[data-field=device]');
   await expect(dev).toHaveText('Samsung A35');
+  // الجهاز والعطل كل واحد في سطر بعرض الستيكر
+  expect(await dev.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+  await expect(s.locator('[data-field=issue]')).toHaveText('شاشة مكسورة');
   expect(await dev.evaluate((e) => [getComputedStyle(e).direction, getComputedStyle(e).textAlign])).toEqual(['ltr', 'right']);
   // الفلوس باسمها داخلة في مكانها (مش نازلة سطر ومستخبية)
   for (const k of ['price', 'paid', 'remaining'])
@@ -88,7 +93,7 @@ test('ستيكر الجهاز في المصمم: 9 حقول ← بره الست�
   await expect(page.getByTestId('sticker-from-template')).toBeVisible();
   await page.getByTestId('sticker-from-template').getByRole('link').click();
   await expect(page.getByTestId('print-designer').getByTestId('tpl-doc')).toHaveValue('sticker');
-  await expect(page.getByTestId('tpl-field')).toHaveCount(9);
+  await expect(page.getByTestId('tpl-field')).toHaveCount(8);
 
   // رجّع الافتراضي: الاستيكر القديم بالظبط
   await page.goto('/#/settings?tab=printers');
