@@ -75,3 +75,34 @@ describe('قالب الستيكر الافتراضي (50.10أ)', () => {
     expect(b.price.y + b.price.h).toBeGreaterThan(40 - 1.2 - 2);
   });
 });
+
+describe('الأشكال الجاهزة للستيكر (50.10د)', () => {
+  const SIZES: [number, number][] = [[30, 20], [40, 30], [50, 25], [58, 40], [60, 40], [100, 70], [20, 10]];
+  it('كل شكل بكل مقاس قالب سليم، ومفيش حقل فوق التاني', async () => {
+    const { stickerPreset, STICKER_PRESET_KINDS } = await import('./printPlan');
+    const { templateError } = await import('./printLayout');
+    for (const kind of STICKER_PRESET_KINDS)
+      for (const [w, h] of SIZES) {
+        const l = stickerPreset(kind, { w, h });
+        expect(templateError('sticker', 'free', [], l), `${kind} ${w}x${h}`).toBeNull();
+        const fs = l.fields!;
+        for (let i = 0; i < fs.length; i++)
+          for (let j = i + 1; j < fs.length; j++) {
+            const a = fs[i], b = fs[j];
+            const overlap = a.x + 0.001 < b.x + b.w && b.x + 0.001 < a.x + a.w && a.y + 0.001 < b.y + b.h && b.y + 0.001 < a.y + a.h;
+            expect(overlap, `${kind} ${w}x${h} ${a.key}/${b.key}`).toBe(false);
+          }
+      }
+  });
+  it('40×30: "رقم كبير" رقمه أكبر بكتير من الافتراضي، و"مع QR" فيه كود مربع', async () => {
+    const { stickerPreset } = await import('./printPlan');
+    const big = Object.fromEntries(stickerPreset('big', { w: 40, h: 30 }).fields!.map((x) => [x.key, x]));
+    const def = Object.fromEntries(stickerPreset('default', { w: 40, h: 30 }).fields!.map((x) => [x.key, x]));
+    expect(Object.keys(big)).toEqual(['orderNo', 'customer', 'phone']);
+    expect(big.orderNo.pt).toBeGreaterThan(def.orderNo.pt * 1.5);
+    const qr = stickerPreset('qr', { w: 40, h: 30 }).fields!;
+    const code = qr.find((x) => x.key === 'qr')!;
+    expect(code.w).toBe(code.h);
+    expect(qr.map((x) => x.key)).toEqual(['qr', 'orderNo', 'customer', 'phone', 'device']);
+  });
+});

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Minus, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react';
+import { Minus, Plus, Printer, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { useMe } from '../../app/auth';
 import { supabase } from '../../lib/supabase';
 import { errorMessage } from '../../lib/errors';
 import { FONTS, FREE_FIELDS, MM, PT, templateError, type FreeField, type PrintLayout } from '../../lib/printLayout';
-import { readPrint, stickerLayout } from '../../lib/printPlan';
+import { readPrint, stickerLayout, stickerPreset, STICKER_PRESET_KINDS, type StickerPresetKind } from '../../lib/printPlan';
 import { sampleDevice } from '../../app/print/sample';
 import { FreePage, fieldCaps, useBgUrl } from '../../app/print/engine';
 import { pagePlan } from '../../lib/printEngine';
@@ -43,8 +43,24 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
   const [err, setErr] = useState<string | null>(null);
   // 50.10ب: الأرقام بالمللي (المكان والمقاس والخط والمحاذاة) في "متقدم"
   const [adv, setAdv] = useState(false);
+  // 50.10د: الأشكال الجاهزة بتستبدل الحقول، و"تراجع" بيرجّع اللي كان (آخر 30 خطوة)
+  const [hist, setHist] = useState<PrintLayout[]>([]);
+  const applyPreset = (kind: StickerPresetKind) => {
+    const cur = layout.paper && 'w' in layout.paper && Number.isInteger(layout.paper.w) && Number.isInteger(layout.paper.h) ? { w: layout.paper.w, h: layout.paper.h as number } : readPrint(shop.extras).sticker;
+    setHist((h) => [...h.slice(-29), layout]);
+    const next = stickerPreset(kind, cur);
+    setLayout(layout.bg ? { ...next, bg: layout.bg } : next);
+    setErr(null);
+  };
+  const undo = () => {
+    const prev = hist.at(-1);
+    if (!prev) return;
+    setHist((h) => h.slice(0, -1));
+    setLayout(prev);
+  };
   useEffect(() => {
     setLayout(start());
+    setHist([]);
     setErr(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.id, branch]);
@@ -92,6 +108,7 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
       if (error) return toast({ tone: 'danger', title: errorMessage(error) });
     }
     setLayout(stickerLayout(readPrint(shop.extras).sticker));
+    setHist([]);
     setErr(null);
     toast({ tone: 'ok', title: t('printers.resetDone') });
     onSaved();
@@ -135,6 +152,18 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" data-testid="sticker-designer">
       {/* الموبايل: المعاينة ثابتة تحت شريط البرنامج والحقول تحتها. الكمبيوتر: عمود لوحده جنب الحقول */}
       <div className="sticky top-14 z-10 -mx-4 flex min-w-0 flex-col items-center gap-2 border-b border-glass-border bg-raised px-4 py-2 lg:order-last lg:mx-0 lg:items-start lg:self-start lg:border-0 lg:bg-transparent lg:p-0 lg:top-[72px]" data-testid="tpl-preview-wrap">
+        <div className="flex max-w-full flex-wrap items-center gap-1.5" role="group" aria-labelledby="tpl-presets-title" data-testid="tpl-presets">
+          <span id="tpl-presets-title" className="text-xs text-fg-2">{t('printers.presets.title')}</span>
+          {STICKER_PRESET_KINDS.map((k) => (
+            <Button key={k} variant="ghost" className="h-10" onClick={() => applyPreset(k)} data-testid={`tpl-preset-${k}`}>
+              {t(`printers.presets.${k}`)}
+            </Button>
+          ))}
+          {/* دايمًا موجود (التركيز ما يضيعش بعد آخر تراجع)، ومقفول لما مفيش حاجة ترجع */}
+          <Button variant="ghost" className="h-10" icon={<Undo2 className="size-4" />} onClick={undo} disabled={!hist.length} data-testid="tpl-undo">
+            {t('printers.f.undo')}
+          </Button>
+        </div>
         <div className="readout-label">{t('printers.previewReal', { w: plan.w, h: plan.h })}</div>
         {/* ستيكر طويل: المعاينة لحد نص الشاشة في الموبايل وبتتمرر، عشان الحقول تفضل باينة */}
         <div className="max-h-[45dvh] max-w-full overflow-auto lg:max-h-none" data-testid="tpl-preview">

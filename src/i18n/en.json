@@ -3461,7 +3461,8 @@
       "advancedHide": "Hide numbers",
       "smaller": "Smaller font for",
       "bigger": "Bigger font for",
-      "number": "number"
+      "number": "number",
+      "undo": "Undo"
     },
     "fonts": {
       "sans": "Regular",
@@ -3510,6 +3511,12 @@
       "test": "Test print",
       "hint": "If the frame comes out shifted: positive = right or down, negative = left or up.",
       "bad": "The offset is a number from -10 to 10 mm (one decimal at most)."
+    },
+    "presets": {
+      "title": "Ready layout:",
+      "default": "Default",
+      "big": "Big number",
+      "qr": "With QR"
     }
   },
   "upload": {
