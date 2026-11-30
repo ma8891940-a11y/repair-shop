@@ -180,3 +180,51 @@ export function stickerLayout(st: Pick<StickerSettings, 'w' | 'h'>): PrintLayout
   fields.push(money('price', r1(inner - third), third), money('paid', third, r1(inner - 2 * third)), money('remaining', 0, third));
   return { paper: { kind: 'custom', w, h }, fields };
 }
+
+/**
+ * 50.10د: أشكال جاهزة للستيكر تبدأ منها (كلها بنسبة المقاس):
+ * default = الافتراضي (stickerLayout)، big = رقم الطلب كبير والعميل والتليفون (يتقري من بعيد على الرف)،
+ * qr = كود التتبع على الشمال والبيانات جنبه.
+ */
+export const STICKER_PRESET_KINDS = ['default', 'big', 'qr'] as const;
+export type StickerPresetKind = (typeof STICKER_PRESET_KINDS)[number];
+// أكبر pt يدخل في طول ما، ومش أعرض من الخانة لعدد حروف تقريبي (0.6 من الخط للحرف)
+const ptFor = (hMm: number, wMm: number, chars: number) => clampInt(Math.min((hMm / 1.15) * (72 / 25.4), (wMm / (chars * 0.6)) * (72 / 25.4)), 5, 72);
+const tenthDown = (n: number) => Math.floor(n * 10) / 10;
+export function stickerPreset(kind: StickerPresetKind, st: Pick<StickerSettings, 'w' | 'h'>): PrintLayout {
+  if (kind === 'default') return stickerLayout(st);
+  const w = clampInt(st.w, 20, 120);
+  const h = clampInt(st.h, 10, 120);
+  const pad = STICKER_PAD_MM;
+  const innerW = r1(w - pad * 2);
+  const innerH = h - pad * 2;
+  const fields: FreeField[] = [];
+  // سطور بنسب من الطول، والخط على قد السطر
+  const lines = (x: number, lw: number, rows: { key: string; share: number; chars: number; font: FreeField['font']; bold: boolean }[]) => {
+    let y = pad;
+    for (const r of rows) {
+      const lh = Math.max(1, tenthDown(innerH * r.share));
+      fields.push({ key: r.key, x: r1(x), y: r1(y), w: r1(lw), h: lh, font: r.font, pt: ptFor(lh, lw, r.chars), align: 'start', bold: r.bold });
+      y += lh;
+    }
+  };
+  if (kind === 'big') {
+    lines(pad, innerW, [
+      { key: 'orderNo', share: 0.5, chars: 9, font: 'mono', bold: true },
+      { key: 'customer', share: 0.25, chars: 14, font: 'sans', bold: true },
+      { key: 'phone', share: 0.25, chars: 11, font: 'mono', bold: false },
+    ]);
+  } else {
+    // QR مربع على الشمال (لحد نص العرض)، والبيانات في اللي فاضل يمين
+    const q = tenthDown(Math.min(innerH, innerW * 0.5));
+    fields.push({ key: 'qr', x: pad, y: r1(pad + (innerH - q) / 2), w: q, h: q, font: 'sans', pt: 8, align: 'center', bold: false });
+    const gap = 1;
+    lines(pad + q + gap, innerW - q - gap, [
+      { key: 'orderNo', share: 0.31, chars: 9, font: 'mono', bold: true },
+      { key: 'customer', share: 0.23, chars: 12, font: 'sans', bold: true },
+      { key: 'phone', share: 0.23, chars: 11, font: 'mono', bold: false },
+      { key: 'device', share: 0.23, chars: 12, font: 'sans', bold: false },
+    ]);
+  }
+  return { paper: { kind: 'custom', w, h }, fields };
+}
