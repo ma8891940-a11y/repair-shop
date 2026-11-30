@@ -109,7 +109,8 @@ export function PrintersTab() {
   }
   // الإزاحة: من -10 لـ 10 مللي بعلامة عشرية واحدة (نفس قيد القاعدة)، والغلط رسالة والخانة بترجع للمحفوظ
   function saveOffset(x: PrinterRow, key: 'offset_x' | 'offset_y', e: FocusEvent<HTMLInputElement>) {
-    const raw = toLatinDigits(e.target.value).replace(',', '.').trim();
+    // الكيبورد العربي: "١٫٥" = 1.5 (الأرقام والعلامة العشرية العربي)
+    const raw = toLatinDigits(e.target.value).replace(/[,٫]/, '.').trim();
     const v = raw === '' ? 0 : Number(raw);
     if (!Number.isFinite(v) || Math.abs(v) > 10 || Math.round(v * 10) / 10 !== v) {
       e.target.value = String(Number(x[key] ?? 0));
@@ -166,7 +167,7 @@ export function PrintersTab() {
                     <Field label={t('printers.offset.y')}>
                       <Input mono inputMode="decimal" dir="ltr" defaultValue={Number(x.offset_y ?? 0)} onBlur={(e) => saveOffset(x, 'offset_y', e)} className="w-24" suffix="mm" data-testid="printer-offset-y" />
                     </Field>
-                    <a href={`#/print/test/${x.kind === 'label' ? 'sticker' : x.kind.startsWith('thermal') ? 'receipt' : 'receipt-a4'}?printer=${x.id}`} target="_blank" rel="noopener noreferrer" className="mb-0.5 inline-flex h-9 items-center gap-1.5 rounded-md border border-line px-3 text-sm text-fg-2 hover:border-accent" data-testid="printer-test">
+                    <a href={`#/print/test/${x.kind === 'label' ? 'sticker' : x.kind.startsWith('thermal') ? 'receipt' : 'receipt-a4'}?printer=${x.id}`} target="_blank" rel="noopener noreferrer" className="mb-0.5 inline-flex h-9 items-center gap-1.5 rounded-md border border-line px-3 text-sm text-fg-2 hover:border-accent" aria-label={`${t('printers.offset.test')}: ${x.name}`} data-testid="printer-test">
                       <Printer className="size-4" aria-hidden /> {t('printers.offset.test')}
                     </a>
                     <span className="mb-2 text-2xs text-fg-3">{t('printers.offset.hint')}</span>

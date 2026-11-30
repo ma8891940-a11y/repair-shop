@@ -26,7 +26,8 @@ test('إزاحة الطابعة: غلط مرفوض، والصح بيتحفظ، �
   await expect(row.getByTestId('printer-offset-y')).toHaveValue('0');
 
   // صح (والأرقام العربي كمان)
-  await row.getByTestId('printer-offset-x').fill('1.5');
+  // كيبورد عربي: أرقام عربي والعلامة العشرية العربي
+  await row.getByTestId('printer-offset-x').fill('١٫٥');
   await row.getByTestId('printer-offset-x').blur();
   await row.getByTestId('printer-offset-y').fill('-٢');
   await row.getByTestId('printer-offset-y').blur();
