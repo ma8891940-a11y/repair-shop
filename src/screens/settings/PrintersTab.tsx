@@ -110,7 +110,7 @@ export function PrintersTab() {
   // الإزاحة: من -10 لـ 10 مللي بعلامة عشرية واحدة (نفس قيد القاعدة)، والغلط رسالة والخانة بترجع للمحفوظ
   function saveOffset(x: PrinterRow, key: 'offset_x' | 'offset_y', e: FocusEvent<HTMLInputElement>) {
     // الكيبورد العربي: "١٫٥" = 1.5 (الأرقام والعلامة العشرية العربي)
-    const raw = toLatinDigits(e.target.value).replace(/[,٫]/, '.').trim();
+    const raw = toLatinDigits(e.target.value).replace(/[,\u066B]/, '.').trim();
     const v = raw === '' ? 0 : Number(raw);
     if (!Number.isFinite(v) || Math.abs(v) > 10 || Math.round(v * 10) / 10 !== v) {
       e.target.value = String(Number(x[key] ?? 0));
