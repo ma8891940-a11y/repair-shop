@@ -7,6 +7,7 @@ import { errorMessage } from '../../lib/errors';
 import { FONTS, FREE_FIELDS, MM, PT, templateError, type FreeField, type PrintLayout } from '../../lib/printLayout';
 import { readPrint, stickerLayout } from '../../lib/printPlan';
 import { SAMPLE_ID } from '../../app/print/sample';
+import { BackgroundPicker } from './BackgroundPicker';
 import { Button } from '../../ui/Button';
 import { Field, Input } from '../../ui/Field';
 import { Alert } from '../../ui/Feedback';
@@ -18,7 +19,7 @@ export interface StickerTpl {
   mode: string;
   layout: unknown;
 }
-const ERRS = ['bounds', 'number', 'pt', 'count', 'duplicate', 'paper', 'text'];
+const ERRS = ['bounds', 'number', 'pt', 'count', 'duplicate', 'paper', 'text', 'bgsize'];
 const small = 'h-7 rounded border border-line bg-sunken/60 px-1 text-2xs';
 
 /**
@@ -115,6 +116,11 @@ export function StickerDesigner({ current, branch, printer, lastDevice, onSaved 
             <Input type="number" inputMode="numeric" mono dir="ltr" value={paper.h == null || Number.isNaN(paper.h) ? '' : paper.h} min={MM.minH} max={MM.maxH} onChange={(e) => setLayout((l) => ({ ...l, paper: { kind: 'custom', w: paper.w, h: num(e.target.value) } }))} data-testid="tpl-paper-h" />
           </Field>
         </div>
+        <BackgroundPicker
+          paper={Number.isInteger(paper.w) && Number.isInteger(paper.h) ? { w: paper.w, h: paper.h as number } : null}
+          bg={layout.bg}
+          onChange={(b) => setLayout((l) => { const { bg: _x, ...r } = l; void _x; return b ? { ...r, bg: b } : r; })}
+        />
         <ul className="flex flex-col gap-1" aria-label={t('printers.f.fields')} data-testid="tpl-fields">
           {fields.map((x, i) => {
             const name = t(`printers.b.${x.key}`);

@@ -3485,6 +3485,18 @@
       "w": "Width (mm)",
       "h": "Height (mm, empty = roll)",
       "mismatch": "The chosen printer is {{printer}} mm wide and the paper is {{paper}} mm: printing follows the paper size, so make sure this printer takes that paper."
+    },
+    "bg": {
+      "title": "Outside design (image)",
+      "hint": "PNG or JPG only, with the same ratio as the {{w}}×{{h}} mm paper, up to 2 MB.",
+      "needPaper": "Choose a paper size with a fixed height first (not a roll).",
+      "upload": "Upload the design image",
+      "replace": "Replace the image",
+      "remove": "Remove the image",
+      "stock": "Paper type",
+      "preprinted": "Pre-printed paper (print the data only)",
+      "blank": "Blank paper (print the image and the data)",
+      "ratio": "The image must have the paper ratio {{w}}×{{h}} mm (for example {{pw}}×{{ph}} px)."
     }
   },
   "upload": {

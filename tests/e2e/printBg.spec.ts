@@ -1,0 +1,93 @@
+import { expect, test, type Page } from '@playwright/test';
+import { afterSplash, prefs, registerShop, uniq } from './helpers';
+
+/** صورة PNG حقيقية بالمقاس المطلوب (من canvas في المتصفح) */
+async function png(page: Page, w: number, h: number) {
+  const b64 = await page.evaluate(
+    ([w, h]) => {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const x = c.getContext('2d')!;
+      x.fillStyle = '#ffffff';
+      x.fillRect(0, 0, w, h);
+      x.strokeStyle = '#000000';
+      x.lineWidth = 6;
+      x.strokeRect(3, 3, w - 6, h - 6);
+      return c.toDataURL('image/png').split(',')[1];
+    },
+    [w, h],
+  );
+  return { name: `design-${w}x${h}.png`, mimeType: 'image/png', buffer: Buffer.from(b64, 'base64') };
+}
+
+// 50.7ب: تصميم من بره: صورة بنسبة الورقة ← مقاس غلط برسالة فيها المقاس ← SVG متسمي png مرفوض ← ورق مطبوع جاهز (الصورة للشاشة بس) ← ورق فاضي (بتتطبع) ← شيل الصورة
+test('تصميم من بره: الستيكر والفاتورة بصورة، والمرفوض برسالة واضحة، والورق المطبوع جاهز', async ({ page }, info) => {
+  test.setTimeout(240_000);
+  await prefs(page, info);
+  if (info.project.name.startsWith('mobile')) await page.setViewportSize({ width: 390, height: 844 });
+  await registerShop(page, uniq('bg'), 'محل التصميم');
+  await page.goto('/#/settings?tab=printers');
+  await afterSplash(page);
+  const d = page.getByTestId('print-designer');
+  const frame = page.frameLocator('[data-testid=tpl-preview]');
+
+  // الستيكر 40×30
+  await d.getByTestId('tpl-doc').selectOption('sticker');
+  const bg = d.getByTestId('tpl-bg');
+  await expect(bg.getByTestId('tpl-bg-hint')).toContainText('40×30');
+  // مقاس غلط (مربع): رسالة فيها المقاس المطلوب، ومفيش صورة
+  await bg.getByTestId('tpl-bg-file').setInputFiles(await png(page, 400, 400));
+  await expect(bg.getByTestId('tpl-bg-error')).toContainText('40×30');
+  await expect(bg.getByTestId('tpl-bg-thumb')).toHaveCount(0);
+  // SVG متسمي png: مرفوض من محتواه
+  await bg.getByTestId('tpl-bg-file').setInputFiles({ name: 'evil.png', mimeType: 'image/png', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>') });
+  await expect(bg.getByTestId('tpl-bg-error')).toContainText('PNG');
+  // الصح: 400×300
+  await bg.getByTestId('tpl-bg-file').setInputFiles(await png(page, 400, 300));
+  await expect(bg.getByTestId('tpl-bg-thumb')).toBeVisible();
+  await expect(bg.getByTestId('tpl-bg-error')).toHaveCount(0);
+  await expect(bg.getByTestId('tpl-bg-blank')).toBeChecked();
+  await bg.getByTestId('tpl-bg-preprinted').check();
+  await expect(frame.getByTestId('print-bg')).toHaveAttribute('data-print', 'no');
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-bg-designer.png`, fullPage: true });
+  await d.getByTestId('tpl-save').click();
+  await expect(page.getByText('اتحفظ القالب').first()).toBeVisible();
+
+  // الطباعة: الورق المطبوع جاهز = الصورة على الشاشة بس (مخفية في الطباعة)
+  await page.goto('/#/print/sticker/sample?preview=0');
+  await expect(page.getByTestId('print-bg')).toHaveAttribute('data-print', 'no');
+  await expect(page.getByTestId('print-bg')).toHaveClass(/print:hidden/);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByTestId('print-bg')).toBeHidden();
+  await page.emulateMedia({ media: 'screen' });
+
+  // الفاتورة A4 على ورق فاضي: الصورة بتتطبع
+  await page.goto('/#/settings?tab=printers');
+  await afterSplash(page);
+  await d.getByTestId('tpl-doc').selectOption('invoice');
+  // من غير مقاس بطول ثابت: الرفع مقفول ورسالة
+  await expect(d.getByTestId('tpl-bg')).toHaveCount(0);
+  await d.getByTestId('tpl-paper').selectOption('a4');
+  await d.getByTestId('tpl-bg').getByTestId('tpl-bg-file').setInputFiles(await png(page, 420, 594));
+  await expect(d.getByTestId('tpl-bg').getByTestId('tpl-bg-thumb')).toBeVisible();
+  await d.getByTestId('tpl-save').click();
+  await expect(page.getByText('اتحفظ القالب').first()).toBeVisible();
+  await page.goto('/#/print/invoice/sample?preview=1');
+  await expect(page.getByTestId('print-bg')).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByTestId('print-bg')).toBeVisible();
+  await page.emulateMedia({ media: 'screen' });
+
+  // شيل الصورة من الستيكر والحفظ: الطباعة من غيرها
+  await page.goto('/#/settings?tab=printers');
+  await afterSplash(page);
+  await d.getByTestId('tpl-doc').selectOption('sticker');
+  await d.getByTestId('tpl-bg-remove').click();
+  await expect(d.getByTestId('tpl-bg-thumb')).toHaveCount(0);
+  await d.getByTestId('tpl-save').click();
+  await expect(page.getByText('اتحفظ القالب').first()).toBeVisible();
+  await page.goto('/#/print/sticker/sample?preview=0');
+  await expect(page.getByTestId('sticker')).toBeVisible();
+  await expect(page.getByTestId('print-bg')).toHaveCount(0);
+});
