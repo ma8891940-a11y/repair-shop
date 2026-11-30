@@ -40,6 +40,8 @@ test('ستيكر الجهاز في المصمم: 8 حقول ← بره الست�
   // 50.10ب: المعاينة جوه المصمم نفسه بالجهاز التجريبي، وبالمقاس الحقيقي (40 مم)
   const pv = d.getByTestId('tpl-preview').getByTestId('sticker-preview');
   await expect(pv.locator('[data-field=customer]')).toHaveText('أحمد محمود');
+  // ×1 = المقاس الحقيقي (الافتراضي ×2 عشان اللمس)
+  await d.getByTestId('tpl-zoom-1').click();
   expect(Math.round((await pv.boundingBox())!.width)).toBe(Math.round((40 * 96) / 25.4));
   // الافتتاحية جوه الإطار خلصت قبل الصورة
   await shot('designer');

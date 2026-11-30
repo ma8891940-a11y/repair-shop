@@ -14,7 +14,9 @@ test('مصمم الستيكر على الموبايل والكمبيوتر: ال
   await expect(d.getByTestId('tpl-doc')).toHaveValue('sticker');
   const pv = d.getByTestId('tpl-preview').getByTestId('sticker-preview');
   await expect(pv.locator('[data-field=customer]')).toHaveText('أحمد محمود');
-  // المقاس الحقيقي: 40×30 مم
+  // ستيكر صغير بيفتح على ×2 (اللمس)، و×1 = المقاس الحقيقي 40×30 مم
+  await expect(d.getByTestId('tpl-zoom-2')).toHaveAttribute('aria-pressed', 'true');
+  await d.getByTestId('tpl-zoom-1').click();
   const box = (await pv.boundingBox())!;
   expect([Math.round(box.width), Math.round(box.height)]).toEqual([Math.round((40 * 96) / 25.4), Math.round((30 * 96) / 25.4)]);
 
