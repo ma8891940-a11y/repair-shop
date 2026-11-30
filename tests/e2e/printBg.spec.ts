@@ -66,11 +66,12 @@ test('تصميم من بره: الستيكر والفاتورة بصورة، و�
   await page.goto('/#/settings?tab=printers');
   await afterSplash(page);
   await d.getByTestId('tpl-doc').selectOption('invoice');
-  // من غير مقاس بطول ثابت: الرفع مقفول ورسالة
+  // من غير مقاس بطول ثابت: مفيش رفع صورة
   await expect(d.getByTestId('tpl-bg')).toHaveCount(0);
   await d.getByTestId('tpl-paper').selectOption('a4');
   await d.getByTestId('tpl-bg').getByTestId('tpl-bg-file').setInputFiles(await png(page, 420, 594));
   await expect(d.getByTestId('tpl-bg').getByTestId('tpl-bg-thumb')).toBeVisible();
+  await expect(d.getByTestId('tpl-bg').getByTestId('tpl-bg-blank')).toBeChecked();
   await d.getByTestId('tpl-save').click();
   await expect(page.getByText('اتحفظ القالب').first()).toBeVisible();
   await page.goto('/#/print/invoice/sample?preview=1');

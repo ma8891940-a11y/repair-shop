@@ -337,7 +337,7 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
             </div>
           )}
           {flow && fdoc !== 'barcode' && (chosen?.h || bg) && (
-            <BackgroundPicker paper={chosen?.h ? { w: chosen.w, h: chosen.h } : null} bg={bg} onChange={setBg} />
+            <BackgroundPicker key={`${doc}-${branch}`} paper={chosen?.h ? { w: chosen.w, h: chosen.h } : null} bg={bg} onChange={setBg} />
           )}
           {flow && pr && chosen && pr.width_mm !== chosen.w && (
             <div data-testid="tpl-paper-mismatch">
@@ -350,7 +350,7 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
             </div>
           )}
           {!flow ? (
-            <StickerDesigner current={current} branch={branch} printer={printer} lastDevice={lastDevice} onSaved={onSaved} />
+            <StickerDesigner key={branch} current={current} branch={branch} printer={printer} lastDevice={lastDevice} onSaved={onSaved} />
           ) : (
           <>
           <ul className="flex flex-col gap-1" aria-label={t('printers.blocks')} data-testid="tpl-blocks">

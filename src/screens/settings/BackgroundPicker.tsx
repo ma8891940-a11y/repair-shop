@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ImageUp, Trash2 } from 'lucide-react';
 import { useMe } from '../../app/auth';
@@ -27,6 +27,9 @@ export function BackgroundPicker({ paper, bg, onChange }: { paper: { w: number; 
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
+  // النتيجة بتتجاهل لو القالب اتغيّر وقت الرفع (الشاشة بتتعمل من جديد لكل قالب بـ key)
+  const alive = useRef(true);
+  useEffect(() => () => void (alive.current = false), []);
 
   async function pick(file: File) {
     if (lock.current || !paper) return;
@@ -38,14 +41,16 @@ export function BackgroundPicker({ paper, bg, onChange }: { paper: { w: number; 
       const name = `${crypto.randomUUID()}.${p.type}`;
       const { error } = await supabase.storage.from('print-backgrounds').upload(`${shop.id}/${name}`, p.blob, { contentType: p.type === 'png' ? 'image/png' : 'image/jpeg', upsert: false });
       if (error) throw error;
+      if (!alive.current) return;
       onChange({ file: name, stock: bg?.stock ?? 'blank', w: p.w, h: p.h });
     } catch (e) {
+      if (!alive.current) return;
       const code = e instanceof Error ? e.message : '';
       // المقاس المطلوب في الرسالة (بالمللي ومثال بالبكسل)
       setErr(code === 'E_BG_RATIO' ? t('printers.bg.ratio', { w: paper.w, h: paper.h, pw: paper.w * 10, ph: paper.h * 10 }) : errorMessage(e));
     } finally {
       lock.current = false;
-      setBusy(false);
+      if (alive.current) setBusy(false);
       if (input.current) input.current.value = '';
     }
   }
@@ -55,7 +60,7 @@ export function BackgroundPicker({ paper, bg, onChange }: { paper: { w: number; 
       <legend className="px-1 text-xs text-fg-2">{t('printers.bg.title')}</legend>
       <p className="text-2xs text-fg-3" data-testid="tpl-bg-hint">{paper ? t('printers.bg.hint', { w: paper.w, h: paper.h }) : t('printers.bg.needPaper')}</p>
       <div className="flex flex-wrap items-center gap-2">
-        <input ref={input} type="file" accept="image/png,image/jpeg" className="sr-only" onChange={(e) => e.target.files?.[0] && void pick(e.target.files[0])} data-testid="tpl-bg-file" aria-label={t('printers.bg.upload')} />
+        <input ref={input} type="file" accept="image/png,image/jpeg" className="sr-only" tabIndex={-1} onChange={(e) => e.target.files?.[0] && void pick(e.target.files[0])} data-testid="tpl-bg-file" aria-label={t('printers.bg.upload')} />
         <Button size="sm" variant="ghost" icon={<ImageUp className="size-4" />} needsNet loading={busy} disabled={!paper} onClick={() => input.current?.click()} data-testid="tpl-bg-upload">
           {bg ? t('printers.bg.replace') : t('printers.bg.upload')}
         </Button>
