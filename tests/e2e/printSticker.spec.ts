@@ -34,7 +34,8 @@ test('ستيكر الجهاز في المصمم: 9 حقول ← بره الست�
   const d = page.getByTestId('print-designer');
   await expect(d.getByTestId('tpl-doc').locator('option').first()).toHaveText('ستيكر الجهاز');
   await d.getByTestId('tpl-doc').selectOption('sticker');
-  await expect(d.getByTestId('tpl-field')).toHaveCount(9);
+  // 50.10أ: رقم الطلب والعميل والتليفون والجهاز والعطل، والفلوس التلاتة
+  await expect(d.getByTestId('tpl-field')).toHaveCount(8);
   // المعاينة فيها الستيكر فعلًا (بمسودة المصمم)
   await expect(page.frameLocator('[data-testid=tpl-preview]').getByTestId('sticker').locator('[data-field=customer]')).toHaveText('عميل الستيكر');
   // الافتتاحية جوه الإطار خلصت قبل الصورة
@@ -67,12 +68,16 @@ test('ستيكر الجهاز في المصمم: 9 حقول ← بره الست�
   const s = page.getByTestId('sticker');
   await expect(s.locator('[data-field=customer]')).toHaveText('عميل الستيكر');
   expect(await s.locator('[data-field=customer]').evaluate((e) => [(e as HTMLElement).style.left, (e as HTMLElement).style.width])).toEqual(['5mm', '30mm']);
-  await expect(s.locator('[data-field=price]')).toContainText('التكلفة: ');
+  // اسم المبلغ فوقه في سطر لوحده
+  await expect(s.locator('[data-field=price] > span').first()).toHaveText('التكلفة');
   await expect(s.locator('[data-field=price]')).toContainText('700');
   await expect(s.locator('[data-field=remaining]')).toContainText('500');
   await expect(page.getByTestId('sticker-order')).toHaveCount(0);
   const dev = s.locator('[data-field=device]');
   await expect(dev).toHaveText('Samsung A35');
+  // الجهاز والعطل كل واحد في سطر بعرض الستيكر
+  expect(await dev.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+  await expect(s.locator('[data-field=issue]')).toHaveText('شاشة مكسورة');
   expect(await dev.evaluate((e) => [getComputedStyle(e).direction, getComputedStyle(e).textAlign])).toEqual(['ltr', 'right']);
   // الفلوس باسمها داخلة في مكانها (مش نازلة سطر ومستخبية)
   for (const k of ['price', 'paid', 'remaining'])

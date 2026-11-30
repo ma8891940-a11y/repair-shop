@@ -76,6 +76,9 @@ export function planCss(p: PagePlan): string {
   return `@page { size: ${p.w}mm ${p.h ? `${p.h}mm` : 'auto'}; margin: ${p.margin}mm; }`;
 }
 
+/** الحقل الحر فيه سطرين أو أكتر (بطوله وحجم خطه)؟ */
+export const multiLine = (f: Pick<FreeField, 'h' | 'pt'>) => f.h >= ((f.pt * 25.4) / 72) * 1.15 * 2;
+
 /**
  * مكان الحقل الحر بالمللي من شمال الورقة وفوقها (ثابت في العربي والإنجليزي، زي الورق نفسه).
  * المحاذاة يمين/شمال حسب لغة القالب (الحقل نفسه dir="auto" عشان الـ "..." تيجي في آخر الكلام بأي لغة).
@@ -94,7 +97,7 @@ export function freeStyle(f: FreeField, dir: 'rtl' | 'ltr' = 'rtl') {
     lineHeight: 1.15,
     overflow: 'hidden' as const,
     // حقل أقصر من سطرين: سطر واحد و"..." (زي الاستيكر القديم)، بدل ما الباقي ينزل سطر ويختفي
-    ...(f.h < ((f.pt * 25.4) / 72) * 1.15 * 2 ? { whiteSpace: 'nowrap' as const, textOverflow: 'ellipsis' as const } : {}),
+    ...(!multiLine(f) ? { whiteSpace: 'nowrap' as const, textOverflow: 'ellipsis' as const } : {}),
   };
 }
 
