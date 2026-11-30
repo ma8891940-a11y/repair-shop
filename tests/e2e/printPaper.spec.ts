@@ -28,6 +28,7 @@ test('مقاس الورقة: فاتورة A5 مخصوص ← مقاس غلط مر
   await expect(d.getByTestId('tpl-error')).toContainText('مقاس');
   await expect(page.getByText('اتحفظ القالب')).toHaveCount(0);
   await d.getByTestId('tpl-paper-w').fill('148');
+  await expect(d.getByTestId('tpl-error')).toHaveCount(0);
   // المعاينة بالمقاس الجديد قبل الحفظ
   await expect.poll(async () => frame.locator('style').evaluateAll((els) => els.map((x) => x.textContent ?? '').join(' '))).toContain('148mm 210mm');
   await page.screenshot({ path: `test-results/screens/${info.project.name}-paper-designer.png`, fullPage: true });

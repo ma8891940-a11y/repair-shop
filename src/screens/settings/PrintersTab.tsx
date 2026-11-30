@@ -174,6 +174,8 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
   // 50.7أ: مقاس الورقة للقالب (فاضي = من الطابعة، وإلا مقاس المستند المعتاد)
   const [paper, setPaper] = useState(() => paperState(current?.layout));
   const [err, setErr] = useState<string | null>(null);
+  // الرسالة بتختفي أول ما المقاس يتعدّل (مش لحد الحفظ الجاي)
+  useEffect(() => setErr(null), [paper]);
   const [drag, setDrag] = useState<number | null>(null);
   const [v, setV] = useState(0);
   useEffect(() => {
