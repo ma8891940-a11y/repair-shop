@@ -39,10 +39,20 @@ export async function prepareBackground(file: File, paper: { w: number; h: numbe
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
-    canvas.getContext('2d')!.drawImage(bitmap, 0, 0);
-    const blob = await new Promise<Blob>((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error('E_BG_TYPE'))), mime, 0.92));
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(bitmap, 0, 0);
+    const encode = (m: string) => new Promise<Blob>((ok, no) => canvas.toBlob((b) => (b ? ok(b) : no(new Error('E_BG_TYPE'))), m, 0.92));
+    let blob = await encode(mime);
+    let out = type;
+    if (blob.size > BG_MAX_BYTES && type === 'png') {
+      ctx.globalCompositeOperation = 'destination-over';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      blob = await encode('image/jpeg');
+      out = 'jpg';
+    }
     if (blob.size > BG_MAX_BYTES) throw new Error('E_BG_SIZE');
-    return { blob, type, w, h };
+    return { blob, type: out, w, h };
   } finally {
     bitmap.close();
   }

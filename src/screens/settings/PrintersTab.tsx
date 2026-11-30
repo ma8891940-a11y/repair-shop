@@ -17,6 +17,7 @@ import { useToast } from '../../ui/Toast';
 import { cn } from '../../ui/cn';
 import { paperSize, templateError, type PrintDoc, type PrintLayout } from '../../lib/printLayout';
 import { StickerDesigner } from './StickerDesigner';
+import { BackgroundPicker } from './BackgroundPicker';
 import { SAMPLE_ID } from '../../app/print/sample';
 
 interface PrinterRow {
@@ -173,15 +174,18 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
   const [printer, setPrinter] = useState<string>(current?.printer_id ?? '');
   // 50.7أ: مقاس الورقة للقالب (فاضي = من الطابعة، وإلا مقاس المستند المعتاد)
   const [paper, setPaper] = useState(() => paperState(current?.layout));
+  // 50.7ب: صورة التصميم (لو فيه)
+  const [bg, setBg] = useState(() => (current?.layout as PrintLayout | undefined)?.bg ?? null);
   const [err, setErr] = useState<string | null>(null);
   // الرسالة بتختفي أول ما المقاس يتعدّل (مش لحد الحفظ الجاي)
-  useEffect(() => setErr(null), [paper]);
+  useEffect(() => setErr(null), [paper, bg]);
   const [drag, setDrag] = useState<number | null>(null);
   const [v, setV] = useState(0);
   useEffect(() => {
     setBlocks(!flow ? [] : current ? normalizeBlocks(fdoc, current.blocks) : defaultBlocks(fdoc));
     setPrinter(current?.printer_id ?? '');
     setPaper(paperState(current?.layout));
+    setBg((current?.layout as PrintLayout | undefined)?.bg ?? null);
     setErr(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doc, branch, current?.id]);
@@ -189,9 +193,10 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
   const layout = useMemo((): PrintLayout => {
     const rest = { ...((current?.layout ?? {}) as PrintLayout) };
     delete rest.paper;
+    delete rest.bg;
     const p = paper.kind === 'custom' ? { kind: 'custom' as const, w: num(paper.w), h: paper.h.trim() === '' ? null : num(paper.h) } : paper.kind ? { kind: paper.kind } : null;
-    return p ? { ...rest, paper: p } : rest;
-  }, [current?.layout, paper]);
+    return { ...rest, ...(p ? { paper: p } : {}), ...(bg ? { bg } : {}) };
+  }, [current?.layout, paper, bg]);
   // المعاينة الحية: القالب اللي بيتعدّل بيتحفظ مؤقتًا في الجلسة، والإطار بيقراه
   useEffect(() => {
     // مسودة الستيكر بيكتبها StickerDesigner
@@ -244,6 +249,7 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
     }
     setBlocks(defaultBlocks(fdoc));
     setPaper(paperState(null));
+    setBg(null);
     setErr(null);
     toast({ tone: 'ok', title: t('printers.resetDone') });
     onSaved();
@@ -330,6 +336,9 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
               </Field>
             </div>
           )}
+          {flow && fdoc !== 'barcode' && (chosen?.h || bg) && (
+            <BackgroundPicker key={`${doc}-${branch}`} paper={chosen?.h ? { w: chosen.w, h: chosen.h } : null} bg={bg} onChange={setBg} />
+          )}
           {flow && pr && chosen && pr.width_mm !== chosen.w && (
             <div data-testid="tpl-paper-mismatch">
               <Alert tone="info">{t('printers.paper.mismatch', { printer: pr.width_mm, paper: chosen.w })}</Alert>
@@ -341,7 +350,7 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
             </div>
           )}
           {!flow ? (
-            <StickerDesigner current={current} branch={branch} printer={printer} lastDevice={lastDevice} onSaved={onSaved} />
+            <StickerDesigner key={branch} current={current} branch={branch} printer={printer} lastDevice={lastDevice} onSaved={onSaved} />
           ) : (
           <>
           <ul className="flex flex-col gap-1" aria-label={t('printers.blocks')} data-testid="tpl-blocks">
