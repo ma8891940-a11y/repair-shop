@@ -3503,7 +3503,14 @@
       "blank": "Blank paper (print the image and the data)",
       "ratio": "The image must have the paper ratio {{w}}×{{h}} mm (for example {{pw}}×{{ph}} px)."
     },
-    "previewReal": "Preview at real size ({{w}}×{{h}} mm)"
+    "previewReal": "Preview at real size ({{w}}×{{h}} mm)",
+    "offset": {
+      "x": "Offset right/left",
+      "y": "Offset down/up",
+      "test": "Test print",
+      "hint": "If the frame comes out shifted: positive = right or down, negative = left or up.",
+      "bad": "The offset is a number from -10 to 10 mm (one decimal at most)."
+    }
   },
   "upload": {
     "title": "Intake photos",

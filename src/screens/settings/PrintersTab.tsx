@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type FocusEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, Plus, Printer, RotateCcw, Trash2 } from 'lucide-react';
@@ -7,6 +7,7 @@ import { usePerms } from '../../app/perms';
 import { useLoad, must } from '../../app/useLoad';
 import { supabase } from '../../lib/supabase';
 import { errorMessage } from '../../lib/errors';
+import { toLatinDigits } from '../../lib/digits';
 import { defaultBlocks, move, normalizeBlocks, PRINTER_PRESETS, type Block, type PrinterKind, type TemplateDoc } from '../../lib/printTemplate';
 import { VOUCHER_SOURCES } from '../../lib/ledger';
 import { Panel, PanelHeader } from '../../ui/Panel';
@@ -29,6 +30,9 @@ interface PrinterRow {
   width_mm: number;
   height_mm: number | null;
   margin_mm: number;
+  /** 50.7ج: إزاحة الطابعة بالمللي (فاضي = صفر) */
+  offset_x: number | null;
+  offset_y: number | null;
 }
 interface TplRow {
   id: string;
@@ -60,7 +64,7 @@ export function PrintersTab() {
   const mayEdit = (branch: string | null) => (branch ? br.mine.some((m) => m.id === branch) : wide);
   const { data, reload } = useLoad(async () => {
     const [p, tp, dev, cash, ent, sale, bc] = await Promise.all([
-      supabase.from('printers').select('id, branch_id, name, kind, model, width_mm, height_mm, margin_mm').is('deleted_at', null).order('created_at'),
+      supabase.from('printers').select('id, branch_id, name, kind, model, width_mm, height_mm, margin_mm, offset_x, offset_y').is('deleted_at', null).order('created_at'),
       supabase.from('print_templates').select('id, doc, branch_id, printer_id, name, mode, blocks, layout, is_default').is('deleted_at', null).order('created_at'),
       supabase.from('devices').select('id').is('deleted_at', null).order('created_at', { ascending: false }).limit(1),
       // كشف الحساب: المعاينة على أول خزنة
@@ -103,6 +107,17 @@ export function PrintersTab() {
     if (error) return toast({ tone: 'danger', title: errorMessage(error) });
     reload();
   }
+  // الإزاحة: من -10 لـ 10 مللي بعلامة عشرية واحدة (نفس قيد القاعدة)، والغلط رسالة والخانة بترجع للمحفوظ
+  function saveOffset(x: PrinterRow, key: 'offset_x' | 'offset_y', e: FocusEvent<HTMLInputElement>) {
+    // الكيبورد العربي: "١٫٥" = 1.5 (الأرقام والعلامة العشرية العربي)
+    const raw = toLatinDigits(e.target.value).replace(/[,\u066B]/, '.').trim();
+    const v = raw === '' ? 0 : Number(raw);
+    if (!Number.isFinite(v) || Math.abs(v) > 10 || Math.round(v * 10) / 10 !== v) {
+      e.target.value = String(Number(x[key] ?? 0));
+      return toast({ tone: 'danger', title: t('printers.offset.bad') });
+    }
+    if (v !== Number(x[key] ?? 0)) void updPrinter(x, { [key]: v });
+  }
   async function updPrinter(x: PrinterRow, patch: Partial<PrinterRow>) {
     const { data: done, error: e } = await supabase.from('printers').update(patch).eq('id', x.id).select('id');
     const error = e ?? denied(done);
@@ -144,6 +159,19 @@ export function PrintersTab() {
                   <button type="button" onClick={() => void updPrinter(x, { deleted_at: new Date().toISOString() } as Partial<PrinterRow>)} className="mb-1 grid size-8 place-items-center rounded-md text-fg-3 hover:text-danger" aria-label={t('printers.remove', { name: x.name })}>
                     <Trash2 className="size-4" aria-hidden />
                   </button>
+                  {/* 50.7ج: الإزاحة بالمللي، والطباعة التجريبية بخطوط إرشاد بمقاس الطابعة دي */}
+                  <div className="col-span-full flex flex-wrap items-end gap-2">
+                    <Field label={t('printers.offset.x')}>
+                      <Input mono inputMode="decimal" dir="ltr" defaultValue={Number(x.offset_x ?? 0)} onBlur={(e) => saveOffset(x, 'offset_x', e)} className="w-24" suffix="mm" data-testid="printer-offset-x" />
+                    </Field>
+                    <Field label={t('printers.offset.y')}>
+                      <Input mono inputMode="decimal" dir="ltr" defaultValue={Number(x.offset_y ?? 0)} onBlur={(e) => saveOffset(x, 'offset_y', e)} className="w-24" suffix="mm" data-testid="printer-offset-y" />
+                    </Field>
+                    <a href={`#/print/test/${x.kind === 'label' ? 'sticker' : x.kind.startsWith('thermal') ? 'receipt' : 'receipt-a4'}?printer=${x.id}`} target="_blank" rel="noopener noreferrer" className="mb-0.5 inline-flex h-9 items-center gap-1.5 rounded-md border border-line px-3 text-sm text-fg-2 hover:border-accent" aria-label={`${t('printers.offset.test')}: ${x.name}`} data-testid="printer-test">
+                      <Printer className="size-4" aria-hidden /> {t('printers.offset.test')}
+                    </a>
+                    <span className="mb-2 text-2xs text-fg-3">{t('printers.offset.hint')}</span>
+                  </div>
                   </fieldset>
                 </li>
               ))}
