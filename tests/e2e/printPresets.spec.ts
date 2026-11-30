@@ -12,7 +12,7 @@ test('الأشكال الجاهزة: رقم كبير، ومع QR، والترا�
   const d = page.getByTestId('print-designer');
   const pv = d.getByTestId('tpl-preview').getByTestId('sticker-preview');
   await expect(d.getByTestId('tpl-field')).toHaveCount(8);
-  await expect(d.getByTestId('tpl-undo')).toHaveCount(0);
+  await expect(d.getByTestId('tpl-undo')).toBeDisabled();
   const ptOf = async () => parseFloat(await pv.locator('[data-field=orderNo]').evaluate((e) => (e as HTMLElement).style.fontSize));
   const before = await ptOf();
 
@@ -33,7 +33,7 @@ test('الأشكال الجاهزة: رقم كبير، ومع QR، والترا�
   await expect(d.getByTestId('tpl-field')).toHaveCount(3);
   await d.getByTestId('tpl-undo').click();
   await expect(d.getByTestId('tpl-field')).toHaveCount(8);
-  await expect(d.getByTestId('tpl-undo')).toHaveCount(0);
+  await expect(d.getByTestId('tpl-undo')).toBeDisabled();
 
   // حفظ "مع QR" والطباعة (الجهاز التجريبي): كود حقيقي في مكانه
   await d.getByTestId('tpl-preset-qr').click();
