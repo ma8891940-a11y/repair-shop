@@ -3469,9 +3469,22 @@
       "pt": "Font size must be a whole number from 5 to 72.",
       "count": "At least one field and at most 60.",
       "duplicate": "A field is repeated.",
-      "paper": "Sticker size must be 20 to 300 mm wide and 10 to 450 mm high.",
+      "paper": "Paper size must be 20 to 300 mm wide and 10 to 450 mm high (whole numbers).",
       "text": "Free text is 300 characters at most.",
-      "other": "The template has a problem; check the fields."
+      "other": "The template has a problem; check the fields.",
+      "bgsize": "The background image does not match the paper size: change the size or remove the image."
+    },
+    "paper": {
+      "58": "58 mm roll",
+      "80": "80 mm roll",
+      "label": "Paper size",
+      "fromPrinter": "From the printer (or usual)",
+      "40x30": "Sticker 40×30 mm",
+      "a4": "A4",
+      "custom": "Custom size",
+      "w": "Width (mm)",
+      "h": "Height (mm, empty = roll)",
+      "mismatch": "The chosen printer is {{printer}} mm wide and the paper is {{paper}} mm: printing follows the paper size, so make sure this printer takes that paper."
     }
   },
   "upload": {
