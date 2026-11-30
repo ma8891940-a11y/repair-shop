@@ -23,6 +23,9 @@ test('الأشكال الجاهزة: رقم كبير، ومع QR، والترا�
   await d.getByTestId('tpl-preset-qr').click();
   await expect(d.getByTestId('tpl-field')).toHaveCount(5);
   await expect(pv.locator('[data-field=qr]')).toBeVisible();
+  // البيانات جنب الكود داخلة في مكانها (التليفون مش متقص)
+  for (const k of ['orderNo', 'phone'])
+    expect(await pv.locator(`[data-field=${k}]`).evaluate((e) => e.scrollWidth <= e.clientWidth + 1), k).toBe(true);
   await page.screenshot({ path: `test-results/screens/${info.project.name}-presets.png`, fullPage: false });
 
   // تراجع: QR ← رقم كبير ← الافتراضي

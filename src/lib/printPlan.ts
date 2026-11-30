@@ -189,7 +189,7 @@ export function stickerLayout(st: Pick<StickerSettings, 'w' | 'h'>): PrintLayout
 export const STICKER_PRESET_KINDS = ['default', 'big', 'qr'] as const;
 export type StickerPresetKind = (typeof STICKER_PRESET_KINDS)[number];
 // أكبر pt يدخل في طول ما، ومش أعرض من الخانة لعدد حروف تقريبي (0.6 من الخط للحرف)
-const ptFor = (hMm: number, wMm: number, chars: number) => clampInt(Math.min((hMm / 1.15) * (72 / 25.4), (wMm / (chars * 0.6)) * (72 / 25.4)), 5, 72);
+const ptFor = (hMm: number, wMm: number, chars: number) => clampInt(Math.floor(Math.min((hMm / 1.15) * (72 / 25.4), (wMm / (chars * 0.6)) * (72 / 25.4))), 5, 72);
 const tenthDown = (n: number) => Math.floor(n * 10) / 10;
 export function stickerPreset(kind: StickerPresetKind, st: Pick<StickerSettings, 'w' | 'h'>): PrintLayout {
   if (kind === 'default') return stickerLayout(st);
