@@ -47,6 +47,9 @@ test('مصمم الستيكر على الموبايل والكمبيوتر: ال
     await d.locator('[data-testid=tpl-box][data-key=customer]').click();
     await expect(d.getByTestId('tpl-toolbar')).toBeVisible();
     expect((await d.getByTestId('tpl-preview-wrap').boundingBox())!.height).toBeLessThan(844 / 2);
+    // Escape بيقفل الاختيار (والشريط)
+    await page.keyboard.press('Escape');
+    await expect(d.getByTestId('tpl-toolbar')).toHaveCount(0);
   }
   await page.screenshot({ path: `test-results/screens/${info.project.name}-sticker-ui.png`, fullPage: false });
 
