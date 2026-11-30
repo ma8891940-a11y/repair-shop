@@ -29,14 +29,14 @@ test('المعاينة من غير بيانات: الإيصال والفاتور
   for (const [doc, testid, text] of cases) {
     await d.getByTestId('tpl-doc').selectOption(doc);
     await expect(frame.getByTestId(testid)).toContainText(text);
+    // الشريط الغامق فوق معاينة الإيصال: الصفحة البيضا بتبدأ من أول الإطار
+    if (doc === 'receipt') expect(await frame.locator('div.min-h-dvh').first().evaluate((e) => getComputedStyle(e).display)).toBe('flow-root');
   }
   await d.getByTestId('tpl-doc').selectOption('barcode');
   await expect(frame.getByTestId('barcode-name').first()).toHaveText('شاحن 20 وات');
   await d.getByTestId('tpl-doc').selectOption('sticker');
   // معاينة الستيكر = مسودة المصمم (القالب الحر من الإعدادات) بالجهاز التجريبي
-  await expect(frame.getByTestId('sticker').locator('[data-field=customer]')).toHaveText('أحمد محمود');
-  // الشريط الغامق فوق المعاينة: الصفحة البيضا بتبدأ من أول الإطار
-  expect(await frame.locator('div.min-h-dvh').first().evaluate((e) => getComputedStyle(e).display)).toBe('flow-root');
+  await expect(d.getByTestId('tpl-preview').getByTestId('sticker-preview').locator('[data-field=customer]')).toHaveText('أحمد محمود');
   await page.screenshot({ path: `test-results/screens/${info.project.name}-sample-designer.png`, fullPage: true });
 
   // ولا وثيقة اتجمّدت ولا حاجة اتكتبت

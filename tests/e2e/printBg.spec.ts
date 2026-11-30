@@ -30,7 +30,6 @@ test('تصميم من بره: الستيكر والفاتورة بصورة، و�
   await page.goto('/#/settings?tab=printers');
   await afterSplash(page);
   const d = page.getByTestId('print-designer');
-  const frame = page.frameLocator('[data-testid=tpl-preview]');
 
   // الستيكر 40×30
   await d.getByTestId('tpl-doc').selectOption('sticker');
@@ -49,7 +48,7 @@ test('تصميم من بره: الستيكر والفاتورة بصورة، و�
   await expect(bg.getByTestId('tpl-bg-error')).toHaveCount(0);
   await expect(bg.getByTestId('tpl-bg-blank')).toBeChecked();
   await bg.getByTestId('tpl-bg-preprinted').check();
-  await expect(frame.getByTestId('print-bg')).toHaveAttribute('data-print', 'no');
+  await expect(d.getByTestId('tpl-preview').getByTestId('print-bg')).toHaveAttribute('data-print', 'no');
   await page.screenshot({ path: `test-results/screens/${info.project.name}-bg-designer.png`, fullPage: true });
   await d.getByTestId('tpl-save').click();
   await expect(page.getByText('اتحفظ القالب').first()).toBeVisible();

@@ -199,7 +199,7 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
   }, [current?.layout, paper, bg]);
   // المعاينة الحية: القالب اللي بيتعدّل بيتحفظ مؤقتًا في الجلسة، والإطار بيقراه
   useEffect(() => {
-    // مسودة الستيكر بيكتبها StickerDesigner
+    // الستيكر معاينته جوه StickerDesigner نفسه (مش إطار)
     if (!flow) return;
     try {
       sessionStorage.setItem(`tpl-preview:${doc}`, JSON.stringify({ blocks, layout }));
@@ -350,7 +350,7 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
             </div>
           )}
           {!flow ? (
-            <StickerDesigner key={branch} current={current} branch={branch} printer={printer} lastDevice={lastDevice} onSaved={onSaved} />
+            <StickerDesigner key={branch} current={current} branch={branch} printer={printer} onSaved={onSaved} />
           ) : (
           <>
           <ul className="flex flex-col gap-1" aria-label={t('printers.blocks')} data-testid="tpl-blocks">
