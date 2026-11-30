@@ -11,6 +11,7 @@ import { FreePage, fieldCaps, useBgUrl } from '../../app/print/engine';
 import { pagePlan } from '../../lib/printEngine';
 import { remaining } from '../../lib/printPlan';
 import { useFormat } from '../../i18n/format';
+import { useBranding } from '../../app/brand/branding';
 import { BackgroundPicker } from './BackgroundPicker';
 import { Button } from '../../ui/Button';
 import { Field, Input } from '../../ui/Field';
@@ -97,12 +98,13 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
   }
 
   const bgUrl = useBgUrl(shop.id, layout.bg?.file);
+  const logo = useBranding().data?.logo_thermal ?? null;
   const plan = { ...pagePlan('free', layout, null, { w: 40, h: 30, margin: 0 }, i18n.language), dx: 0, dy: 0 };
   const s = sampleDevice(t, null);
   const money = (n: number | null) => <span className="num" dir="ltr">{n == null ? '—' : f.money(n)}</span>;
   const values = {
     orderNo: <span dir="ltr">{s.d.order_no}</span>,
-    customer: s.c.name,
+    customer: <bdi>{s.c.name}</bdi>,
     phone: <span dir="ltr">{s.c.phone}</span>,
     device: `${s.d.brand} ${s.d.model}`,
     issue: s.d.issue,
@@ -113,8 +115,15 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
     date: f.date(s.d.received_at),
     shopName: shop.name,
     shopPhone: <span dir="ltr">{shop.phone}</span>,
+    shopAddress: shop.address,
+    logo: logo ? <img src={logo} alt={shop.name} style={{ height: '100%', width: 'auto', maxWidth: '100%', objectFit: 'contain' }} /> : null,
+    warranty: shop.warranty_days > 0 ? t('print.warrantyDays', { n: shop.warranty_days }) : '',
+    terms: shop.receipt_terms.split('\n').map((x) => x.trim()).filter(Boolean).join(' - '),
+    // الـ QR الحقيقي بيتعمل وقت الطباعة من رمز تتبع الجهاز: هنا مكانه بس
+    qr: <span style={{ display: 'grid', placeItems: 'center', height: '100%', aspectRatio: '1', border: '0.2mm solid #000', fontSize: '6pt' }}>QR</span>,
+    barcode: '',
   };
-  const bump = (i: number, d: number) => upd(i, { pt: Math.min(PT.max, Math.max(PT.min, (Number.isFinite(fields[i].pt) ? fields[i].pt : 8) + d)) });
+  const bump = (i: number, d: number) => upd(i, { pt: Math.min(PT.max, Math.max(PT.min, Math.round(Number.isFinite(fields[i].pt) ? fields[i].pt : 8) + d)) });
   // اسم قصير ظاهر فوق كل رقم (والاسم الكامل للقارئ الصوتي)
   const mm = (short: string, label: string, value: number, on: (n: number) => void, step = 0.1) => (
     <label className="flex flex-col items-center gap-0.5 text-2xs text-fg-3">
@@ -127,7 +136,8 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
       {/* الموبايل: المعاينة ثابتة تحت شريط البرنامج والحقول تحتها. الكمبيوتر: عمود لوحده جنب الحقول */}
       <div className="sticky top-14 z-10 -mx-4 flex min-w-0 flex-col items-center gap-2 border-b border-glass-border bg-raised px-4 py-2 lg:order-last lg:mx-0 lg:items-start lg:self-start lg:border-0 lg:bg-transparent lg:p-0 lg:top-[72px]" data-testid="tpl-preview-wrap">
         <div className="readout-label">{t('printers.previewReal', { w: plan.w, h: plan.h })}</div>
-        <div className="max-w-full overflow-x-auto" data-testid="tpl-preview">
+        {/* ستيكر طويل: المعاينة لحد نص الشاشة في الموبايل وبتتمرر، عشان الحقول تفضل باينة */}
+        <div className="max-h-[45dvh] max-w-full overflow-auto lg:max-h-none" data-testid="tpl-preview">
           <div className="inline-block ring-1 ring-line">
             <FreePage plan={plan} fields={fields} values={values} caps={fieldCaps('sticker', t)} bgUrl={bgUrl} testid="sticker-preview" />
           </div>
@@ -149,7 +159,7 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
         />
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs text-fg-2">{t('printers.f.fields')}</span>
-          <Button size="sm" variant="ghost" onClick={() => setAdv((x) => !x)} aria-pressed={adv} aria-expanded={adv} data-testid="tpl-advanced">
+          <Button size="sm" variant="ghost" onClick={() => setAdv((x) => !x)} aria-expanded={adv} data-testid="tpl-advanced">
             {t(adv ? 'printers.f.advancedHide' : 'printers.f.advanced')}
           </Button>
         </div>
@@ -158,11 +168,11 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
             const name = t(`printers.b.${x.key}`);
             return (
               <li key={`${x.key}-${i}`} className="flex flex-wrap items-center gap-1 rounded-md border border-glass-border px-2 py-1 text-sm" data-testid="tpl-field" data-key={x.key}>
-                <span className="min-w-0 flex-1 truncate text-fg">{name}</span>
+                <span className="min-w-[6.5rem] flex-1 truncate text-fg">{name}</span>
                 <button type="button" onClick={() => bump(i, -1)} className={cn(touch, 'text-fg-2 hover:text-fg')} aria-label={`${t('printers.f.smaller')} ${name}`} data-testid="tpl-pt-down">
                   <Minus className="size-4" aria-hidden />
                 </button>
-                <span className="num w-7 text-center text-xs text-fg-2" aria-label={`${t('printers.f.pt')} ${name}`}>{Number.isFinite(x.pt) ? x.pt : '—'}</span>
+                <output className="num w-7 text-center text-xs text-fg-2" aria-label={`${t('printers.f.pt')} ${name}`}>{Number.isFinite(x.pt) ? x.pt : '—'}</output>
                 <button type="button" onClick={() => bump(i, 1)} className={cn(touch, 'text-fg-2 hover:text-fg')} aria-label={`${t('printers.f.bigger')} ${name}`} data-testid="tpl-pt-up">
                   <Plus className="size-4" aria-hidden />
                 </button>

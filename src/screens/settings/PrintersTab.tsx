@@ -199,7 +199,7 @@ function Designer({ printers, templates, lastDevice, cashbox, lastVoucher, lastS
   }, [current?.layout, paper, bg]);
   // المعاينة الحية: القالب اللي بيتعدّل بيتحفظ مؤقتًا في الجلسة، والإطار بيقراه
   useEffect(() => {
-    // مسودة الستيكر بيكتبها StickerDesigner
+    // الستيكر معاينته جوه StickerDesigner نفسه (مش إطار)
     if (!flow) return;
     try {
       sessionStorage.setItem(`tpl-preview:${doc}`, JSON.stringify({ blocks, layout }));
