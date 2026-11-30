@@ -21,6 +21,11 @@ describe('السحب والتكبير على المعاينة (50.10ج)', () => 
     expect(dragBox(f, 'move', -5, 0, paper, [{ x: 1.2, y: 20, w: 5, h: 3 }]).x).toBe(5);
     expect(snapTo(3, [0, 40])).toBe(3);
   });
+  it('رقم فاضي أو غلط: الحقل زي ما هو (الغلط ما يتنقلش للأرقام السليمة)', () => {
+    const bad = { ...f, w: NaN };
+    expect(dragBox(bad, 'move', 5, 5, paper, [])).toBe(bad);
+    expect(dragBox(f, 'move', 5, 5, { w: NaN, h: 30 }, [])).toBe(f);
+  });
   it('التكبير من الركن: الحافة التانية ثابتة، ومش أصغر من 1 مللي، ومش بره الستيكر', () => {
     expect(dragBox(f, 'se', 5, 2, paper, [])).toEqual({ x: 10, y: 10, w: 15, h: 6 });
     expect(dragBox(f, 'nw', -3, -1, paper, [])).toEqual({ x: 7, y: 9, w: 13, h: 5 });

@@ -24,6 +24,8 @@ export function snapTo(v: number, targets: number[]): number {
  * والحقل بيفضل جوه الستيكر ومش أصغر من 1 مللي. أرقام بعلامة عشرية واحدة (زي فحص القالب).
  */
 export function dragBox(f: Box, mode: 'move' | Corner, dx: number, dy: number, paper: { w: number; h: number }, others: Box[]): Box {
+  // رقم فاضي أو غلط (من "متقدم") أو ستيكر مقاسه غلط: الحقل زي ما هو، عشان الغلط ما يوصلش للأرقام السليمة
+  if (![f.x, f.y, f.w, f.h, paper.w, paper.h].every(Number.isFinite)) return f;
   const xs = [0, paper.w, ...others.flatMap((o) => [o.x, o.x + o.w])];
   const ys = [0, paper.h, ...others.flatMap((o) => [o.y, o.y + o.h])];
   const min = MM.minField;
@@ -63,29 +65,31 @@ export function StickerCanvas({ paper, zoom, fields, sel, onSelect, onBegin, onC
   children: ReactNode;
 }) {
   const k = PX_PER_MM * zoom;
-  const drag = useRef<{ i: number; mode: 'move' | Corner; x0: number; y0: number; f0: Box; moved: boolean } | null>(null);
+  const drag = useRef<{ id: number; touch: boolean; i: number; mode: 'move' | Corner; x0: number; y0: number; f0: Box; moved: boolean } | null>(null);
   const others = (i: number) => fields.filter((_, j) => j !== i);
   const down = (e: PointerEvent, i: number, mode: 'move' | Corner) => {
     e.stopPropagation();
+    // صباع واحد بس، والزرار الشمال في الماوس بس
+    if (drag.current || e.button !== 0) return;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     onSelect(i);
-    drag.current = { i, mode, x0: e.clientX, y0: e.clientY, f0: fields[i], moved: false };
+    drag.current = { id: e.pointerId, touch: e.pointerType !== 'mouse', i, mode, x0: e.clientX, y0: e.clientY, f0: fields[i], moved: false };
   };
   const move = (e: PointerEvent) => {
     const d = drag.current;
-    if (!d) return;
-    const dx = (e.clientX - d.x0) / k;
-    const dy = (e.clientY - d.y0) / k;
+    if (!d || e.pointerId !== d.id) return;
+    const px = e.clientX - d.x0;
+    const py = e.clientY - d.y0;
     if (!d.moved) {
-      // دوسة من غير حركة = اختيار بس (مش خطوة تراجع)
-      if (Math.abs(dx) < 0.3 && Math.abs(dy) < 0.3) return;
+      // دوسة = اختيار بس (مش حركة ولا خطوة تراجع): الصباع بيهتز لحد 6 بكسل، والماوس 3
+      if (Math.hypot(px, py) < (d.touch ? 6 : 3)) return;
       d.moved = true;
       onBegin();
     }
-    onChange(d.i, dragBox(d.f0, d.mode, dx, dy, paper, others(d.i)));
+    onChange(d.i, dragBox(d.f0, d.mode, px / k, py / k, paper, others(d.i)));
   };
-  const up = () => {
-    drag.current = null;
+  const up = (e: PointerEvent) => {
+    if (drag.current?.id === e.pointerId) drag.current = null;
   };
   const key = (e: KeyboardEvent, i: number) => {
     const step = e.shiftKey ? 0.1 : 0.5;
@@ -93,9 +97,14 @@ export function StickerCanvas({ paper, zoom, fields, sel, onSelect, onBegin, onC
     if (e.key === 'Escape') return onSelect(null);
     if (!dir) return;
     e.preventDefault();
-    onBegin();
+    if (sel !== i) onSelect(i);
     const f = fields[i];
-    onChange(i, { x: r1(Math.min(Math.max(0, f.x + dir[0]), paper.w - f.w)), y: r1(Math.min(Math.max(0, f.y + dir[1]), paper.h - f.h)), w: f.w, h: f.h });
+    if (![f.x, f.y, f.w, f.h, paper.w, paper.h].every(Number.isFinite)) return;
+    const next = { x: r1(Math.min(Math.max(0, f.x + dir[0]), paper.w - f.w)), y: r1(Math.min(Math.max(0, f.y + dir[1]), paper.h - f.h)), w: f.w, h: f.h };
+    if (next.x === f.x && next.y === f.y) return;
+    // ضغطة مطوّلة (تكرار) = خطوة تراجع واحدة
+    if (!e.repeat) onBegin();
+    onChange(i, next);
   };
   return (
     <div dir="ltr" className="relative" style={{ width: paper.w * k, height: paper.h * k }} onPointerDown={() => onSelect(null)} data-testid="tpl-canvas">
@@ -126,9 +135,6 @@ export function StickerCanvas({ paper, zoom, fields, sel, onSelect, onBegin, onC
               <span
                 key={c}
                 onPointerDown={(e) => down(e, i, c)}
-                onPointerMove={move}
-                onPointerUp={up}
-                onPointerCancel={up}
                 className="absolute grid size-6 place-items-center"
                 style={{ [c.includes('n') ? 'top' : 'bottom']: -12, [c.includes('w') ? 'left' : 'right']: -12, touchAction: 'none', cursor: c === 'nw' || c === 'se' ? 'nwse-resize' : 'nesw-resize' }}
                 data-testid={`tpl-handle-${c}`}

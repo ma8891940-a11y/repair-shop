@@ -69,6 +69,7 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
     setLayout(start());
     setHist([]);
     setSel(null);
+    setZoom(((((current?.layout as PrintLayout | undefined)?.paper as { w?: number } | undefined)?.w ?? 40) <= 60 ? 2 : 1));
     setErr(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.id, branch]);
@@ -185,9 +186,9 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
           </Button>
         </div>
         {/* ستيكر طويل: المعاينة لحد نص الشاشة في الموبايل وبتتمرر، عشان الحقول تفضل باينة */}
-        <div className="max-h-[30dvh] max-w-full overflow-auto lg:max-h-none" data-testid="tpl-preview">
+        <div className="max-h-[30dvh] max-w-full overflow-auto p-3 lg:max-h-none" data-testid="tpl-preview">
           <div className="inline-block ring-1 ring-line">
-            <StickerCanvas paper={{ w: plan.w, h: plan.h ?? 30 }} zoom={zoom} fields={fields} sel={sel} onSelect={setSel} onBegin={record} onChange={(i, box) => move(i, box)} label={(x) => t('printers.drag.box', { name: t(`printers.b.${x.key}`) })}>
+            <StickerCanvas paper={{ w: plan.w, h: plan.h ?? 30 }} zoom={zoom} fields={fields} sel={sel} onSelect={setSel} onBegin={record} onChange={(i, box) => move(i, box)} label={(x) => t('printers.drag.box', { name: x.key === 'text' && x.text ? `${t('printers.b.text')} «${x.text.slice(0, 20)}»` : t(`printers.b.${x.key}`) })}>
               <FreePage plan={plan} fields={fields} values={values} caps={fieldCaps('sticker', t)} bgUrl={bgUrl} testid="sticker-preview" />
             </StickerCanvas>
           </div>
