@@ -20,11 +20,13 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   use: { baseURL: `http://127.0.0.1:${PORT}/`, trace: 'retain-on-failure', locale: 'ar-EG' },
+  // الموبايل الحقيقي شريط التمرير فيه فوق المحتوى ومش واخد مكان؛ Chrome بمحاكاة الموبايل بيرسمه 16px (عشان scrollbar-width)،
+  // فالصفحة بتبقى أعرض من الشاشة والقوايم بتتزحزح. --hide-scrollbars = زي الموبايل الحقيقي
   projects: [
     { name: 'desktop-dark', use: { viewport: { width: 1440, height: 900 }, colorScheme: 'dark' }, metadata: { theme: 'dark' } },
     { name: 'desktop-light', use: { viewport: { width: 1440, height: 900 }, colorScheme: 'light' }, metadata: { theme: 'light' } },
-    { name: 'mobile-dark', use: { ...devices['Pixel 7'], colorScheme: 'dark' }, metadata: { theme: 'dark' } },
-    { name: 'mobile-light', use: { ...devices['Pixel 7'], colorScheme: 'light' }, metadata: { theme: 'light' } },
+    { name: 'mobile-dark', use: { ...devices['Pixel 7'], colorScheme: 'dark', launchOptions: { args: ['--hide-scrollbars'] } }, metadata: { theme: 'dark' } },
+    { name: 'mobile-light', use: { ...devices['Pixel 7'], colorScheme: 'light', launchOptions: { args: ['--hide-scrollbars'] } }, metadata: { theme: 'light' } },
   ],
   webServer: {
     // E2E_PROD=1: نفس الاختبارات على النسخة النهائية (build ثم preview) بدل سيرفر التطوير
