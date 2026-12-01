@@ -27,6 +27,8 @@ test('السحب والتكبير على معاينة الستيكر، والل�
   const wIn = d.getByLabel('العرض اسم العميل');
   await expect(xIn).toHaveValue('1.2');
   await expect(wIn).toHaveValue('37.6');
+  // الشكل الافتراضي: مفيش حقول فوق بعض
+  await expect(d.getByTestId('tpl-overlap')).toHaveCount(0);
   const box = d.locator('[data-testid=tpl-box][data-key=customer]');
 
   // اختيار بالدوسة: المقابض والشريط بيظهروا، ومن غير خطوة تراجع
@@ -59,6 +61,13 @@ test('السحب والتكبير على معاينة الستيكر، والل�
   // الشريط: كبّر الخط وعريض
   await d.getByTestId('tpl-toolbar-bigger').click();
   await expect(d.locator('[data-testid=tpl-field][data-key=customer]')).toContainText('10');
+  // حقل جديد فوق حقل موجود: تحذير بالاسمين وإطار أحمر، والتراجع بيشيله
+  await d.getByTestId('tpl-add-field').selectOption('text');
+  await d.getByTestId('tpl-add-field-go').click();
+  await expect(d.getByTestId('tpl-overlap')).toContainText('نص حر');
+  await expect(d.locator('[data-testid=tpl-box][data-overlap]').first()).toBeVisible();
+  await d.getByTestId('tpl-undo').click();
+  await expect(d.getByTestId('tpl-overlap')).toHaveCount(0);
 
   // من غير تمرير جانبي، والحفظ والطباعة بالمكان الجديد
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);

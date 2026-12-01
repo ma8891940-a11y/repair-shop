@@ -7,7 +7,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { pageSize, readPrint, remaining, type PrintDoc } from '../lib/printPlan';
 import { defaultBlocks, normalizeBlocks, type Block, type BlockKey, type Size, type TemplateDoc } from '../lib/printTemplate';
 import { blockStyle } from '../lib/printEngine';
-import { FlowBg, FreePage, Offset, PageStyle, fieldCaps, loadForPrint, loadTemplate, useDocPlan, type LoadedTemplate } from '../app/print/engine';
+import { FlowBg, FreePage, Offset, PageStyle, fieldCaps, loadForPrint, loadTemplate, printWhenLoaded, useBack, useDocPlan, type LoadedTemplate } from '../app/print/engine';
 import type { PrintLayout } from '../lib/printLayout';
 import { readVat } from '../lib/vat';
 import { cn } from '../ui/cn';
@@ -42,6 +42,8 @@ export function PrintScreen() {
   const isSticker = kind === 'sticker';
   // طباعة اختبار للاستيكر (إطار ومسطرة) من الإعدادات ← الطباعة: من غير جهاز
   const isTest = kind === 'sticker-test';
+  // تاب جديد: الجهاز نفسه، والعينة (من المصمم): الإعدادات ← الطابعات
+  const back = useBack(id === SAMPLE_ID || isTest ? '/settings?tab=printers' : `/devices/${id}`);
   // isReceipt = محتوى إيصال الاستلام (الحراري 80مم أو الورقي A4)، وthermal = شكل الطابعة الحرارية
   const isPaperReceipt = kind === 'receipt-a4';
   const isReceipt = kind === 'receipt' || isPaperReceipt;
@@ -132,15 +134,16 @@ export function PrintScreen() {
   const shopFor = fz ? { ...shopLive, name: fz.name ?? shopLive.name, phone: fz.phone ?? '', address: fz.address ?? '', receipt_terms: fz.terms ?? shopLive.receipt_terms } : shopLive;
   const bFor = fz && b ? { ...b, logo_color: fz.logo_color ?? null, logo_thermal: fz.logo_thermal ?? null } : b;
   const ready = isTest || (!!data && !branding.loading && (!needQr || !!qr) && bgReady);
+  // الطباعة بالزرار بس؛ الإطار المخفي (الطباعة من الاستلام من غير ما تسيب الشاشة) هو اللي بيطبع لوحده
   useEffect(() => {
-    if (!ready || preview) return;
-    const tm = setTimeout(() => {
-      window.print();
+    if (!ready || !embed) return;
+    const tm = setTimeout(async () => {
+      await printWhenLoaded();
       // جوه الإطار المخفي: بنقول للشاشة إنه اتطبع (نافذة الطباعة بتقفل الصفحة لحد ما تخلص)
       if (embed) window.parent?.postMessage({ type: 'gawalak-printed', kind, id }, window.location.origin);
     }, embed ? 150 : 350);
     return () => clearTimeout(tm);
-  }, [ready, embed, kind, id, preview]);
+  }, [ready, embed, kind, id]);
   // بعد ما نافذة الطباعة تتقفل: المستند اللي بعده (لو فيه)
   const nextUrl = next.length ? `/print/${next[0]}/${id}${next.length > 1 ? `?next=${next.slice(1).join(',')}` : ''}` : null;
   useEffect(() => {
@@ -213,10 +216,10 @@ export function PrintScreen() {
       {/* الاستيكر: الصفحة بالمقاس بالظبط والهوامش صفر، وكل نسخة في صفحة لوحدها */}
       {isDoc || (isSticker && free) ? <PageStyle plan={plan} /> : <style>{`@page { size: ${pageSize(isTest ? 'sticker' : (kind as PrintDoc), st)}; margin: ${isSticker || isTest ? '0' : isLabel ? '1mm' : thermal ? '3mm' : '14mm'}; }${isSticker || isTest ? ' @media print { html, body { margin: 0 !important; padding: 0 !important; } .sticker-page { break-after: page; page-break-after: always; } .sticker-page:last-child { break-after: auto; page-break-after: auto; } }' : ''}`}</style>}
       <div className={`flex flex-wrap items-center gap-3 border-b border-neutral-200 bg-neutral-50 px-4 py-3 print:hidden${embed ? ' hidden' : ''}`}>
-        <button type="button" onClick={() => window.print()} className="h-9 rounded-md bg-accent px-4 text-sm font-semibold text-on-accent">
+        <button type="button" onClick={() => void printWhenLoaded()} disabled={!ready} aria-busy={!ready || undefined} className="h-9 rounded-md bg-accent px-4 text-sm font-semibold text-on-accent disabled:opacity-50" data-testid="print-go">
           {t('print.print')}
         </button>
-        <button type="button" onClick={() => navigate(-1)} className="h-9 rounded-md border border-neutral-300 px-4 text-sm">
+        <button type="button" onClick={back} className="h-9 rounded-md border border-neutral-300 px-4 text-sm" data-testid="print-back">
           {t('print.back')}
         </button>
         {nextUrl && (
@@ -228,6 +231,12 @@ export function PrintScreen() {
           <a href={invoiceLink} target="_blank" rel="noopener noreferrer" className="h-9 rounded-md border border-neutral-300 px-4 text-sm leading-9" data-testid="invoice-wa">
             {t('print.sendWa')}
           </a>
+        )}
+        {(isSticker || isTest) && (
+          <span className="text-xs font-semibold text-neutral-700" data-testid="print-real-size">
+            {/* القالب الحر بمقاسه، ومن غيره مقاس الإعدادات ← الطباعة (زي اللي بيتطبع) */}
+            {t('print.realSize', isSticker && free && plan.h ? { w: plan.w, h: plan.h } : { w: st.w, h: st.h })}
+          </span>
         )}
         <span className="text-xs text-neutral-600">{isSticker || isTest ? t('sticker.printerNote') : thermal || isLabel ? t('print.hintReceipt') : t('print.hintInvoice')}</span>
       </div>
