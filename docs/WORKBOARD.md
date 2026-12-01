@@ -44,6 +44,7 @@ This board tracks work for the Gawalak app. The owner reviews changes through pu
 - Technician commissions (rates, bonuses, penalties, settled statement) since C5; payment plans (installments) with due tracking.
 
 ## Next (from the MobiCareX / QuickSale competitor study, merged with the above)
+- Mobile bottom-sheet menu (task 66 part 2): its own PR, tested on a real phone first. #55 ships the new menu on desktop only.
 - Technician accounts: compare with MobiCareX's settled statement view (advances, bonuses, penalties, withdrawals in one screen) and close the gap only.
 - Customer live account statement (QuickSale): a secure link where a regular customer sees their own devices, payments and balance. The wholesale portal exists; the regular customer history does not.
 - Installments: payment plans exist; check QuickSale's contracts, automatic reminders and printable payment schedules for gaps.
