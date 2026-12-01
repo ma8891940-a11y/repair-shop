@@ -163,7 +163,8 @@ export async function printWhenLoaded(): Promise<void> {
     await Promise.race([images, new Promise((r) => setTimeout(r, 3000))]);
     window.print();
   } finally {
-    printing = false;
+    // الضغطة التانية بتستنى لحد ما نافذة الطباعة تقفل: ثانية بعدها ما تطبعش تاني
+    setTimeout(() => (printing = false), 1000);
   }
 }
 
