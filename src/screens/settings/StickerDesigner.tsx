@@ -257,7 +257,8 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
                     {t('printers.f.capShort')}
                   </button>
                 )}
-                <button type="button" onClick={() => remove(i)} className={cn(touch, 'text-fg-3 hover:text-danger')} aria-label={t('printers.remove', { name })}>
+                {/* ما توصلش للسطر: كان بيختار الحقل اللي بعده بعد المسح */}
+                <button type="button" onClick={(e) => (e.stopPropagation(), remove(i))} className={cn(touch, 'text-fg-3 hover:text-danger')} aria-label={t('printers.remove', { name })} data-testid="tpl-field-remove">
                   <Trash2 className="size-4" aria-hidden />
                 </button>
                 {x.key === 'text' && <Input value={x.text ?? ''} onChange={(e) => upd(i, { text: e.target.value })} maxLength={300} className="basis-full" aria-label={t('printers.b.text')} />}
