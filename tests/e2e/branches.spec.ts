@@ -63,15 +63,21 @@ test('الفروع: فرع جديد ببادئة ← مبدّل الفروع ←
   // القايمة بشكل التطبيق: علامة على الحالي، وEsc بيقفل من غير تغيير، والاختيار بالضغط
   const menu = page.getByTestId('branch-switcher-menu');
   const before = await sw.inputValue();
+  console.log('DBG 0-before', JSON.stringify(await page.evaluate(() => { const v = window.visualViewport!; const m = document.querySelector('.select-menu'); const r = m?.getBoundingClientRect(); return { iw: innerWidth, ih: innerHeight, vw: v.width, vh: v.height, vt: v.offsetTop, vs: v.scale, sy: scrollY, de: document.documentElement.clientHeight, menu: r ? [r.top, r.bottom] : null }; })));
   await sw.locator('..').click();
   await expect(menu.getByRole('menuitemradio')).toHaveText(['كل الفروع', 'الفرع الرئيسي', 'فرع المعادي']);
   await expect(menu.getByRole('menuitemradio', { checked: true })).toHaveCount(1);
+  console.log('DBG 1-open', JSON.stringify(await page.evaluate(() => { const v = window.visualViewport!; const m = document.querySelector('.select-menu'); const r = m?.getBoundingClientRect(); return { iw: innerWidth, ih: innerHeight, vw: v.width, vh: v.height, vt: v.offsetTop, vs: v.scale, sy: scrollY, de: document.documentElement.clientHeight, menu: r ? [r.top, r.bottom] : null }; })));
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
   expect(await sw.inputValue()).toBe(before);
+  console.log('DBG 2-esc', JSON.stringify(await page.evaluate(() => { const v = window.visualViewport!; const m = document.querySelector('.select-menu'); const r = m?.getBoundingClientRect(); return { iw: innerWidth, ih: innerHeight, vw: v.width, vh: v.height, vt: v.offsetTop, vs: v.scale, sy: scrollY, de: document.documentElement.clientHeight, menu: r ? [r.top, r.bottom] : null }; })));
   await sw.locator('..').click();
+  await expect(menu).toBeVisible();
+  console.log('DBG 3-open2', JSON.stringify(await page.evaluate(() => { const v = window.visualViewport!; const m = document.querySelector('.select-menu'); const r = m?.getBoundingClientRect(); return { iw: innerWidth, ih: innerHeight, vw: v.width, vh: v.height, vt: v.offsetTop, vs: v.scale, sy: scrollY, de: document.documentElement.clientHeight, menu: r ? [r.top, r.bottom] : null }; })));
   await menu.getByRole('menuitemradio', { name: 'الفرع الرئيسي' }).click();
   await expect(sw.locator('option:checked')).toHaveText('الفرع الرئيسي');
+  console.log('DBG 4-pick', JSON.stringify(await page.evaluate(() => { const v = window.visualViewport!; const m = document.querySelector('.select-menu'); const r = m?.getBoundingClientRect(); return { iw: innerWidth, ih: innerHeight, vw: v.width, vh: v.height, vt: v.offsetTop, vs: v.scale, sy: scrollY, de: document.documentElement.clientHeight, menu: r ? [r.top, r.bottom] : null }; })));
   // القايمة ما زحزحتش الشاشة الظاهرة (على الموبايل كانت بتنزل 31px والضغطات بتقع تحت مكانها)
   expect(await page.evaluate(() => window.visualViewport?.offsetTop ?? 0)).toBe(0);
 
