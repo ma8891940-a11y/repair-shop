@@ -6,6 +6,7 @@ This board tracks work for the Gawalak app. The owner reviews changes through pu
 2. Full-app audit on the demo account is in progress by the advisor, and findings will be added to this board.
 
 ## Next
+- Mobile bottom-sheet menu (task 66 part 2): its own PR, tested on a real phone first. #55 ships the new menu on desktop only.
 - Address the audit findings in priority order after they are reviewed.
 
 ## Done
