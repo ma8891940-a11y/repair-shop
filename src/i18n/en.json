@@ -3517,6 +3517,11 @@
       "default": "Default",
       "big": "Big number",
       "qr": "With QR"
+    },
+    "drag": {
+      "box": "{{name}} field: drag it or move it with the arrow keys",
+      "zoom": "Preview zoom",
+      "hint": "Tap a field to select it, drag to move it, and drag the corners to resize it. It snaps to edges."
     }
   },
   "upload": {

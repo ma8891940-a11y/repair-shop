@@ -13,6 +13,7 @@ import { remaining } from '../../lib/printPlan';
 import { useFormat } from '../../i18n/format';
 import { useBranding } from '../../app/brand/branding';
 import { BackgroundPicker } from './BackgroundPicker';
+import { StickerCanvas } from './StickerCanvas';
 import { Button } from '../../ui/Button';
 import { Field, Input } from '../../ui/Field';
 import { Alert } from '../../ui/Feedback';
@@ -43,11 +44,16 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
   const [err, setErr] = useState<string | null>(null);
   // 50.10ب: الأرقام بالمللي (المكان والمقاس والخط والمحاذاة) في "متقدم"
   const [adv, setAdv] = useState(false);
-  // 50.10د: الأشكال الجاهزة بتستبدل الحقول، و"تراجع" بيرجّع اللي كان (آخر 30 خطوة)
+  // 50.10ج: "تراجع" لكل تعديل (السحب، والتكبير، والأزرار، والأرقام، والأشكال الجاهزة)، آخر 30 خطوة
   const [hist, setHist] = useState<PrintLayout[]>([]);
+  const record = () => setHist((h) => [...h.slice(-29), layout]);
+  // الحقل المختار على المعاينة، والتكبير (ستيكر صغير = ×2 عشان اللمس)
+  const [sel, setSel] = useState<number | null>(null);
+  const [zoom, setZoom] = useState(() => ((layout.paper && 'w' in layout.paper ? layout.paper.w : 40) <= 60 ? 2 : 1));
   const applyPreset = (kind: StickerPresetKind) => {
     const cur = layout.paper && 'w' in layout.paper && Number.isInteger(layout.paper.w) && Number.isInteger(layout.paper.h) ? { w: layout.paper.w, h: layout.paper.h as number } : readPrint(shop.extras).sticker;
-    setHist((h) => [...h.slice(-29), layout]);
+    record();
+    setSel(null);
     const next = stickerPreset(kind, cur);
     setLayout(layout.bg ? { ...next, bg: layout.bg } : next);
     setErr(null);
@@ -57,10 +63,13 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
     if (!prev) return;
     setHist((h) => h.slice(0, -1));
     setLayout(prev);
+    setSel(null);
   };
   useEffect(() => {
     setLayout(start());
     setHist([]);
+    setSel(null);
+    setZoom(((((current?.layout as PrintLayout | undefined)?.paper as { w?: number } | undefined)?.w ?? 40) <= 60 ? 2 : 1));
     setErr(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.id, branch]);
@@ -68,7 +77,17 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
   const fields = layout.fields ?? [];
   const paper = layout.paper && 'w' in layout.paper ? layout.paper : { kind: 'custom' as const, w: 40, h: 30 };
   const setFields = (fn: (fs: FreeField[]) => FreeField[]) => setLayout((l) => ({ ...l, fields: fn(l.fields ?? []) }));
-  const upd = (i: number, p: Partial<FreeField>) => setFields((fs) => fs.map((x, j) => (j === i ? { ...x, ...p } : x)));
+  // كل تعديل من الأزرار والأرقام نقطة تراجع، والسحب بيسجّل مرة واحدة في أوله (onBegin)
+  const move = (i: number, p: Partial<FreeField>) => setFields((fs) => fs.map((x, j) => (j === i ? { ...x, ...p } : x)));
+  const upd = (i: number, p: Partial<FreeField>) => {
+    record();
+    move(i, p);
+  };
+  const remove = (i: number) => {
+    record();
+    setSel(null);
+    setFields((fs) => fs.filter((_, j) => j !== i));
+  };
   // الرقم زي ما اتكتب (فاضي أو غلط = NaN، والفحص بيرفضه قبل الحفظ)
   const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
   const free = FREE_FIELDS.sticker.filter((k) => k === 'text' || !fields.some((x) => x.key === k));
@@ -152,6 +171,40 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" data-testid="sticker-designer">
       {/* الموبايل: المعاينة ثابتة تحت شريط البرنامج والحقول تحتها. الكمبيوتر: عمود لوحده جنب الحقول */}
       <div className="sticky top-14 z-10 -mx-4 flex min-w-0 flex-col items-center gap-2 border-b border-glass-border bg-raised px-4 py-2 lg:order-last lg:mx-0 lg:items-start lg:self-start lg:border-0 lg:bg-transparent lg:p-0 lg:top-[72px]" data-testid="tpl-preview-wrap">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="readout-label">{t('printers.previewReal', { w: plan.w, h: plan.h })}</span>
+          <div className="flex gap-1" role="group" aria-label={t('printers.drag.zoom')}>
+            {[1, 2, 3].map((z) => (
+              <Button key={z} size="sm" variant="ghost" className={cn('h-10 min-w-10', zoom === z && 'bg-accent-soft text-fg')} aria-pressed={zoom === z} onClick={() => setZoom(z)} data-testid={`tpl-zoom-${z}`}>
+                ×{z}
+              </Button>
+            ))}
+          </div>
+          {/* دايمًا موجود (التركيز ما يضيعش بعد آخر تراجع)، ومقفول لما مفيش حاجة ترجع */}
+          <Button size="sm" variant="ghost" className="h-10" icon={<Undo2 className="size-4" />} onClick={undo} disabled={!hist.length} data-testid="tpl-undo">
+            {t('printers.f.undo')}
+          </Button>
+        </div>
+        {/* ستيكر طويل: المعاينة لحد نص الشاشة في الموبايل وبتتمرر، عشان الحقول تفضل باينة */}
+        <div className="max-h-[30dvh] max-w-full overflow-auto p-3 lg:max-h-none" data-testid="tpl-preview">
+          <div className="inline-block ring-1 ring-line">
+            <StickerCanvas paper={{ w: plan.w, h: plan.h ?? 30 }} zoom={zoom} fields={fields} sel={sel} onSelect={setSel} onBegin={record} onChange={(i, box) => move(i, box)} label={(x) => t('printers.drag.box', { name: x.key === 'text' && x.text ? `${t('printers.b.text')} «${x.text.slice(0, 20)}»` : t(`printers.b.${x.key}`) })}>
+              <FreePage plan={plan} fields={fields} values={values} caps={fieldCaps('sticker', t)} bgUrl={bgUrl} testid="sticker-preview" />
+            </StickerCanvas>
+          </div>
+        </div>
+        {sel != null && fields[sel] && (
+          <div className="flex flex-wrap items-center gap-1 rounded-md border border-glass-border bg-raised px-2 py-1 text-sm" role="toolbar" aria-label={t(`printers.b.${fields[sel].key}`)} data-testid="tpl-toolbar">
+            <span className="min-w-[5rem] flex-1 truncate font-medium text-fg">{t(`printers.b.${fields[sel].key}`)}</span>
+            <button type="button" onClick={() => bump(sel, -1)} className={cn(touch, 'text-fg-2 hover:text-fg')} aria-label={t('printers.f.smaller')}><Minus className="size-4" aria-hidden /></button>
+            <output className="num w-7 text-center text-xs text-fg-2">{fields[sel].pt}</output>
+            <button type="button" onClick={() => bump(sel, 1)} className={cn(touch, 'text-fg-2 hover:text-fg')} aria-label={t('printers.f.bigger')} data-testid="tpl-toolbar-bigger"><Plus className="size-4" aria-hidden /></button>
+            <button type="button" onClick={() => upd(sel, { bold: !fields[sel].bold })} aria-pressed={fields[sel].bold} className={cn(touch, 'font-bold', fields[sel].bold ? 'bg-accent-soft text-fg' : 'text-fg-3')} aria-label={t('printers.bold')} data-testid="tpl-toolbar-bold">B</button>
+            <button type="button" onClick={() => remove(sel)} className={cn(touch, 'text-fg-3 hover:text-danger')} aria-label={t('printers.remove', { name: t(`printers.b.${fields[sel].key}`) })} data-testid="tpl-toolbar-remove"><Trash2 className="size-4" aria-hidden /></button>
+          </div>
+        )}
+      </div>
+      <div className="flex min-w-0 flex-col gap-3">
         <div className="flex max-w-full flex-wrap items-center gap-1.5" role="group" aria-labelledby="tpl-presets-title" data-testid="tpl-presets">
           <span id="tpl-presets-title" className="text-xs text-fg-2">{t('printers.presets.title')}</span>
           {STICKER_PRESET_KINDS.map((k) => (
@@ -159,32 +212,20 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
               {t(`printers.presets.${k}`)}
             </Button>
           ))}
-          {/* دايمًا موجود (التركيز ما يضيعش بعد آخر تراجع)، ومقفول لما مفيش حاجة ترجع */}
-          <Button variant="ghost" className="h-10" icon={<Undo2 className="size-4" />} onClick={undo} disabled={!hist.length} data-testid="tpl-undo">
-            {t('printers.f.undo')}
-          </Button>
         </div>
-        <div className="readout-label">{t('printers.previewReal', { w: plan.w, h: plan.h })}</div>
-        {/* ستيكر طويل: المعاينة لحد نص الشاشة في الموبايل وبتتمرر، عشان الحقول تفضل باينة */}
-        <div className="max-h-[45dvh] max-w-full overflow-auto lg:max-h-none" data-testid="tpl-preview">
-          <div className="inline-block ring-1 ring-line">
-            <FreePage plan={plan} fields={fields} values={values} caps={fieldCaps('sticker', t)} bgUrl={bgUrl} testid="sticker-preview" />
-          </div>
-        </div>
-      </div>
-      <div className="flex min-w-0 flex-col gap-3">
+        <p className="text-2xs text-fg-3">{t('printers.drag.hint')}</p>
         <div className="grid grid-cols-2 gap-2">
           <Field label={t('printers.f.paperW')}>
-            <Input type="number" inputMode="numeric" mono dir="ltr" value={Number.isNaN(paper.w) ? '' : paper.w} min={MM.minW} max={MM.maxW} onChange={(e) => setLayout((l) => ({ ...l, paper: { kind: 'custom', w: num(e.target.value), h: paper.h } }))} data-testid="tpl-paper-w" />
+            <Input type="number" inputMode="numeric" mono dir="ltr" value={Number.isNaN(paper.w) ? '' : paper.w} min={MM.minW} max={MM.maxW} onChange={(e) => (record(), setLayout((l) => ({ ...l, paper: { kind: 'custom', w: num(e.target.value), h: paper.h } })))} data-testid="tpl-paper-w" />
           </Field>
           <Field label={t('printers.f.paperH')}>
-            <Input type="number" inputMode="numeric" mono dir="ltr" value={paper.h == null || Number.isNaN(paper.h) ? '' : paper.h} min={MM.minH} max={MM.maxH} onChange={(e) => setLayout((l) => ({ ...l, paper: { kind: 'custom', w: paper.w, h: num(e.target.value) } }))} data-testid="tpl-paper-h" />
+            <Input type="number" inputMode="numeric" mono dir="ltr" value={paper.h == null || Number.isNaN(paper.h) ? '' : paper.h} min={MM.minH} max={MM.maxH} onChange={(e) => (record(), setLayout((l) => ({ ...l, paper: { kind: 'custom', w: paper.w, h: num(e.target.value) } })))} data-testid="tpl-paper-h" />
           </Field>
         </div>
         <BackgroundPicker
           paper={Number.isInteger(paper.w) && Number.isInteger(paper.h) ? { w: paper.w, h: paper.h as number } : null}
           bg={layout.bg}
-          onChange={(b) => setLayout((l) => { const { bg: _x, ...r } = l; void _x; return b ? { ...r, bg: b } : r; })}
+          onChange={(b) => (record(), setLayout((l) => { const { bg: _x, ...r } = l; void _x; return b ? { ...r, bg: b } : r; }))}
         />
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs text-fg-2">{t('printers.f.fields')}</span>
@@ -213,7 +254,7 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
                     {t('printers.f.capShort')}
                   </button>
                 )}
-                <button type="button" onClick={() => setFields((fs) => fs.filter((_, j) => j !== i))} className={cn(touch, 'text-fg-3 hover:text-danger')} aria-label={t('printers.remove', { name })}>
+                <button type="button" onClick={() => remove(i)} className={cn(touch, 'text-fg-3 hover:text-danger')} aria-label={t('printers.remove', { name })}>
                   <Trash2 className="size-4" aria-hidden />
                 </button>
                 {x.key === 'text' && <Input value={x.text ?? ''} onChange={(e) => upd(i, { text: e.target.value })} maxLength={300} className="basis-full" aria-label={t('printers.b.text')} />}
@@ -260,6 +301,7 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
             icon={<Plus className="size-4" />}
             disabled={!adding}
             onClick={() => {
+              record();
               setFields((fs) => [...fs, { key: adding, x: 1, y: 1, w: 20, h: 4, font: 'sans', pt: Math.max(PT.min, 8), align: 'start', bold: false, ...(adding === 'text' ? { text: '' } : {}) }]);
               setAdding('');
             }}

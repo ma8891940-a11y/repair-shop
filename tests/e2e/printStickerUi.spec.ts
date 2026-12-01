@@ -14,7 +14,9 @@ test('مصمم الستيكر على الموبايل والكمبيوتر: ال
   await expect(d.getByTestId('tpl-doc')).toHaveValue('sticker');
   const pv = d.getByTestId('tpl-preview').getByTestId('sticker-preview');
   await expect(pv.locator('[data-field=customer]')).toHaveText('أحمد محمود');
-  // المقاس الحقيقي: 40×30 مم
+  // ستيكر صغير بيفتح على ×2 (اللمس)، و×1 = المقاس الحقيقي 40×30 مم
+  await expect(d.getByTestId('tpl-zoom-2')).toHaveAttribute('aria-pressed', 'true');
+  await d.getByTestId('tpl-zoom-1').click();
   const box = (await pv.boundingBox())!;
   expect([Math.round(box.width), Math.round(box.height)]).toEqual([Math.round((40 * 96) / 25.4), Math.round((30 * 96) / 25.4)]);
 
@@ -40,6 +42,14 @@ test('مصمم الستيكر على الموبايل والكمبيوتر: ال
     const top = (await pv.boundingBox())!;
     expect(top.y).toBeGreaterThanOrEqual(0);
     expect(top.y + top.height).toBeLessThan(844 / 2);
+    // اللي ثابت فوق (بالتكبير ×2 وشريط الحقل المختار) أقل من نص الشاشة، عشان الحقول تحته تتلمس
+    await d.getByTestId('tpl-zoom-2').click();
+    await d.locator('[data-testid=tpl-box][data-key=customer]').click();
+    await expect(d.getByTestId('tpl-toolbar')).toBeVisible();
+    expect((await d.getByTestId('tpl-preview-wrap').boundingBox())!.height).toBeLessThan(844 / 2);
+    // Escape بيقفل الاختيار (والشريط)
+    await page.keyboard.press('Escape');
+    await expect(d.getByTestId('tpl-toolbar')).toHaveCount(0);
   }
   await page.screenshot({ path: `test-results/screens/${info.project.name}-sticker-ui.png`, fullPage: false });
 
