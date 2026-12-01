@@ -86,6 +86,8 @@ export const SelectMenu = forwardRef<HTMLSelectElement, SelectMenuProps>(functio
           collisionPadding={8}
           // الضغطة جوه القايمة ما توصلش للغلاف (React بيطلّع الأحداث من الـ Portal)
           onClick={(e) => e.stopPropagation()}
+          // Esc بيقفل القايمة دايمًا: لو فيه tooltip مفتوح فوقها، Radix بيقفل الأعلى بس (الـ tooltip) والقايمة كانت بتفضل
+          onKeyDown={(e) => e.key === 'Escape' && close()}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
             sel.current?.focus();
