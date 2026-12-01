@@ -26,7 +26,9 @@ export function BranchSwitcher({ className }: { className?: string }) {
           onChange={(e) => b.setView(e.target.value)}
           aria-label={t('branch.switcher')}
           searchOver={6}
-          className="h-9 max-w-[38vw] rounded-md bg-transparent pe-7 ps-8 text-sm text-fg focus:outline-none sm:max-w-[260px]"
+          // من غير سهم وبنفس الهوامش القديمة: الشريط اللي فوق في الموبايل ما يعرضش (كان 16px أعرض والصفحة كلها بتتزحزح)
+          chevron={false}
+          className="h-9 max-w-[38vw] rounded-md bg-transparent pe-3 ps-8 text-sm text-fg focus:outline-none sm:max-w-[260px]"
           data-testid="branch-switcher"
         >
           {owner && (

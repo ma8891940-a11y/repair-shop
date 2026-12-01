@@ -9,6 +9,8 @@ export type SelectMenuProps = SelectHTMLAttributes<HTMLSelectElement> & {
   /** خانة بحث جوه القايمة لو الاختيارات أكتر من العدد ده */
   searchOver?: number;
   wrapClassName?: string;
+  /** السهم: من غيره لو جنبه أيقونة بتقول إنه بيتختار (مبدّل الفروع)، والمكان ضيق */
+  chevron?: boolean;
 };
 
 // الموبايل: قايمة الموبايل نفسها لحد ما قايمة التطبيق من تحت تتجرب على موبايل حقيقي (كانت بتزحزح الشاشة الظاهرة في الاختبارات)
@@ -34,7 +36,7 @@ const readOptions = (s: HTMLSelectElement): Opt[] =>
  * والقايمة نفسها Radix بألوان الثيم بدل قايمة المتصفح. على الموبايل: قايمة الموبايل نفسها.
  * `data-divider` على option = خط بعده.
  */
-export const SelectMenu = forwardRef<HTMLSelectElement, SelectMenuProps>(function SelectMenu({ className, wrapClassName, searchOver = Infinity, children, onKeyDown, ...rest }, ref) {
+export const SelectMenu = forwardRef<HTMLSelectElement, SelectMenuProps>(function SelectMenu({ className, wrapClassName, searchOver = Infinity, chevron = true, children, onKeyDown, ...rest }, ref) {
   const { t, i18n } = useTranslation();
   const sel = useRef<HTMLSelectElement>(null);
   useImperativeHandle(ref, () => sel.current!);
@@ -82,7 +84,7 @@ export const SelectMenu = forwardRef<HTMLSelectElement, SelectMenuProps>(functio
         <select ref={sel} className={cn('appearance-none truncate', className)} onKeyDown={onKeyDown} {...rest}>
           {children}
         </select>
-        <ChevronDown className="pointer-events-none absolute end-2 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden />
+        {chevron && <ChevronDown className="pointer-events-none absolute end-2 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden />}
       </div>
     );
   const searchable = !!opts && opts.length > searchOver;
@@ -98,7 +100,7 @@ export const SelectMenu = forwardRef<HTMLSelectElement, SelectMenuProps>(functio
         <select ref={sel} className={cn('pointer-events-none appearance-none truncate', className)} onKeyDown={keys} aria-haspopup="menu" aria-expanded={!!opts} {...rest}>
           {children}
         </select>
-        <ChevronDown className="pointer-events-none absolute end-2 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden />
+        {chevron && <ChevronDown className="pointer-events-none absolute end-2 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden />}
       </div>
       <Menu.Portal>
         <Menu.Content
