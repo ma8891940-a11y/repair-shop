@@ -22,7 +22,7 @@ async function intake(page: Page, name: string, phone: string) {
     const at = document.elementsFromPoint(r.x + r.width / 2, r.y + r.height / 2).slice(0, 4).map((e) => `${e.tagName}.${String(e.className).slice(0, 40)} pe=${getComputedStyle(e).pointerEvents}`);
     const chain: string[] = [];
     for (let e: Element | null = b; e; e = e.parentElement) chain.push(`${e.tagName} pe=${getComputedStyle(e).pointerEvents} st=${(e as HTMLElement).getAttribute('style') ?? ''}`.slice(0, 90));
-    return { r: [r.x, r.y, r.width, r.height], vh: innerHeight, at, chain: chain.slice(0, 12), body: document.body.getAttribute('style'), active: document.activeElement?.tagName, open: document.querySelectorAll('[data-radix-popper-content-wrapper]').length };
+    return { scale: visualViewport!.scale, vvTop: visualViewport!.offsetTop, r: [r.x, r.y, r.width, r.height], vh: innerHeight, at, chain: chain.slice(0, 12), body: document.body.getAttribute('style'), active: document.activeElement?.tagName, open: document.querySelectorAll('[data-radix-popper-content-wrapper]').length };
   })));
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
