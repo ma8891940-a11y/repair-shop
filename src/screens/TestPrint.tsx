@@ -1,11 +1,11 @@
 import { useEffect } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useBackground } from '../app/stage';
 import { useMe } from '../app/auth';
 import { useBranch } from '../app/branch';
 import { useLoad, must } from '../app/useLoad';
-import { FreePage, Guides, Offset, PageStyle, fieldCaps, loadTemplate, useBgUrl, type LoadedTemplate } from '../app/print/engine';
+import { FreePage, Guides, Offset, PageStyle, fieldCaps, loadTemplate, printWhenLoaded, useBack, useBgUrl, type LoadedTemplate } from '../app/print/engine';
 import { supabase } from '../lib/supabase';
 import { DOC_PAGE, pagePlan, type PrinterRow } from '../lib/printEngine';
 import { PRINT_DOCS, type FreeField, type PrintDoc } from '../lib/printLayout';
@@ -28,7 +28,7 @@ export function TestPrint() {
   const f = useFormat();
   const { shop } = useMe();
   const br = useBranch();
-  const navigate = useNavigate();
+  const back = useBack('/settings?tab=printers');
   const [params] = useSearchParams();
   const embed = params.get('embed') === '1';
   const known = (PRINT_DOCS as readonly string[]).includes(doc);
@@ -52,7 +52,7 @@ export function TestPrint() {
   const ready = data !== undefined && (!plan.bg || bgUrl !== null);
   useEffect(() => {
     if (!ready || !embed) return;
-    const tm = setTimeout(() => window.print(), 150);
+    const tm = setTimeout(() => void printWhenLoaded(), 150);
     return () => clearTimeout(tm);
   }, [ready, embed]);
 
@@ -75,10 +75,10 @@ export function TestPrint() {
       {/* حافة الورقة = حافة الصفحة: الهامش مرسوم خط متقطع */}
       <PageStyle plan={{ ...plan, h: height, margin: 0 }} />
       <div className={`flex flex-wrap items-center gap-3 border-b border-neutral-200 bg-neutral-50 px-4 py-3 print:hidden${embed ? ' hidden' : ''}`}>
-        <button type="button" onClick={() => window.print()} className="h-9 rounded-md bg-accent px-4 text-sm font-semibold text-on-accent">
+        <button type="button" onClick={() => void printWhenLoaded()} disabled={!ready} aria-busy={!ready || undefined} className="h-9 rounded-md bg-accent px-4 text-sm font-semibold text-on-accent disabled:opacity-50" data-testid="print-go">
           {t('print.print')}
         </button>
-        <button type="button" onClick={() => navigate(-1)} className="h-9 rounded-md border border-neutral-300 px-4 text-sm">
+        <button type="button" onClick={back} className="h-9 rounded-md border border-neutral-300 px-4 text-sm" data-testid="print-back">
           {t('print.back')}
         </button>
         <span className="text-xs text-neutral-600">{t('printTest.hint')}</span>

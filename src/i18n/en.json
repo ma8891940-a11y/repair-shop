@@ -673,6 +673,7 @@
     "warrantyUntil": "Warranty until {{date}}"
   },
   "print": {
+    "realSize": "Real-size preview: {{w}} × {{h}} mm",
     "receipt": "Device check-in receipt",
     "invoice": "Repair invoice",
     "date": "Date",

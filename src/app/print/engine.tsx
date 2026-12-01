@@ -4,6 +4,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation, useNavigate } from 'react-router';
 import { useMe } from '../auth';
 import { supabase } from '../../lib/supabase';
 import { DOC_PAGE, freeStyle, multiLine, pagePlan, planCss, rulerTicks, type PagePlan, type PrinterRow } from '../../lib/printEngine';
@@ -150,4 +151,17 @@ export function FreePage({ plan, fields, values, caps, bgUrl, guides, testid = '
       </article>
     </Offset>
   );
+}
+
+/** الطباعة بعد ما كل صور الصفحة تحمّل (التصميم المرفوع واللوجو والـ QR)، عشان ما تطلعش فاضية */
+export async function printWhenLoaded(): Promise<void> {
+  await Promise.all([...document.images].map((img) => img.decode().catch(() => undefined)));
+  window.print();
+}
+
+/** "رجوع": لو الصفحة اتفتحت في تاب جديد (مفيش قبلها حاجة في التطبيق) بيروح لـ fallback بدل ما ما يعملش حاجة */
+export function useBack(fallback: string): () => void {
+  const navigate = useNavigate();
+  const { key } = useLocation();
+  return () => (key === 'default' ? navigate(fallback, { replace: true }) : navigate(-1));
 }
