@@ -8,6 +8,13 @@ const local = (ms: number) => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 };
 
+/**
+ * فترة شاشة الحضور: من امبارح لانهارده بتوقيت القاهرة. السجلات المتصلّحة والمضافة بتبدأ من 3 و6 ساعات،
+ * فلو الاختبار اشتغل بعد نص الليل (وخصوصًا أول الشهر) كانت بتطلع بره فترة "الشهر ده" الافتراضية.
+ */
+const cairoDay = (ms: number) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(ms);
+const RANGE = `?p=custom&from=${cairoDay(Date.now() - 86_400_000)}&to=${cairoDay(Date.now())}`;
+
 // R2: الحضور والانصراف: زرار في الشريط العلوي، وشاشة "حضوري"، والفريق لصاحب المحل، والتصليح بسبب، والفني ما يشوفش الفريق
 test('الحضور والانصراف: حضور ← انصراف ← الفريق ← تصليح بسبب ← إضافة ← الفني يشوف نفسه بس', async ({ page, browser }, info) => {
   test.setTimeout(240_000);
@@ -31,7 +38,7 @@ test('الحضور والانصراف: حضور ← انصراف ← الفري�
   if (!mobile) await expect(top).toHaveAttribute('data-state', 'in');
 
   // 2) الشاشة: السجل المفتوح في "حضوري" وفي الفريق، والزرارين متزامنين
-  await page.goto('/#/attendance');
+  await page.goto(`/#/attendance${RANGE}`);
   await afterSplash(page);
   const mine = page.getByTestId('att-mine');
   await expect(mine.getByTestId('att-row')).toHaveCount(1);
@@ -85,7 +92,7 @@ test('الحضور والانصراف: حضور ← انصراف ← الفري�
   await tech.ctx.close();
 
   // 6) صاحب المحل بيشوف الفني في الفريق، ويضيف سجل بسبب
-  await page.goto('/#/attendance');
+  await page.goto(`/#/attendance${RANGE}`);
   await afterSplash(page);
   await expect(team.getByTestId('att-total')).toHaveCount(2);
   await page.getByTestId('att-add').click();
