@@ -92,14 +92,19 @@ export const SelectMenu = forwardRef<HTMLSelectElement, SelectMenuProps>(functio
           onKeyDown={(e) => e.key === 'Escape' && close()}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
-            sel.current?.focus();
+            sel.current?.focus({ preventScroll: true });
           }}
           ref={(el: HTMLDivElement | null) => {
             if (!el || el.dataset.ready) return;
             el.dataset.ready = '1';
             // على اللمس: من غير تركيز على البحث عشان الكيبورد ما يفتحش لوحده
             const search = window.matchMedia('(pointer: fine)').matches ? el.querySelector<HTMLElement>('[data-select-search]') : null;
-            requestAnimationFrame(() => (search ?? el.querySelector<HTMLElement>('[data-state=checked]'))?.focus());
+            // من غير تمرير: القايمة على الموبايل في آخر الصفحة، والتمرير للعنصر بيزحزح الشاشة الظاهرة وما بترجعش (الضغطات بتقع تحت مكانها)
+            requestAnimationFrame(() => {
+              const item = el.querySelector<HTMLElement>('[data-state=checked]');
+              if (item) el.scrollTop = item.offsetTop - el.clientHeight / 2;
+              (search ?? item)?.focus({ preventScroll: true });
+            });
           }}
           aria-label={rest['aria-label'] ?? sel.current?.labels?.[0]?.textContent ?? undefined}
           className="select-menu z-[70] max-h-[min(60dvh,var(--radix-dropdown-menu-content-available-height))] min-w-[var(--radix-dropdown-menu-trigger-width)] max-w-[92vw] overflow-y-auto rounded-md border border-line-strong bg-overlay p-1 text-fg shadow-2"

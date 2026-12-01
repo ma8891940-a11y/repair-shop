@@ -14,16 +14,6 @@ async function intake(page: Page, name: string, phone: string) {
   await page.getByLabel('الموديل').fill('A15');
   await page.getByLabel('العطل زي ما العميل وصفه').fill('شاحن');
   await page.getByLabel('التكلفة التقديرية').fill('300');
-  // DEBUG مؤقت
-  const dbgBtn = page.getByRole('button', { name: 'حفظ الاستلام' });
-  await dbgBtn.scrollIntoViewIfNeeded();
-  console.log('DBG', JSON.stringify(await dbgBtn.evaluate((b) => {
-    const r = b.getBoundingClientRect();
-    const at = document.elementsFromPoint(r.x + r.width / 2, r.y + r.height / 2).slice(0, 4).map((e) => `${e.tagName}.${String(e.className).slice(0, 40)} pe=${getComputedStyle(e).pointerEvents}`);
-    const chain: string[] = [];
-    for (let e: Element | null = b; e; e = e.parentElement) chain.push(`${e.tagName} pe=${getComputedStyle(e).pointerEvents} st=${(e as HTMLElement).getAttribute('style') ?? ''}`.slice(0, 90));
-    return { scale: visualViewport!.scale, vvTop: visualViewport!.offsetTop, r: [r.x, r.y, r.width, r.height], vh: innerHeight, at, chain: chain.slice(0, 12), body: document.body.getAttribute('style'), active: document.activeElement?.tagName, open: document.querySelectorAll('[data-radix-popper-content-wrapper]').length };
-  })));
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
   await page.getByRole('button', { name: 'فتح الجهاز' }).click();
@@ -82,6 +72,8 @@ test('الفروع: فرع جديد ببادئة ← مبدّل الفروع ←
   await sw.locator('..').click();
   await menu.getByRole('menuitemradio', { name: 'الفرع الرئيسي' }).click();
   await expect(sw.locator('option:checked')).toHaveText('الفرع الرئيسي');
+  // القايمة ما زحزحتش الشاشة الظاهرة (على الموبايل كانت بتنزل 31px والضغطات بتقع تحت مكانها)
+  expect(await page.evaluate(() => window.visualViewport?.offsetTop ?? 0)).toBe(0);
 
   // 4) استلام في المعادي ← رقم الطلب ببادئة الفرع
   await sw.selectOption({ label: 'فرع المعادي' });
