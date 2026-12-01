@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { dragBox, snapTo } from './StickerCanvas';
+import { dragBox, overlaps, snapTo } from './StickerCanvas';
+import { STICKER_PRESET_KINDS, stickerPreset } from '../../lib/printPlan';
 
 const paper = { w: 40, h: 30 };
 const f = { x: 10, y: 10, w: 10, h: 4 };
@@ -31,5 +32,27 @@ describe('السحب والتكبير على المعاينة (50.10ج)', () => 
     expect(dragBox(f, 'nw', -3, -1, paper, [])).toEqual({ x: 7, y: 9, w: 13, h: 5 });
     expect(dragBox(f, 'se', -50, -50, paper, [])).toEqual({ x: 10, y: 10, w: 1, h: 1 });
     expect(dragBox(f, 'se', 100, 100, paper, [])).toEqual({ x: 10, y: 10, w: 30, h: 20 });
+  });
+});
+
+describe('تحذير الحقول اللي فوق بعض', () => {
+  it('فوق بعض = تحذير، وحافة على حافة (اللزق) أو بعيد = لأ', () => {
+    const a = { x: 0, y: 0, w: 10, h: 4 };
+    expect(overlaps([a, { x: 5, y: 2, w: 10, h: 4 }])).toEqual([[0, 1]]);
+    expect(overlaps([a, { x: 10, y: 0, w: 10, h: 4 }])).toEqual([]);
+    expect(overlaps([a, { x: 0, y: 4, w: 10, h: 4 }])).toEqual([]);
+    expect(overlaps([a, { x: 20, y: 20, w: 5, h: 5 }])).toEqual([]);
+  });
+  it('أكتر من زوج، ورقم غلط ما بيتحسبش', () => {
+    const f = [{ x: 0, y: 0, w: 10, h: 10 }, { x: 2, y: 2, w: 2, h: 2 }, { x: 5, y: 5, w: 10, h: 10 }, { x: 0, y: 0, w: NaN, h: 5 }];
+    expect(overlaps(f)).toEqual([[0, 1], [0, 2]]);
+  });
+});
+
+describe('الأشكال الجاهزة من غير تحذير', () => {
+  it('كل شكل جاهز وكل مقاس: مفيش حقلين فوق بعض', () => {
+    for (const k of STICKER_PRESET_KINDS)
+      for (const [w, h] of [[30, 20], [40, 30], [50, 25], [58, 40], [60, 40], [100, 70]])
+        expect(overlaps(stickerPreset(k, { w, h }).fields ?? []), `${k} ${w}x${h}`).toEqual([]);
   });
 });

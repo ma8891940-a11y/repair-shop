@@ -16,6 +16,7 @@ This board tracks work for the Gawalak app. The owner reviews changes through pu
    - The print page shows the 40x30 sticker small on a white page with an English "None" margin hint and no real-size preview. Add a real-size/sheet preview.
      - Status: partly done in #83. "None" removed; a "real-size preview: W × H mm" line added, and the sticker is shown at 1:1 mm. A sheet-style preview is not done.
    - The designer allows overlapping fields with no warning (they save and print overlapped), and a plain click does not select a field (only drag does). Add click-to-select, an overlap warning or snapping, and a minimum size/font check for 40x30.
+     - Status: overlap warning done in #81 (red outline + field names; saving still allowed). Click-to-select: #82. Minimum size/font check for 40x30: not done yet.
    - After saving a ticket, the success modal has an empty unexplained "رقم محفوظ / اطبعه على الاستيكر" input and scrolls horizontally; the intake form is not cleared after save.
    - Money box inconsistency: ticket page shows "التكلفة النهائية —" and remaining 0 while the estimate is 850, yet the printed sticker shows remaining 850.
    - Note: the two owner-reported bugs (uploaded sticker becomes non-editable; first sticker never changes) could NOT be reproduced on the current build; likely fixed by #64-#76. Close them after the owner confirms.

@@ -47,12 +47,26 @@ export function dragBox(f: Box, mode: 'move' | Corner, dx: number, dy: number, p
   return { x, y, w: r1(Math.min(r1(r) - x, paper.w - x)), h: r1(Math.min(r1(b) - y, paper.h - y)) };
 }
 
+/** أزواج الحقول اللي فوق بعض (مش مجرد حافة على حافة، زي اللزق). رقم غلط = مش بيتحسب */
+export function overlaps(fields: Box[]): [number, number][] {
+  const EPS = 0.05;
+  const ok = (f: Box) => [f.x, f.y, f.w, f.h].every(Number.isFinite);
+  const out: [number, number][] = [];
+  fields.forEach((a, i) =>
+    fields.forEach((b, j) => {
+      if (j <= i || !ok(a) || !ok(b)) return;
+      if (a.x < b.x + b.w - EPS && b.x < a.x + a.w - EPS && a.y < b.y + b.h - EPS && b.y < a.y + a.h - EPS) out.push([i, j]);
+    }),
+  );
+  return out;
+}
+
 /**
  * المعاينة اللي بتتعدّل: الستيكر نفسه (children) متكبّر zoom مرة، وفوقه مربع لكل حقل:
  * دوسة = اختيار، سحب = تحريك، الأركان = تكبير وتصغير، والأسهم في الكيبورد = نص مللي (مع Shift عُشر مللي).
  * ماوس ولمس بنفس الـ pointer events، والسحب ما بيحرّكش الصفحة (touch-action: none).
  */
-export function StickerCanvas({ paper, zoom, fields, sel, onSelect, onBegin, onChange, label, children }: {
+export function StickerCanvas({ paper, zoom, fields, sel, onSelect, onBegin, onChange, label, warn, children }: {
   paper: { w: number; h: number };
   zoom: number;
   fields: FreeField[];
@@ -62,6 +76,8 @@ export function StickerCanvas({ paper, zoom, fields, sel, onSelect, onBegin, onC
   onBegin: () => void;
   onChange: (i: number, box: Box) => void;
   label: (f: FreeField) => string;
+  /** الحقول اللي فوق حقل تاني: إطار أحمر */
+  warn?: ReadonlySet<number>;
   children: ReactNode;
 }) {
   const k = PX_PER_MM * zoom;
@@ -124,10 +140,11 @@ export function StickerCanvas({ paper, zoom, fields, sel, onSelect, onBegin, onC
           onPointerCancel={up}
           onKeyDown={(e) => key(e, i)}
           onFocus={() => onSelect(i)}
-          className={cn('absolute cursor-move rounded-[1px] outline-offset-0 focus-visible:outline-2 focus-visible:outline-accent', sel === i ? 'outline outline-2 outline-accent' : 'outline outline-1 outline-dashed outline-line hover:outline-accent')}
+          className={cn('absolute cursor-move rounded-[1px] outline-offset-0 focus-visible:outline-2 focus-visible:outline-accent', sel === i ? 'outline outline-2 outline-accent' : warn?.has(i) ? 'outline outline-2 outline-dashed outline-danger' : 'outline outline-1 outline-dashed outline-line hover:outline-accent')}
           style={{ left: f.x * k, top: f.y * k, width: f.w * k, height: f.h * k, touchAction: 'none' }}
           data-testid="tpl-box"
           data-key={f.key}
+          data-overlap={warn?.has(i) || undefined}
         >
           {sel === i &&
             (['nw', 'ne', 'sw', 'se'] as const).map((c) => (

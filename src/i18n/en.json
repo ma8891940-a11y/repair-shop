@@ -3520,6 +3520,8 @@
       "qr": "With QR"
     },
     "drag": {
+      "overlap": "Fields overlap and will print on top of each other: {{list}}. Move or shrink one of them.",
+      "pair": "{{a}} and {{b}}",
       "box": "{{name}} field: drag it or move it with the arrow keys",
       "zoom": "Preview zoom",
       "hint": "Tap a field to select it, drag to move it, and drag the corners to resize it. It snaps to edges."
