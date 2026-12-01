@@ -4,6 +4,7 @@
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation, useNavigate } from 'react-router';
 import { useMe } from '../auth';
 import { supabase } from '../../lib/supabase';
 import { DOC_PAGE, freeStyle, multiLine, pagePlan, planCss, rulerTicks, type PagePlan, type PrinterRow } from '../../lib/printEngine';
@@ -150,4 +151,26 @@ export function FreePage({ plan, fields, values, caps, bgUrl, guides, testid = '
       </article>
     </Offset>
   );
+}
+
+/** الطباعة بعد ما كل صور الصفحة تحمّل (التصميم المرفوع واللوجو والـ QR)، عشان ما تطلعش فاضية. صورة ما بتحمّلش: 3 ثواني بالكتير. ضغطتين = طباعة واحدة */
+let printing = false;
+export async function printWhenLoaded(): Promise<void> {
+  if (printing) return;
+  printing = true;
+  try {
+    const images = Promise.all([...document.images].map((img) => img.decode().catch(() => undefined)));
+    await Promise.race([images, new Promise((r) => setTimeout(r, 3000))]);
+    window.print();
+  } finally {
+    // الضغطة التانية بتستنى لحد ما نافذة الطباعة تقفل: ثانية بعدها ما تطبعش تاني
+    setTimeout(() => (printing = false), 1000);
+  }
+}
+
+/** "رجوع": لو الصفحة اتفتحت في تاب جديد (مفيش قبلها حاجة في التطبيق) بيروح لـ fallback بدل ما ما يعملش حاجة */
+export function useBack(fallback: string): () => void {
+  const navigate = useNavigate();
+  const { key } = useLocation();
+  return () => (key === 'default' ? navigate(fallback, { replace: true }) : navigate(-1));
 }

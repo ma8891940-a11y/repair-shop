@@ -10,8 +10,11 @@ This board tracks work for the Gawalak app. The owner reviews changes through pu
 ## Now (in order)
 1. Sticker print flow fixes (found in the Dec 1 live audit of the demo account):
    - The print page (#/print/sticker/<id>) opens the browser print dialog automatically and re-opens it on focus; the "رجوع" path does not leave it without a full reload. Print only on button click and make leaving the page work.
+     - Status: done in #83 (waiting for owner review). Prints only on the button (no auto print, so nothing re-opens on focus); Back works, also from a new tab.
    - The uploaded sticker image loads late on the print page (first render has no image), so auto-print can print without the design. Wait for the image to load before printing.
+     - Status: done in #83. Print waits for all images (uploaded design, logo, QR), 3 s max; the button stays disabled until the page is ready.
    - The print page shows the 40x30 sticker small on a white page with an English "None" margin hint and no real-size preview. Add a real-size/sheet preview.
+     - Status: partly done in #83. "None" removed; a "real-size preview: W × H mm" line added, and the sticker is shown at 1:1 mm. A sheet-style preview is not done.
    - The designer allows overlapping fields with no warning (they save and print overlapped), and a plain click does not select a field (only drag does). Add click-to-select, an overlap warning or snapping, and a minimum size/font check for 40x30.
    - After saving a ticket, the success modal has an empty unexplained "رقم محفوظ / اطبعه على الاستيكر" input and scrolls horizontally; the intake form is not cleared after save.
    - Money box inconsistency: ticket page shows "التكلفة النهائية —" and remaining 0 while the estimate is 850, yet the printed sticker shows remaining 850.
