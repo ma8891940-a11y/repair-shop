@@ -153,10 +153,18 @@ export function FreePage({ plan, fields, values, caps, bgUrl, guides, testid = '
   );
 }
 
-/** الطباعة بعد ما كل صور الصفحة تحمّل (التصميم المرفوع واللوجو والـ QR)، عشان ما تطلعش فاضية */
+/** الطباعة بعد ما كل صور الصفحة تحمّل (التصميم المرفوع واللوجو والـ QR)، عشان ما تطلعش فاضية. صورة ما بتحمّلش: 3 ثواني بالكتير. ضغطتين = طباعة واحدة */
+let printing = false;
 export async function printWhenLoaded(): Promise<void> {
-  await Promise.all([...document.images].map((img) => img.decode().catch(() => undefined)));
-  window.print();
+  if (printing) return;
+  printing = true;
+  try {
+    const images = Promise.all([...document.images].map((img) => img.decode().catch(() => undefined)));
+    await Promise.race([images, new Promise((r) => setTimeout(r, 3000))]);
+    window.print();
+  } finally {
+    printing = false;
+  }
 }
 
 /** "رجوع": لو الصفحة اتفتحت في تاب جديد (مفيش قبلها حاجة في التطبيق) بيروح لـ fallback بدل ما ما يعملش حاجة */

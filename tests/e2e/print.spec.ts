@@ -34,7 +34,8 @@ test('الاستيكر: المقاسات السبعة كل البيانات جو
   for (const a of ['طباعة حرارية (إيصال الاستلام)', 'طباعة ورقية (إيصال A4)', 'استيكر الجهاز', 'ملصق QR للتتبع', 'إرسال واتساب للعميل']) {
     await expect(ps.getByRole('checkbox', { name: a })).toHaveAttribute('data-state', 'unchecked');
   }
-  await expect(ps).toContainText('الهوامش None');
+  await expect(ps).toContainText('ومن غير هوامش');
+  await expect(ps).not.toContainText('None');
   // المعاينة الحية: كل مقاس، والبيانات كلها جوه
   for (const p of PRESETS) {
     await ps.getByTestId(`preset-${p}`).click();

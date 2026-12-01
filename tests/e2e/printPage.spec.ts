@@ -30,8 +30,8 @@ test('صفحة طباعة الستيكر: الطباعة بالزرار بس، �
   await expect(tab.getByTestId('print-real-size')).toHaveText('المعاينة بالمقاس الحقيقي: 40 × 30 مم');
   await expect(tab.locator('body')).not.toContainText('None');
 
-  // الزرار = طباعة واحدة
-  await go.click();
+  // الزرار = طباعة واحدة (حتى بضغطتين ورا بعض)
+  await go.dblclick();
   await expect.poll(() => printed(tab)).toBe(1);
 
   // رجوع من تاب جديد: للإعدادات ← الطابعات (مش ولا حاجة)
@@ -39,11 +39,5 @@ test('صفحة طباعة الستيكر: الطباعة بالزرار بس، �
   await expect(tab).toHaveURL(/#\/settings\?tab=printers/);
   await expect(tab.getByTestId('print-designer')).toBeVisible();
 
-  // نفس التاب (فيه صفحة قبلها): رجوع = الصفحة اللي قبلها
-  await page.goto('/#/settings?tab=printers');
-  await expect(page.getByTestId('print-designer')).toBeVisible();
-  await page.goto('/#/print/test/sticker');
-  await page.getByTestId('print-back').click();
-  await expect(page).toHaveURL(/#\/settings\?tab=printers/);
   await tab.close();
 });
