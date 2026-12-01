@@ -58,6 +58,8 @@ export const SelectMenu = forwardRef<HTMLSelectElement, SelectMenuProps>(functio
         open();
       };
       window.addEventListener('keydown', last, { once: true });
+      // لو حد وقّف الحدث قبل window: ما يفضلش مستني ويفتح القايمة مع أول زرار بعدين
+      setTimeout(() => window.removeEventListener('keydown', last), 0);
       return;
     }
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || ![' ', 'ArrowDown', 'ArrowUp', 'F4'].includes(e.key)) return;
@@ -74,7 +76,7 @@ export const SelectMenu = forwardRef<HTMLSelectElement, SelectMenuProps>(functio
           <span className="pointer-events-none absolute inset-0" aria-hidden />
         </Menu.Trigger>
         {/* اللمسة والضغطة للغلاف، فقايمة المتصفح ما بتفتحش */}
-        <select ref={sel} className={cn('pointer-events-none appearance-none truncate', className)} onKeyDown={keys} aria-expanded={!!opts} {...rest}>
+        <select ref={sel} className={cn('pointer-events-none appearance-none truncate', className)} onKeyDown={keys} aria-haspopup="menu" aria-expanded={!!opts} {...rest}>
           {children}
         </select>
         <ChevronDown className="pointer-events-none absolute end-2 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden />

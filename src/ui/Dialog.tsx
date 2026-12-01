@@ -30,7 +30,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
   return (
     <RD.Root open={open} onOpenChange={change}>
       <RD.Portal>
-        <RD.Overlay className="fixed inset-0 z-40 bg-[rgb(4_8_10/0.55)] backdrop-blur-[3px] data-[state=open]:animate-[fade-in_160ms_ease-out]" />
+        <RD.Overlay className="fixed inset-0 z-40 bg-[var(--scrim)] backdrop-blur-[3px] data-[state=open]:animate-[fade-in_160ms_ease-out]" />
         <RD.Content
           dir={i18n.dir()}
           // الخانات اللي بتتحفظ لوحدها (data-autosave، زي "رقم محفوظ") ما بتعتبرش بيانات مش محفوظة
