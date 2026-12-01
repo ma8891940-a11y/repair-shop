@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dragBox, overlaps, snapTo } from './StickerCanvas';
+import { STICKER_PRESET_KINDS, stickerPreset } from '../../lib/printPlan';
 
 const paper = { w: 40, h: 30 };
 const f = { x: 10, y: 10, w: 10, h: 4 };
@@ -45,5 +46,13 @@ describe('تحذير الحقول اللي فوق بعض', () => {
   it('أكتر من زوج، ورقم غلط ما بيتحسبش', () => {
     const f = [{ x: 0, y: 0, w: 10, h: 10 }, { x: 2, y: 2, w: 2, h: 2 }, { x: 5, y: 5, w: 10, h: 10 }, { x: 0, y: 0, w: NaN, h: 5 }];
     expect(overlaps(f)).toEqual([[0, 1], [0, 2]]);
+  });
+});
+
+describe('الأشكال الجاهزة من غير تحذير', () => {
+  it('كل شكل جاهز وكل مقاس: مفيش حقلين فوق بعض', () => {
+    for (const k of STICKER_PRESET_KINDS)
+      for (const [w, h] of [[30, 20], [40, 30], [50, 25], [58, 40], [60, 40], [100, 70]])
+        expect(overlaps(stickerPreset(k, { w, h }).fields ?? []), `${k} ${w}x${h}`).toEqual([]);
   });
 });
