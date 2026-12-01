@@ -123,3 +123,11 @@ jobs:
           name: e2e-${{ matrix.project }}
           path: test-results/
           retention-days: 7
+      # تعريف الانتهاء: صور الشاشات اللي اتغيّرت (390px والكمبيوتر) للمراجعة بالعين
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens-${{ matrix.project }}
+          path: test-results/screens/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -46,6 +46,7 @@
 - مش مبرمج. أي شرح أو ملخص يكون **بالعربي وبكلام بسيط**، والمصطلحات الفنية بالإنجليزي عادي.
 
 ## Git
+- **الريبو Public (من 2026-11-25):** أي دراسة منافسين أو خطة بيزنس جديدة تتكتب في "دراسة وتطوير" (في `.gitignore`)، مش في `docs/`. وممنوع أي سر أو بيانات حقيقية في الكود أو الـ commits أو وصف الـ PR.
 - **ممنوع force push على أي فرع.**
 - الـ commit `f52eb3b` متعلّم Unverified على GitHub، ويفضل زي ما هو.
 - فرع `old-v1` مرجع بس، ما يتعدلش.
@@ -148,3 +149,10 @@
 ## بعد كل مهمة
 - commit برسالة واضحة على فرعك، والملخص في الآخر.
 - `docs/CHANGES.md` و`README.md` بس لو المهمة سمحت بيهم.
+
+## Definition of done (mandatory before saying a task is finished)
+1. Run build, lint, and typecheck. All must pass.
+2. Open every changed page at 390px width (RTL) and on desktop width, and check it visually.
+3. Test the edge cases: empty state (no data), invalid input (empty field, wrong number, negative amount), and double-click / double-submit on any save or payment button. A double-click must never create a duplicate sale, payment, or ticket.
+4. Use the demo account only. Never use real customer data in tests.
+5. Write a short report: what changed, what you tested, the result of each check, and anything you noticed but did not fix.

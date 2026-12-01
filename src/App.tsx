@@ -15,6 +15,7 @@ import { TooltipProvider } from './ui/Tooltip';
 import { ToastProvider } from './ui/Toast';
 import { SplashScreen } from './screens/SplashScreen';
 import { LoginScreen } from './screens/auth/LoginScreen';
+import { ForgotScreen, NewPasswordScreen } from './screens/auth/ForgotScreen';
 import { draftMode, hasRegisterDraft, regMeta } from './screens/auth/registerDraft';
 import { lazyScreen, markBackgroundLoaded, whenIdle } from './app/lazyScreen';
 import { getHandoffMs, initSplashSpeed, SPLASH_ANIM_MS } from './lib/splashTiming';
@@ -41,6 +42,7 @@ const TeamScreen = lazyScreen(() => import('./screens/TeamScreen').then((m) => m
 const AuditScreen = lazyScreen(() => import('./screens/AuditScreen').then((m) => m.AuditScreen));
 const SettingsScreen = lazyScreen(() => import('./screens/SettingsScreen').then((m) => m.SettingsScreen));
 const PrintScreen = lazyScreen(() => import('./screens/PrintScreen').then((m) => m.PrintScreen));
+const TestPrint = lazyScreen(() => import('./screens/TestPrint').then((m) => m.TestPrint));
 const CategoriesScreen = lazyScreen(() => import('./screens/CategoriesScreen').then((m) => m.CategoriesScreen));
 const UsedDevicesScreen = lazyScreen(() => import('./screens/UsedDevicesScreen').then((m) => m.UsedDevicesScreen));
 const ChecklistPrint = lazyScreen(() => import('./screens/ChecklistPrint').then((m) => m.ChecklistPrint));
@@ -73,7 +75,7 @@ const AdminScreen = lazyScreen(() => import('./screens/AdminScreen').then((m) =>
 
 /** الأساسية: لوحة التحكم، والأجهزة وتفاصيل الجهاز، والاستلام، والخزنة (الوضع المالي والدرج)، وشاشة الفني */
 const CORE = [AppShell, DashboardScreen, DevicesScreen, DeviceDetailScreen, IntakeScreen, FinanceScreen, DrawerScreen, WorkScreen];
-const REST = [CustomersScreen, CustomerProfileScreen, InventoryScreen, SettingsScreen, PrintScreen, StatementScreen, EntryScreen, BarcodePrint, OpeningScreen, PartnersScreen, AssistantScreen, BalancesScreen, ProfitScreen, VatReportScreen, ChequesScreen, TrialBalanceScreen, AnalyticsScreen, ReportsScreen, TeamScreen, AuditScreen, DayReportPrint, StatementPrint, VoucherPrint, SaleInvoicePrint, TablePrint, VideosScreen, CommunityScreen, AttendanceScreen, AdminScreen];
+const REST = [CustomersScreen, CustomerProfileScreen, InventoryScreen, SettingsScreen, PrintScreen, TestPrint, StatementScreen, EntryScreen, BarcodePrint, OpeningScreen, PartnersScreen, AssistantScreen, BalancesScreen, ProfitScreen, VatReportScreen, ChequesScreen, TrialBalanceScreen, AnalyticsScreen, ReportsScreen, TeamScreen, AuditScreen, DayReportPrint, StatementPrint, VoucherPrint, SaleInvoicePrint, TablePrint, VideosScreen, CommunityScreen, AttendanceScreen, AdminScreen];
 let preloaded = false;
 /** بعد الافتتاحية على طول: الأساسية مع بعض، وبعدها الباقي واحدة واحدة لما الجهاز يفضى (عشان كله يشتغل من غير نت كمان) */
 function preloadAll() {
@@ -129,7 +131,7 @@ function Suspended() {
 }
 
 function Gate() {
-  const { loading, session, profile, shop, suspended, isAdmin, mfaNeeded } = useAuth();
+  const { loading, session, profile, shop, suspended, isAdmin, mfaNeeded, recovery } = useAuth();
   const location = useLocation();
   // صفحة تتبع العميل: عامة، بتشتغل بتسجيل دخول أو من غيره
   if (isPublicPath(location.pathname)) {
@@ -146,6 +148,7 @@ function Gate() {
   if (loading) return null;
   // C3: الخطوة التانية من 2FA قبل أي حاجة
   if (session && mfaNeeded) return <MfaScreen />;
+  if (session && recovery) return <NewPasswordScreen />;
 
   // المعالج بيفضل في نفس المكان من الشجرة طول الخطوات، فحالته ما بتضيعش وقت تأكيد الإيميل
   const joinPath = !session && location.pathname === '/join';
@@ -160,6 +163,7 @@ function Gate() {
   if (!session) {
     return (
       <Routes>
+        <Route path="/forgot" element={<ForgotScreen />} />
         <Route path="*" element={<LoginScreen />} />
       </Routes>
     );
@@ -222,6 +226,7 @@ function AppRoutes({ role, admin }: { role: Role; admin: boolean }) {
         {/* 6ب: فاتورة البيع (الصلاحية والفرع بيتأكدوا في sale_invoice) */}
         {front && <Route path="print/sale/:id" element={<SaleInvoicePrint />} />}
         {front && <Route path="print/checklist/:id" element={<ChecklistPrint />} />}
+        {front && <Route path="print/test/:doc" element={<TestPrint />} />}
         {front && <Route path="print/:kind/:id" element={<PrintScreen />} />}
         <Route element={<AppShell />}>
           <Route index element={<DashboardScreen />} />
@@ -289,7 +294,10 @@ function Boot() {
   const location = useLocation();
   // العميل اللي بيفتح صفحة التتبع ما يستناش الشاشة الافتتاحية
   const publicPage = isPublicPath(location.pathname);
-  const show = !publicPage && (!minDone || loading);
+  // صفحات الطباعة (بتتفتح في إطار للمعاينة والطباعة المخفية): من غير افتتاحية، الصفحة بتظهر أول ما الدخول يجهز.
+  // بيتحدد مرة واحدة من أول صفحة: "رجوع" من صفحة طباعة فتحت البرنامج ما يشغّلش الافتتاحية بعدها
+  const [printPage] = useState(() => location.pathname.startsWith('/print/'));
+  const show = !publicPage && !printPage && (!minDone || loading);
   useEffect(() => {
     if (!loading) performance.mark('auth-ready');
   }, [loading]);
@@ -300,15 +308,15 @@ function Boot() {
     const tm = setTimeout(() => setSettled(true), calm ? 0 : getHandoffMs() + 30);
     return () => clearTimeout(tm);
   }, [show, settled, calm]);
-  const phase: SplashPhase = publicPage || settled ? 'done' : show ? 'splash' : calm ? 'done' : 'handoff';
+  const phase: SplashPhase = publicPage || printPage || settled ? 'done' : show ? 'splash' : calm ? 'done' : 'handoff';
   // صفحة التتبع العامة ما فيهاش افتتاحية، فاللوجو الثابت بتاع index.html بيتشال على طول
   useEffect(() => {
-    if (publicPage) document.getElementById('boot')?.remove();
-  }, [publicPage]);
+    if (publicPage || printPage) document.getElementById('boot')?.remove();
+  }, [publicPage, printPage]);
   return (
     <StageProvider phase={phase}>
       {/* صفحة تتبع العميل: بتحمّل نفسها بس (العميل غالبًا على باقة موبايل) */}
-      <PreloadAfterSplash enabled={!publicPage} />
+      <PreloadAfterSplash enabled={!publicPage && !printPage} />
       <EffectsGuard />
       <MotionDiagPanel />
       {(!loading || publicPage) && (

@@ -162,6 +162,7 @@
   - الفاتورة الإلكترونية للضرائب.
 
 ## المنافسين (من `docs/competitor-goals.md` و`docs/competitor-analysis.md`)
+- **الريبو Public (من 2026-11-25):** أي دراسة منافسين أو خطة بيزنس جديدة تتكتب في "دراسة وتطوير" (في `.gitignore`)، مش في `docs/`. وممنوع أي سر أو بيانات حقيقية في الكود أو الـ commits أو وصف الـ PR.
 - **الهدف:** نتفوق على MobiCareX (متخصص وقوي، لكن تسويقه ضعيف ومفيش تطبيق موبايل ولا شغل من غير نت) وQuickSale (منظومة كاملة وأقساط وشغل من غير نت، لكن مش متخصص في الصيانة وموقعه مكسور).
 - **ممنوع ننسخ** كود أو نصوص أو صور أو براند من المنافسين. ناخد أفكار بس.
 - **الواجهة:** عربي RTL الأول، وMobile-first، ولغة واحدة وثيم واحد متسقين في كل الشاشات.
@@ -212,3 +213,10 @@
 - **لو حاجة فشلت:** أصلحها قبل ما تكمّل. ممنوع تعطيل اختبار أو تخطيه.
 - **بعد كل جزء:** commit، ورفع على الفرع، وتحديث `PROGRESS.md` (والجدول)، وPR لما الجزء يكمل.
 - **ممنوع تقول "خلص"** قبل ما كل ده يعدّي.
+
+## Definition of done (mandatory before saying a task is finished)
+1. Run build, lint, and typecheck. All must pass.
+2. Open every changed page at 390px width (RTL) and on desktop width, and check it visually.
+3. Test the edge cases: empty state (no data), invalid input (empty field, wrong number, negative amount), and double-click / double-submit on any save or payment button. A double-click must never create a duplicate sale, payment, or ticket.
+4. Use the demo account only. Never use real customer data in tests.
+5. Write a short report: what changed, what you tested, the result of each check, and anything you noticed but did not fix.

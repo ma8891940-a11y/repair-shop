@@ -3,10 +3,13 @@ import { prefs, quickIntake, registerShop, uniq } from './helpers';
 
 async function sign(page: Page, area: Locator) {
   await area.scrollIntoViewIfNeeded();
+  // hover بيستنى الديالوج يخلص حركة الفتح ويثبت، وإلا الدوسة بتقع بره وRadix بيقفله
+  await area.hover();
   const box = (await area.boundingBox())!;
-  await page.mouse.move(box.x + 20, box.y + 20);
+  const at = (x: number, y: number) => page.mouse.move(box.x + Math.min(x, box.width - 10), box.y + Math.min(y, box.height - 10));
+  await at(20, 20);
   await page.mouse.down();
-  for (let i = 1; i <= 8; i++) await page.mouse.move(box.x + 20 + i * 15, box.y + 20 + (i % 2) * 25);
+  for (let i = 1; i <= 8; i++) await at(20 + i * 15, 20 + (i % 2) * 25);
   await page.mouse.up();
 }
 
