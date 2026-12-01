@@ -53,17 +53,22 @@ test('مصمم الستيكر على الموبايل والكمبيوتر: ال
   }
   await page.screenshot({ path: `test-results/screens/${info.project.name}-sticker-ui.png`, fullPage: false });
 
-  // "ضيف حقل" بقايمة التطبيق (66): Esc بيقفل من غير اختيار، والضغط بيختار
+  // "ضيف حقل" (66): على الكمبيوتر قايمة التطبيق (Esc بيقفل من غير اختيار، والضغط بيختار)، وعلى الموبايل قايمة الموبايل نفسها
   const add = d.getByTestId('tpl-add-field');
-  const addMenu = page.getByTestId('tpl-add-field-menu');
-  await add.scrollIntoViewIfNeeded();
-  await add.locator('..').click();
-  await expect(addMenu.getByRole('menuitemradio', { name: 'نص حر' })).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(addMenu).toBeHidden();
-  await expect(add).toHaveValue('');
-  await add.locator('..').click();
-  await addMenu.getByRole('menuitemradio', { name: 'نص حر' }).click();
+  if (mobile) {
+    await expect(page.getByTestId('tpl-add-field-menu')).toHaveCount(0);
+    await add.selectOption('text');
+  } else {
+    const addMenu = page.getByTestId('tpl-add-field-menu');
+    await add.scrollIntoViewIfNeeded();
+    await add.locator('..').click();
+    await expect(addMenu.getByRole('menuitemradio', { name: 'نص حر' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(addMenu).toBeHidden();
+    await expect(add).toHaveValue('');
+    await add.locator('..').click();
+    await addMenu.getByRole('menuitemradio', { name: 'نص حر' }).click();
+  }
   await expect(add).toHaveValue('text');
   await expect(d.getByTestId('tpl-add-field-go')).toBeEnabled();
 

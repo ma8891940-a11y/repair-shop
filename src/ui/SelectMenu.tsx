@@ -1,4 +1,4 @@
-import { Fragment, forwardRef, useImperativeHandle, useRef, useState, type KeyboardEvent, type SelectHTMLAttributes } from 'react';
+import { Fragment, forwardRef, useImperativeHandle, useRef, useState, useSyncExternalStore, type KeyboardEvent, type SelectHTMLAttributes } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { Check, ChevronDown } from 'lucide-react';
@@ -11,6 +11,15 @@ export type SelectMenuProps = SelectHTMLAttributes<HTMLSelectElement> & {
   wrapClassName?: string;
 };
 
+// الموبايل: قايمة الموبايل نفسها لحد ما قايمة التطبيق من تحت تتجرب على موبايل حقيقي (كانت بتزحزح الشاشة الظاهرة في الاختبارات)
+const PHONE = '(max-width: 639px)';
+const onPhoneChange = (cb: () => void) => {
+  const m = window.matchMedia(PHONE);
+  m.addEventListener('change', cb);
+  return () => m.removeEventListener('change', cb);
+};
+const isPhone = () => window.matchMedia(PHONE).matches;
+
 const readOptions = (s: HTMLSelectElement): Opt[] =>
   [...s.options].map((o) => ({
     value: o.value,
@@ -22,7 +31,7 @@ const readOptions = (s: HTMLSelectElement): Opt[] =>
 
 /**
  * قايمة الاختيار بشكل التطبيق في كل الشاشات. الـ select الأصلي فاضل (القيمة والعنوان وقارئ الشاشة والفورم)،
- * والقايمة نفسها Radix بألوان الثيم بدل قايمة المتصفح، وعلى الموبايل بتفتح من تحت.
+ * والقايمة نفسها Radix بألوان الثيم بدل قايمة المتصفح. على الموبايل: قايمة الموبايل نفسها.
  * `data-divider` على option = خط بعده.
  */
 export const SelectMenu = forwardRef<HTMLSelectElement, SelectMenuProps>(function SelectMenu({ className, wrapClassName, searchOver = Infinity, children, onKeyDown, ...rest }, ref) {
@@ -31,6 +40,7 @@ export const SelectMenu = forwardRef<HTMLSelectElement, SelectMenuProps>(functio
   useImperativeHandle(ref, () => sel.current!);
   const [opts, setOpts] = useState<Opt[] | null>(null);
   const [q, setQ] = useState('');
+  const phone = useSyncExternalStore(onPhoneChange, isPhone);
   const close = () => {
     setOpts(null);
     setQ('');
@@ -66,6 +76,15 @@ export const SelectMenu = forwardRef<HTMLSelectElement, SelectMenuProps>(functio
     e.preventDefault();
     open();
   };
+  if (phone)
+    return (
+      <div className={cn('relative', wrapClassName ?? 'inline-block max-w-full')}>
+        <select ref={sel} className={cn('appearance-none truncate', className)} onKeyDown={onKeyDown} {...rest}>
+          {children}
+        </select>
+        <ChevronDown className="pointer-events-none absolute end-2 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden />
+      </div>
+    );
   const searchable = !!opts && opts.length > searchOver;
   const needle = q.trim().toLowerCase();
   const shown = (opts ?? []).filter((o) => !needle || o.text.toLowerCase().includes(needle));

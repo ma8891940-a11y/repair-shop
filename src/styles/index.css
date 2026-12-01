@@ -220,27 +220,3 @@
   }
 }
 [dir="rtl"] { --start-origin: right; --sheet-from: -16px; } [dir="ltr"] { --start-origin: left; --sheet-from: 16px; }
-
-/* قايمة الاختيار على الموبايل: من تحت بعرض الشاشة */
-@media (max-width: 639px) {
-  /* تحت الجزء الظاهر من الشاشة (100dvh)، مش تحت الصفحة: لو الصفحة أطول من الظاهر (شريط المتصفح) القايمة كانت بتنزل تحته */
-  [data-radix-popper-content-wrapper]:has(> .select-menu) {
-    inset: 0 0 auto 0 !important;
-    height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    pointer-events: none;
-    transform: none !important;
-    min-width: 100% !important;
-  }
-  .select-menu {
-    pointer-events: auto;
-    width: 100%;
-    max-width: none;
-    max-height: 70dvh;
-    border-radius: 14px 14px 0 0;
-    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
-    box-shadow: 0 0 0 100vmax var(--scrim);
-  }
-}
