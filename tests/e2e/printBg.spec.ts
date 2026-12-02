@@ -85,7 +85,10 @@ test('تصميم من بره: الستيكر والفاتورة بصورة، و�
   await d.getByTestId('tpl-doc').selectOption('sticker');
   await d.getByTestId('tpl-bg-remove').click();
   await expect(d.getByTestId('tpl-bg-thumb')).toHaveCount(0);
+  // استنى الحفظ نفسه: رسالة "اتحفظ القالب" من الحفظ اللي فات ممكن تكون لسه ظاهرة (goto بالـ hash ما بيعيدش تحميل الصفحة)
+  const saved = page.waitForResponse((r) => r.url().includes('/rest/v1/print_templates') && r.request().method() !== 'GET');
   await d.getByTestId('tpl-save').click();
+  expect((await saved).ok()).toBe(true);
   await expect(page.getByText('اتحفظ القالب').first()).toBeVisible();
   await page.goto('/#/print/sticker/sample?preview=0');
   await expect(page.getByTestId('sticker')).toBeVisible();

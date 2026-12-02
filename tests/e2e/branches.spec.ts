@@ -60,6 +60,25 @@ test('الفروع: فرع جديد ببادئة ← مبدّل الفروع ←
   await expect(sw).toBeVisible();
   await expect(sw.locator('option')).toHaveText(['كل الفروع', 'الفرع الرئيسي', 'فرع المعادي']);
   await noHorizontalScroll(page);
+  // الصفحة مش أعرض من الشاشة الظاهرة (noHorizontalScroll بيقارن بـ innerWidth، وده بيكبر مع الصفحة في الموبايل). كان 428 على 412 بسبب مبدّل الفروع
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - (window.visualViewport?.width ?? window.innerWidth))).toBeLessThanOrEqual(1);
+  // القايمة بشكل التطبيق على الكمبيوتر: علامة على الحالي، وEsc بيقفل من غير تغيير، والاختيار بالضغط. الموبايل: قايمة الموبايل نفسها
+  const menu = page.getByTestId('branch-switcher-menu');
+  if (info.project.name.startsWith('mobile')) {
+    expect(await sw.evaluate((e) => getComputedStyle(e).pointerEvents)).toBe('auto');
+    await expect(menu).toHaveCount(0);
+  } else {
+    const before = await sw.inputValue();
+    await sw.locator('..').click();
+    await expect(menu.getByRole('menuitemradio')).toHaveText(['كل الفروع', 'الفرع الرئيسي', 'فرع المعادي']);
+    await expect(menu.getByRole('menuitemradio', { checked: true })).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    expect(await sw.inputValue()).toBe(before);
+    await sw.locator('..').click();
+    await menu.getByRole('menuitemradio', { name: 'الفرع الرئيسي' }).click();
+    await expect(sw.locator('option:checked')).toHaveText('الفرع الرئيسي');
+  }
 
   // 4) استلام في المعادي ← رقم الطلب ببادئة الفرع
   await sw.selectOption({ label: 'فرع المعادي' });

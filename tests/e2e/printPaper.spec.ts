@@ -59,8 +59,10 @@ test('مقاس الورقة: فاتورة A5 مخصوص ← مقاس غلط مر
   await expect(d.getByTestId('tpl-paper')).toHaveValue('custom');
   await expect(d.getByTestId('tpl-paper-w')).toHaveValue('148');
   await d.getByTestId('tpl-paper').selectOption('');
+  // استنى الحفظ نفسه: رسالة "اتحفظ القالب" من الحفظ اللي فات ممكن تكون لسه ظاهرة، فالقاعدة كانت بتتقري قبل الحفظ
+  const saved = page.waitForResponse((r) => r.url().includes('/rest/v1/print_templates') && r.request().method() !== 'GET');
   await d.getByTestId('tpl-save').click();
-  await expect(page.getByText('اتحفظ القالب').first()).toBeVisible();
+  expect((await saved).ok()).toBe(true);
 
   const db = new pg.Client({ connectionString: DB });
   await db.connect();

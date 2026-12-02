@@ -16,6 +16,7 @@ import { BackgroundPicker } from './BackgroundPicker';
 import { MIN_READ_PT, StickerCanvas, overlaps, sizeWarnings } from './StickerCanvas';
 import { Button } from '../../ui/Button';
 import { Field, Input } from '../../ui/Field';
+import { SelectMenu } from '../../ui/SelectMenu';
 import { Alert } from '../../ui/Feedback';
 import { useToast } from '../../ui/Toast';
 import { cn } from '../../ui/cn';
@@ -290,20 +291,20 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
                     {mm(t('printers.f.wS'), `${t('printers.width')} ${name}`, x.w, (n) => upd(i, { w: n }))}
                     {mm(t('printers.f.hS'), `${t('printers.height')} ${name}`, x.h, (n) => upd(i, { h: n }))}
                     {mm(t('printers.f.ptS'), `${t('printers.f.pt')} ${name} (${t('printers.f.number')})`, x.pt, (n) => upd(i, { pt: n }), 1)}
-                    <select value={x.font} onChange={(e) => upd(i, { font: e.target.value as FreeField['font'] })} aria-label={`${t('printers.f.font')} ${name}`} className={small}>
+                    <SelectMenu value={x.font} onChange={(e) => upd(i, { font: e.target.value as FreeField['font'] })} aria-label={`${t('printers.f.font')} ${name}`} className={cn(small, 'pe-6')}>
                       {FONTS.map((z) => (
                         <option key={z} value={z}>
                           {t(`printers.fonts.${z}`)}
                         </option>
                       ))}
-                    </select>
-                    <select value={x.align} onChange={(e) => upd(i, { align: e.target.value as FreeField['align'] })} aria-label={`${t('printers.align')} ${name}`} className={small}>
+                    </SelectMenu>
+                    <SelectMenu value={x.align} onChange={(e) => upd(i, { align: e.target.value as FreeField['align'] })} aria-label={`${t('printers.align')} ${name}`} className={cn(small, 'pe-6')}>
                       {(['start', 'center', 'end'] as const).map((z) => (
                         <option key={z} value={z}>
                           {t(`printers.aligns.${z}`)}
                         </option>
                       ))}
-                    </select>
+                    </SelectMenu>
                   </div>
                 )}
               </li>
@@ -312,14 +313,14 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
         </ul>
         <div className="flex flex-wrap items-end gap-2">
           <Field label={t('printers.f.add')}>
-            <select value={adding} onChange={(e) => setAdding(e.target.value)} className={cn(small, 'h-10 text-sm')} data-testid="tpl-add-field">
+            <SelectMenu value={adding} onChange={(e) => setAdding(e.target.value)} className={cn(small, 'h-10 pe-7 text-sm')} data-testid="tpl-add-field">
               <option value="">—</option>
               {free.map((k) => (
                 <option key={k} value={k}>
                   {t(`printers.b.${k}`)}
                 </option>
               ))}
-            </select>
+            </SelectMenu>
           </Field>
           <Button
             variant="ghost"
