@@ -51,6 +51,98 @@ R6. Reception interface. [FREE]
 - Short side menu by role (today more than 20 sections), larger and higher-contrast small text, check the light theme.
 - Overlaps board item "Mobile bottom-sheet menu" and #55: do it after #55 is merged and keep the desktop select menu from #55.
 
+R6b. Optional color themes "labni" (light blue) and "ramadi" (grey). [FREE]
+- Owner approved (Dec 2). Two extra optional themes next to the current look. The current look stays the default and is not changed. Each theme is one hue only (labni = light blue, ramadi = grey), dark text on light surfaces, strong accent, readable in bright sunlight.
+- Add "labni" and "ramadi" as values of data-theme, in the same place that sets light/dark today, and make them selectable in Settings.
+- Each theme is one block html[data-theme="labni"] { ... } with the SAME variable names as the current themes. The html background rule and the body background gradient rule today live outside the variables (html[data-theme="light"]{background:...} and html[data-theme="light"] body{background:...}), so they MUST be repeated per theme (included below).
+- --st-in_repair follows the theme accent. All other status colors (--st-received, --st-inspecting, --st-awaiting_approval, --st-awaiting_part, --st-repaired, --st-ready, --st-delivered, --st-warranty_return, --st-unrepairable) and --danger, --warn, --ok stay exactly as in the current light theme. The dashboard donut reads the status palette, so it keeps working.
+- Do after R6 (reception UI), so the contrast check covers the new menu. Check both themes on the main screens and the print preview.
+- Token file (CSS, ready to use):
+
+```css
+html[data-theme="labni"] {
+  --bg: #e8f1fa;
+  --bg-2: #e0ebf7;
+  --surface: #ffffff;
+  --raised: #f4f9fd;
+  --overlay: #ffffff;
+  --sunken: #dcebf7;
+  --glass: #fffc;
+  --glass-strong: #ffffffd6;
+  --glass-border: #0b3a6114;
+  --glass-border-strong: #0b3a6124;
+  --glass-highlight: #fffffff2;
+  --line: #cfe1f2;
+  --line-strong: #b3cde6;
+  --text: #0d2338;
+  --text-2: #3a546d;
+  --text-3: #5b7490;
+  --accent: #1668b4;
+  --accent-hover: #11558f;
+  --accent-rgb: 22 104 180;
+  --accent-soft: #1668b417;
+  --accent-glow: #1668b447;
+  --on-accent: #ffffff;
+  --focus: #1668b4;
+  --trace: #1668b417;
+  --trace-pad: #1668b426;
+  --shadow-glow: 0 0 0 1px #1668b447, 0 10px 28px -8px #1668b44d;
+  --page-gradient:
+    radial-gradient(1100px 600px at 85% -10%, #7db8ea40, transparent 60%),
+    radial-gradient(900px 600px at 0% 110%, #9cc8ee38, transparent 60%),
+    linear-gradient(180deg, #eef5fc, #e2edf9);
+  --st-in_repair: #1668b4;
+}
+html[data-theme="labni"] { background: #e8f1fa; }
+html[data-theme="labni"] body {
+  background:
+    radial-gradient(1100px 600px at 85% -10%, rgba(125,184,234,.28), transparent 60%) fixed,
+    radial-gradient(900px 600px at 0% 110%, rgba(156,200,238,.22), transparent 60%),
+    linear-gradient(#eef5fc, #e2edf9);
+}
+
+html[data-theme="ramadi"] {
+  --bg: #ececec;
+  --bg-2: #e4e4e4;
+  --surface: #ffffff;
+  --raised: #f6f6f6;
+  --overlay: #ffffff;
+  --sunken: #e2e2e2;
+  --glass: #fffc;
+  --glass-strong: #ffffffd6;
+  --glass-border: #00000014;
+  --glass-border-strong: #00000024;
+  --glass-highlight: #fffffff2;
+  --line: #d8d8d8;
+  --line-strong: #c2c2c2;
+  --text: #1a1a1a;
+  --text-2: #474747;
+  --text-3: #606060;
+  --accent: #3f444b;
+  --accent-hover: #2f343a;
+  --accent-rgb: 63 68 75;
+  --accent-soft: #3f444b17;
+  --accent-glow: #3f444b47;
+  --on-accent: #ffffff;
+  --focus: #3f444b;
+  --trace: #3f444b17;
+  --trace-pad: #3f444b26;
+  --shadow-glow: 0 0 0 1px #3f444b47, 0 10px 28px -8px #3f444b4d;
+  --page-gradient:
+    radial-gradient(1100px 600px at 85% -10%, #9a9a9a30, transparent 60%),
+    radial-gradient(900px 600px at 0% 110%, #b0b0b028, transparent 60%),
+    linear-gradient(180deg, #f2f2f2, #e6e6e6);
+  --st-in_repair: #3f444b;
+}
+html[data-theme="ramadi"] { background: #ececec; }
+html[data-theme="ramadi"] body {
+  background:
+    radial-gradient(1100px 600px at 85% -10%, rgba(154,154,154,.19), transparent 60%) fixed,
+    radial-gradient(900px 600px at 0% 110%, rgba(176,176,176,.16), transparent 60%),
+    linear-gradient(#f2f2f2, #e6e6e6);
+}
+```
+
 ### Receipt, sticker and printing (merged: owner's phase 3 + board items 1-2 + audit bugs 1-2 + UX 1, 2, 5)
 R7. Money truth on the ticket, receipt and sticker. [SENSITIVE: shows money]
 - Ticket money card: when the final cost is empty, remaining = estimate - paid, labelled "remaining (estimate)". Never show 0 when an estimate exists (audit bug 1; also the board item 1 money-box inconsistency).
