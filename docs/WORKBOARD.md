@@ -217,6 +217,7 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
    - After saving a ticket, the success modal has an empty unexplained "رقم محفوظ / اطبعه على الاستيكر" input and scrolls horizontally; the intake form is not cleared after save.
      - Status: done in claude/intake-saved (PR open, waiting for owner review). The saved-number box is hidden behind a short link with a one-line explanation (opens by itself if a number was saved before), it wraps instead of scrolling sideways, and the intake form is cleared as soon as the save succeeds.
    - Money box inconsistency: ticket page shows "التكلفة النهائية —" and remaining 0 while the estimate is 850, yet the printed sticker shows remaining 850.
+     - Status: done in claude/money-box (PR open, waiting for owner review). With no final cost, the ticket page shows the estimated cost and the estimated remaining (estimate − paid), the same rule the sticker uses. Display only: the ledger and the delivery rule are unchanged.
    - Note: the two owner-reported bugs (uploaded sticker becomes non-editable; first sticker never changes) could NOT be reproduced on the current build; likely fixed by #64-#76. Close them after the owner confirms.
 2. Sticker templates: add size presets (40x30, 50x30, 60x40) instead of typed mm only, plus a small template gallery:
    - Status: interim fix done in #84 (spacing only: at least 0.5 mm between lines of the current 8-field 40x30 default). The compact 40x30 and 60x40 templates in this item replace it later.

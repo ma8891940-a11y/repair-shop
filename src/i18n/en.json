@@ -1627,6 +1627,8 @@
     "add": "Add"
   },
   "money": {
+    "estimate": "Estimated cost",
+    "dueEstimate": "Estimated remaining",
     "title": "Device money",
     "final": "Final cost",
     "paid": "Paid",

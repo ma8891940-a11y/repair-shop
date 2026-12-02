@@ -377,6 +377,7 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
                   orderNo={d.order_no}
                   status={d.status}
                   finalCost={data.cost?.final_cost}
+                  estimate={data.cost?.estimated_cost ?? null}
                   version={moneyVer}
                   branchId={d.branch_id}
                   onChanged={reload}

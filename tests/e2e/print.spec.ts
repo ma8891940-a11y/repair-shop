@@ -135,6 +135,9 @@ test('طباعة وإرسال في شاشة الاستلام: التلقائي �
   const dp = page.getByTestId('print-send');
   await expect(dp.getByTestId('ps-thermal-done')).toHaveAttribute('data-done', 'true');
   await expect(dp.getByTestId('saved-number')).toHaveValue('A-777');
+  // من غير تكلفة نهائية: المتوقعة والباقي المتوقع بنفس حساب الاستيكر (500، مش 0)
+  await expect(page.getByTestId('device-estimate')).toHaveText('500');
+  await expect(page.getByTestId('device-due')).toHaveText('500');
   await page.getByLabel('التكلفة النهائية').fill('500');
   await page.getByRole('button', { name: 'حفظ التكلفة' }).click();
   await expect(page.getByText('اتحفظت التكلفة')).toBeVisible();

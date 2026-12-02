@@ -7,6 +7,7 @@ import { ReverseDialog } from './ReverseDialog';
 import { EditEntryDialog } from './EditEntryDialog';
 import { useLoad } from '../useLoad';
 import { useMe } from '../auth';
+import { remaining } from '../../lib/printPlan';
 import { cashboxesFor, loadCashboxes, opId, rpc, useAccountName, type DeviceMoney, type StockRow } from '../ledgerApi';
 import { getBranchHeader } from '../../lib/branchHeader';
 import { ListCombo } from '../ListCombo';
@@ -28,7 +29,7 @@ import { cn } from '../../ui/cn';
 import { withMasterResult } from '../masterAsk';
 
 /** فلوس الجهاز (صاحب المحل والاستقبال): التكلفة، والمدفوع، والباقي، والدفعات، والتسليم بالآجل */
-export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCost, version = 0, branchId, onChanged }: { deviceId: string; customer: { id: string; name: string } | null; orderNo: string; status: DeviceStatus; finalCost: number | null | undefined; version?: number; branchId?: string; onChanged: () => void }) {
+export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCost, estimate, version = 0, branchId, onChanged }: { deviceId: string; customer: { id: string; name: string } | null; orderNo: string; status: DeviceStatus; finalCost: number | null | undefined; /** التكلفة المتوقعة (الاستلام): بتتعرض لحد ما تتكتب النهائية، زي الاستيكر */ estimate?: number | null; version?: number; branchId?: string; onChanged: () => void }) {
   const { t } = useTranslation();
   const f = useFormat();
   const { profile, shop } = useMe();
@@ -92,9 +93,20 @@ export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCos
       ) : (
         <div className="flex flex-col gap-3 p-4">
           <div className="grid grid-cols-3 gap-2">
-            <Cell label={t('money.final')} value={data.final != null ? f.money(data.final) : t('common.none')} />
-            <Cell label={t('money.paid')} value={f.money(Number(data.paid))} tone="text-ok" />
-            <Cell label={t('money.due')} value={f.money(Number(data.due))} tone={Number(data.due) > 0 ? 'text-warn' : 'text-fg'} testid="device-due" />
+            {/* من غير تكلفة نهائية: المتوقعة والباقي المتوقع بنفس حساب الاستيكر (التكلفة − المدفوع)، والقيود زي ما هي */}
+            {data.final == null && estimate != null ? (
+              <>
+                <Cell label={t('money.estimate')} value={f.money(estimate)} testid="device-estimate" />
+                <Cell label={t('money.paid')} value={f.money(Number(data.paid))} tone="text-ok" />
+                <Cell label={t('money.dueEstimate')} value={f.money(remaining(estimate, Number(data.paid)) ?? 0)} tone={(remaining(estimate, Number(data.paid)) ?? 0) > 0 ? 'text-warn' : 'text-fg'} testid="device-due" />
+              </>
+            ) : (
+              <>
+                <Cell label={t('money.final')} value={data.final != null ? f.money(data.final) : t('common.none')} />
+                <Cell label={t('money.paid')} value={f.money(Number(data.paid))} tone="text-ok" />
+                <Cell label={t('money.due')} value={f.money(Number(data.due))} tone={Number(data.due) > 0 ? 'text-warn' : 'text-fg'} testid="device-due" />
+              </>
+            )}
           </div>
           {owner && data.parts_cost != null && Number(data.parts_cost) > 0 && (
             <p className="text-xs text-fg-3">
