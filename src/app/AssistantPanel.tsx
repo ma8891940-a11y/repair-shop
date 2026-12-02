@@ -11,6 +11,7 @@ import { Alert } from '../ui/Feedback';
 import { useMe } from './auth';
 import { assistantState, type AssistantState } from '../lib/assistantStatus';
 import { canUse, readAssistant } from '../lib/assistantSettings';
+import { safeAnswer } from '../lib/aiSafe';
 
 // حالة المساعد على السيرفر: بنسأل مرة واحدة في كل فتحة للبرنامج (ولو ما اشتغلش بنسأل تاني المرة الجاية)
 let stateOnce: Promise<AssistantState> | null = null;
@@ -39,18 +40,8 @@ export function AssistantStateNote({ state }: { state: AssistantState }) {
     <div data-testid="assistant-disabled" data-state={state}>
       <Alert tone={state === 'offline' ? 'info' : 'warn'} title={t(`assistant.state.${state}.title`)}>
         <p>{t(`assistant.state.${state}.why`)}</p>
-        {state !== 'offline' &&
-          (owner ? (
-            <ol className="mt-2 list-decimal space-y-0.5 ps-5 text-xs">
-              {(t(`assistant.state.${state}.steps`, { returnObjects: true }) as string[]).map((st) => (
-                <li key={st}>
-                  <bdi>{st}</bdi>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="mt-1 text-xs">{t('assistant.askOwner')}</p>
-          ))}
+        {/* من غير أي خطوات فنية (Terminal أو مفاتيح): التفعيل بيتعمل على السيرفر */}
+        {state !== 'offline' && <p className="mt-1 text-xs">{t(owner ? 'assistant.ownerSupport' : 'assistant.soon')}</p>}
       </Alert>
     </div>
   );
@@ -94,7 +85,7 @@ export function AssistantPanel({ brand, model, issue, names }: { brand: string; 
     try {
       const { data, error } = await supabase.functions.invoke('assistant', { body: { ...deepScrub(assistantPayload({ brand, model, issue, names }), sensitiveNames()), kind: 'diagnose' } });
       if (error || !data?.answer) throw error ?? new Error('E_AI_UNAVAILABLE');
-      setAnswer(String(data.answer));
+      setAnswer(safeAnswer(String(data.answer), t('assistant.support')));
     } catch (e) {
       const ctx = (e as { context?: { status?: number } })?.context;
       let code = '';

@@ -10,6 +10,8 @@ import type { AssistantState } from '../lib/assistantStatus';
 import { Button } from '../ui/Button';
 import { Panel, PanelHeader } from '../ui/Panel';
 import { cn } from '../ui/cn';
+import { safeAnswer } from '../lib/aiSafe';
+import i18n from '../i18n';
 
 /**
  * المساعد في البرنامج كله (S3): كل مكان بيبعت نوع سؤال (kind) بحقول محددة، من غير أي بيانات عميل.
@@ -41,7 +43,8 @@ export async function askAssistant(kind: AssistKind, body: Record<string, unknow
       return { ok: false, error: 'unavailable' };
     }
     const d = data as { answer?: string; left?: number | null };
-    return d?.answer ? { ok: true, answer: String(d.answer), left: d.left ?? null } : { ok: false, error: 'unavailable' };
+    // كل ردود المساعد (المالية والشاشة والاستلام والشرا) بتعدّي على الفلتر هنا: من غير أوامر ولا كود ولا SQL
+    return d?.answer ? { ok: true, answer: safeAnswer(String(d.answer), i18n.t('assistant.support')), left: d.left ?? null } : { ok: false, error: 'unavailable' };
   } catch {
     return { ok: false, error: navigator.onLine ? 'unavailable' : 'offline' };
   }
