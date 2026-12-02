@@ -98,7 +98,7 @@ export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCos
               <>
                 <Cell label={t('money.estimate')} value={f.money(estimate)} testid="device-estimate" />
                 <Cell label={t('money.paid')} value={f.money(Number(data.paid))} tone="text-ok" />
-                <Cell label={t('money.dueEstimate')} value={f.money(remaining(estimate, Number(data.paid)) ?? 0)} tone="text-warn" testid="device-due" />
+                <Cell label={t('money.dueEstimate')} value={f.money(remaining(estimate, Number(data.paid)) ?? 0)} tone={(remaining(estimate, Number(data.paid)) ?? 0) > 0 ? 'text-warn' : 'text-fg'} testid="device-due" />
               </>
             ) : (
               <>
