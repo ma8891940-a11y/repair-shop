@@ -253,6 +253,7 @@ export function IntakeScreen() {
       }
       setSaved({ id, orderNo: null });
       draft.clear();
+      clearFields();
     };
     if (!navigator.onLine) {
       try {
@@ -293,6 +294,8 @@ export function IntakeScreen() {
       for (const p of photos) await uploadDevicePhoto(profile.shop_id, id, p.file);
       setSaved({ id, orderNo: d.data.order_no as string });
       draft.clear();
+      // الفورم ورا النافذة يتفضّى على طول، عشان لو الاستقبال خرج من غير "سجّل جهاز تاني"
+      clearFields();
       // "طباعة وإرسال" بيظهر في نفس الشاشة، واللي متعلّم تلقائي في الإعدادات ← الطباعة بيتعمل لوحده
     } catch (e) {
       if (shouldQueue(e)) {
@@ -308,7 +311,8 @@ export function IntakeScreen() {
     }
   }
 
-  function reset() {
+  // الخانات بس (الصور اتحفظت أو اترفعت قبل كده)
+  function clearFields() {
     photos.forEach((p) => URL.revokeObjectURL(p.url));
     setPhone('');
     setCustName('');
@@ -329,6 +333,9 @@ export function IntakeScreen() {
     setSignature(null);
     setRouting({ routeId: null, priority: 'normal', estMinutes: null });
     setErrors({});
+  }
+  function reset() {
+    clearFields();
     setSaved(null);
     setTimeout(() => document.getElementById('intake-phone')?.focus(), 50);
   }

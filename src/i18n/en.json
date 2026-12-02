@@ -2978,6 +2978,8 @@
     "printerNote": "The size here must match the sticker size in the printer. In the print dialog choose the thermal printer, set the paper size to the same size, and margins to None."
   },
   "printSend": {
+    "savedOpen": "Your own number on the sticker?",
+    "savedHint": "Your own number (like a shelf or bag number), kept on this device. Copy it, or print it on the sticker instead of the order number.",
     "title": "Print and send",
     "actions": {
       "thermal": "Thermal print (intake receipt)",
