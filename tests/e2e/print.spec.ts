@@ -108,6 +108,10 @@ test('طباعة وإرسال في شاشة الاستلام: التلقائي �
   for (const a of ['sticker', 'paper', 'qr']) await expect(panel.getByTestId(`ps-${a}-done`)).toHaveAttribute('data-done', 'true', { timeout: 30_000 });
   for (const a of ['thermal', 'whatsapp']) await expect(panel.getByTestId(`ps-${a}-done`)).toHaveAttribute('data-done', 'false');
   await expect(page).toHaveURL(/#\/intake/);
+  // الفورم ورا النافذة اتفضّى، والنافذة من غير تمرير جانبي، والرقم المحفوظ مقفول لحد ما حد يفتحه
+  await expect(page.getByLabel('الموديل')).toHaveValue('');
+  expect(await page.getByRole('dialog').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+  await expect(panel.getByTestId('saved-number')).toHaveCount(0);
   // الحراري بضغطة
   await panel.getByTestId('ps-thermal').click();
   await expect(panel.getByTestId('ps-thermal-done')).toHaveAttribute('data-done', 'true', { timeout: 30_000 });
@@ -117,6 +121,7 @@ test('طباعة وإرسال في شاشة الاستلام: التلقائي �
   const wa = (await page.evaluate(() => (window as unknown as { __opened: string[] }).__opened)).find((u) => u.startsWith('https://wa.me/'))!;
   expect(decodeURIComponent(wa)).toMatch(/#\/t\/[0-9a-f]{24}/);
   // رقم محفوظ: بيفضل بعد إعادة التحميل، وبيتطبع على الاستيكر لو اتختار
+  await panel.getByTestId('saved-number-open').click();
   await panel.getByTestId('saved-number').fill('A-777');
   await panel.getByTestId('saved-number-use').click();
   await panel.getByTestId('ps-sticker').click();

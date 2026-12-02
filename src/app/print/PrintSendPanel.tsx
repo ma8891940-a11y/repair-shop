@@ -87,6 +87,8 @@ export function PrintSendPanel({ deviceId, autoRun = false, className }: { devic
   const [busy, setBusy] = useState<PrintAction | null>(null);
   const [saved, setSaved] = useState(readSavedNumber);
   const [useSaved, setUseSaved] = useState(false);
+  // مقفول لحد ما حد يحتاجه (كان خانة فاضية من غير شرح)، ومفتوح لو فيه رقم متسجّل قبل كده
+  const [showNo, setShowNo] = useState(() => !!readSavedNumber());
   const { get } = useTemplates();
 
   const { data } = useLoad(async () => {
@@ -187,10 +189,16 @@ export function PrintSendPanel({ deviceId, autoRun = false, className }: { devic
         })}
       </div>
       {/* رقم محفوظ: بيفضل على الجهاز ده، وتقدر تنسخه أو تطبعه على الاستيكر بدل رقم الطلب */}
-      <div className="flex flex-wrap items-end gap-2 rounded-md border border-glass-border p-2" data-autosave>
-        <label className="flex min-w-[150px] flex-1 flex-col gap-1 text-2xs text-fg-3">
+      {!showNo ? (
+        <button type="button" onClick={() => setShowNo(true)} className="self-start text-xs text-fg-2 underline-offset-2 hover:text-fg hover:underline" data-testid="saved-number-open">
+          {t('printSend.savedOpen')}
+        </button>
+      ) : (
+      <div className="flex min-w-0 flex-wrap items-end gap-2 rounded-md border border-glass-border p-2" data-autosave>
+        <label className="flex min-w-0 basis-full flex-col gap-1 text-2xs text-fg-3 sm:basis-auto sm:flex-1">
           {t('printSend.savedNumber')}
-          <Input value={saved} onChange={(e) => saveNumber(e.target.value)} dir="ltr" mono className="h-8" data-testid="saved-number" />
+          <Input value={saved} onChange={(e) => saveNumber(e.target.value)} dir="ltr" mono className="h-8 w-full min-w-0" data-testid="saved-number" />
+          <span className="text-2xs text-fg-3">{t('printSend.savedHint')}</span>
         </label>
         <Button
           size="sm"
@@ -211,6 +219,7 @@ export function PrintSendPanel({ deviceId, autoRun = false, className }: { devic
           {t('printSend.useOnSticker')}
         </Button>
       </div>
+      )}
       {done.sticker && <p className="text-2xs text-fg-3">{t('printSend.lastAt', { at: f.time(new Date(done.sticker)) })}</p>}
     </div>
   );
