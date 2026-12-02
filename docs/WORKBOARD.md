@@ -7,6 +7,109 @@ This board tracks work for the Gawalak app. The owner reviews changes through pu
 - Accounting logic, features, design and WhatsApp flows are decided by the owner's advisor and are listed here; ask the owner only for real customer data, auth settings, secrets, SQL on real data and paid subscriptions.
 - Claude Code never merges; the owner merges after review.
 
+## Roadmap (merged Dec 2, security first; one phase = one PR-sized item)
+
+Sources merged here: the owner's six-phase request (Dec 2), the Dec 2 overnight audit of the demo account, the accounting/finance spec (phases F1-F4), the market study, and the items already listed below under "Now" and "Next". The detailed "Now" list further down stays as it is; this section sets the ORDER. Where an item exists below, it is referenced as "board item N" and not duplicated.
+
+How to read the tags:
+- [FREE] code only, no cost, no keys.
+- [OWNER] a step only the owner can do (his keys, his Supabase/Vercel dashboards, real devices). Claude Code prepares the code and a short how-to, and stops.
+- [PAID] costs money. Nothing paid is switched on by Claude Code. The owner decides.
+- [SENSITIVE] touches money, roles/permissions, SQL or customer data. Owner reviews the PR before merge, and SQL on real data is run by the owner.
+
+Hard rules for every item below: never merge; never delete data; no secret (Gemini key, Supabase keys, passwords) in code, PR text or chat; the owner puts keys in the dashboards himself; one phase per PR with "what changed" and "how to test" written as a PR comment; real customer data stays out until R1-R4 are done (the current data is demo data).
+
+### R0. Merge what is already open (owner reviews, Claude Code never merges)
+Order: #82 (click-to-select, has a conflict to fix, then "ready to merge"), then #84 (default 40x30 sticker), then #55 (unified select menu, desktop only). #83 and #81 follow their own status. Everything below that touches the receipt or sticker starts only after #82 and #84 are merged, to avoid conflicts in the print designer.
+
+### Security and release safety (first)
+R1. Security review. [FREE] [SENSITIVE]
+- Review RLS policies on every table and list any table without RLS, or with a policy that lets one shop see another shop's rows.
+- Scan the code and the built bundle for secret keys (service role key, Gemini key, any token). Only the public anon key may appear in the client.
+- Output: a report in the PR comment (table by table). Fixes that change RLS go in a migration file for the owner to read; the owner runs SQL on production.
+
+R2. AI assistant: stop showing server/terminal steps to users. [FREE] (audit bug 9, board item 9)
+- Hide the assistant until it is configured; show "coming soon" to non-owners. Remove the "open Terminal / npx supabase functions deploy / GEMINI_API_KEY" text from the assistant page and from device pages.
+- [OWNER] Deploying the assistant Edge Function and adding the Gemini key as a Supabase secret is done by the owner in his own Supabase dashboard (or his own CLI). Claude Code must not ask for the key or store it. [PAID?] Gemini usage may be billed depending on the plan and volume; the owner checks the current Google AI pricing before turning it on. Until then the assistant stays hidden.
+
+R3. Backup and restore. [OWNER] [PAID?]
+- Supabase does not take automatic daily backups on the Free plan; they start on the Pro plan (7-day retention). Point-in-time recovery is a further paid add-on. Source: https://supabase.com/kb/faqs/platform/free-plan-backups and https://supabase.com/features/database-backups (checked Dec 2, 2026; prices change, confirm on the Supabase pricing page).
+- [FREE] part for Claude Code: an owner-facing "backup and restore" page in the app (export of shop data to a file, clear statement of when the last export ran) and a written restore procedure tested on the demo project. No plan upgrade, no billing change, no SQL on real data.
+- [OWNER] Decision: upgrade Supabase to Pro (paid) or rely on manual exports. Not decided here.
+
+R4. Blank screen after a new deploy. [FREE] (audit bug 4)
+- Catch the "Failed to fetch dynamically imported module" error and reload once automatically (or show "new version, tap refresh"), and add an Error Boundary so a screen is never blank.
+
+### Roles and reception (owner's phases 2 and 4)
+R5. Roles and permissions. [SENSITIVE]
+- Use one set of role names in the invite form and the permissions page.
+- Reception sees only: receiving, delivery, customers, payments. Other sections are hidden, and also blocked at the data level (RLS/RPC), not only hidden in the menu.
+- Technician sees only his own devices, with no prices and no finance (audit feature 10: verify with a real test technician account).
+- [OWNER] Creating test users for each role in Supabase Auth is done by the owner (Auth settings are his). Claude Code adds a test checklist per role.
+
+R6. Reception interface. [FREE]
+- Short side menu by role (today more than 20 sections), larger and higher-contrast small text, check the light theme.
+- Overlaps board item "Mobile bottom-sheet menu" and #55: do it after #55 is merged and keep the desktop select menu from #55.
+
+### Receipt, sticker and printing (merged: owner's phase 3 + board items 1-2 + audit bugs 1-2 + UX 1, 2, 5)
+R7. Money truth on the ticket, receipt and sticker. [SENSITIVE: shows money]
+- Ticket money card: when the final cost is empty, remaining = estimate - paid, labelled "remaining (estimate)". Never show 0 when an estimate exists (audit bug 1; also the board item 1 money-box inconsistency).
+- Unpriced job shows "waiting for inspection and pricing", never 0.
+- Add fields to the print designer: cost (estimate/final), paid (deposit), remaining, expected pickup date (audit bug 2).
+- Customer receipt: short clear text, no internal fees or internal costs.
+- Add "last pickup date" and the sentence that after that date the shop's responsibility for the device ends. [OWNER] approves the exact wording and the number of days (legal/commercial decision).
+- Fix the spacing between the shop phone number and the address.
+- Intake form: add deposit and payment method on the same screen; payment dialog shows cost, paid before, remaining after, and warns when the amount is more than the remaining (UX 1, 5).
+- Do after #82 and #84 are merged.
+
+R8. Sticker templates and print flow. [FREE]
+- Board item 2: size presets 40x30, 50x30, 60x40 and the small template gallery; compact 40x30 label has no money fields; the 60x40 label can show cost/paid/remaining.
+- Board item 1 leftovers: minimum size/font check for 40x30, success modal fixes (empty "saved number" field, horizontal scroll, form cleared after save).
+- Rename "printed" to "sent to print" and add "reprint" (audit bug 8).
+- Printing for two USB printers on Windows (one receipt, one device sticker) with browser printing only (direct QZ Tray printing was cancelled). [OWNER] Real test print on the actual printers and a photo of the result; Claude Code cannot print from the cloud.
+
+### Forgotten devices and correctness
+R9. Forgotten devices. [FREE] (owner's phase 5, audit UX 6-7)
+- Clear alert for devices not picked up after more than 30 days; "overdue" filter on the dashboard.
+- Split "late on the technician" from "waiting for the customer" so ready devices are not counted as late. Rename "under maintenance" so devices that were only received are not counted.
+
+R10. Small correctness fixes. [FREE]
+- Invalid IMEI: explicit warning "this number looks wrong" with a "save anyway" button, in intake and in used-device purchase (audit bug 3).
+- Duplicated device name "iPhone iPhone 13" (audit bug 7). Used-device name no longer merges the IMEI and used devices are excluded from purchase suggestions (audit bug 11).
+- Inventory categories required or suggested on item creation (audit bug 10); first stock-count card can be skipped (audit bug 12).
+
+R11. Debt and deposit numbers must agree. [SENSITIVE]
+- One definition used by the dashboard, the finance page and the report: a customer deposit is a liability to the customer, not a negative debt; no negative liabilities; supplier credit balances shown separately (audit bug 5).
+- Block, or clearly warn on, a cashbox going negative (bank cashbox at -200 in the demo) in every outflow, not only in transfers (audit bug 6).
+- Accounting entries are never edited; fixes use reversing entries. [OWNER] reviews every change that touches money logic.
+
+R12. Full end-to-end test. [OWNER for test accounts] (owner's phase 6)
+- One complete device through receive, inspect, price, repair, ready, deliver and payment, with an owner, reception, technician and cashier account each. Check the receipt and sticker on real printers, and the 390px mobile width (not yet tested).
+- Output: the list of problems still open. This gates real customer data.
+
+### Finance module (finance spec; each phase starts only after the previous one's acceptance tests pass) [SENSITIVE]
+Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 receipt) are suggestions; the owner changes them in settings. Idempotency key on every money action; money stored as integer piasters; Africa/Cairo time.
+- F1. Daily money base: drawer closing by shift and employee, all cashboxes shown even at zero (wallets), difference approval limits, every cash movement tied to a shift. (Board item 3.)
+- F2. Ticket and profit: payment types, split payment, transfer reference with duplicate check, approved refund, ticket profit from final costs, "parts eating profit" report.
+- F3. Debts and communication: customer credit limit and promise to pay, WhatsApp reminder with preview and send log (free wa.me path, board item 7), customer account statement through a secure expiring link, supplier payment scheduling.
+- F4. Controls and reports: unusual expense, repeated shortage and due-soon debt alerts, period comparison, owner daily report, one Excel/PDF export across reports.
+
+### Product features from the board and the market study (after F1, in this order)
+- Board items 4 (repair Kanban), 6 (warranty lookup), 5 (appointments), 8 (loading skeletons), 10 (mobile select truncation), and the "Next" list as it stands.
+- Customer tracking page (QR): version 1 shows device status only (received / inspection / ready). No money and no customer data on the public link until the access design is reviewed. Deposit/balance on the link and the customer statement link come later (F3), with expiring and revocable links. [SENSITIVE]
+- Automatic WhatsApp on status change needs the WhatsApp Business API. [PAID] Owner decision; not started. The free one-tap wa.me path (board item 7) comes first.
+- Public pricing, free trial and plan tiers are business decisions, not code tasks. The study's price suggestion (349 / 649 / 1199 EGP per month) is a suggestion, not market fact. [OWNER]
+- ETA e-invoicing: paid/compliance track, owner decision (see "Later").
+
+### Items that cost money or need the owner's keys (summary)
+- Gemini API key for the assistant (R2): owner's key, may be billed. Claude Code never sees it.
+- Supabase Pro for automatic backups (R3): paid; owner decides.
+- Supabase Auth settings and test users (R5, R12): owner.
+- Running SQL on production data (R1, R11, F1-F4 migrations): owner.
+- Real printer tests (R7, R8): owner with the hardware.
+- WhatsApp Business API (automatic status messages): paid; not started.
+- Exact wording and days for the pickup-deadline sentence (R7): owner.
+
 ## Now (in order)
 1. Sticker print flow fixes (found in the Dec 1 live audit of the demo account):
    - The print page (#/print/sticker/<id>) opens the browser print dialog automatically and re-opens it on focus; the "رجوع" path does not leave it without a full reload. Print only on button click and make leaving the page work.
