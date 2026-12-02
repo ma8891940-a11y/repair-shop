@@ -13,7 +13,7 @@ import { remaining } from '../../lib/printPlan';
 import { useFormat } from '../../i18n/format';
 import { useBranding } from '../../app/brand/branding';
 import { BackgroundPicker } from './BackgroundPicker';
-import { StickerCanvas } from './StickerCanvas';
+import { StickerCanvas, overlaps } from './StickerCanvas';
 import { Button } from '../../ui/Button';
 import { Field, Input } from '../../ui/Field';
 import { SelectMenu } from '../../ui/SelectMenu';
@@ -91,6 +91,9 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
   };
   // الرقم زي ما اتكتب (فاضي أو غلط = NaN، والفحص بيرفضه قبل الحفظ)
   const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
+  const fieldName = (x: FreeField) => (x.key === 'text' && x.text ? `${t('printers.b.text')} «${x.text.slice(0, 20)}»` : t(`printers.b.${x.key}`));
+  const overlapPairs = overlaps(fields);
+  const overlapSet = new Set(overlapPairs.flat());
   const free = FREE_FIELDS.sticker.filter((k) => k === 'text' || !fields.some((x) => x.key === k));
   const [adding, setAdding] = useState('');
   // ضغطتين ورا بعض: طلب واحد بس
@@ -189,11 +192,19 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
         {/* ستيكر طويل: المعاينة لحد نص الشاشة في الموبايل وبتتمرر، عشان الحقول تفضل باينة */}
         <div className="max-h-[30dvh] max-w-full overflow-auto p-3 lg:max-h-none" data-testid="tpl-preview">
           <div className="inline-block ring-1 ring-line">
-            <StickerCanvas paper={{ w: plan.w, h: plan.h ?? 30 }} zoom={zoom} fields={fields} sel={sel} onSelect={setSel} onBegin={record} onChange={(i, box) => move(i, box)} label={(x) => t('printers.drag.box', { name: x.key === 'text' && x.text ? `${t('printers.b.text')} «${x.text.slice(0, 20)}»` : t(`printers.b.${x.key}`) })}>
+            <StickerCanvas paper={{ w: plan.w, h: plan.h ?? 30 }} zoom={zoom} fields={fields} sel={sel} onSelect={setSel} onBegin={record} onChange={(i, box) => move(i, box)} warn={overlapSet} label={(x) => t('printers.drag.box', { name: fieldName(x) })}>
               <FreePage plan={plan} fields={fields} values={values} caps={fieldCaps('sticker', t)} bgUrl={bgUrl} testid="sticker-preview" />
             </StickerCanvas>
           </div>
         </div>
+        {/* تحذير بس (الحفظ مسموح): حقلين فوق بعض بيتطبعوا فوق بعض */}
+        {overlapPairs.length > 0 && (
+          <div data-testid="tpl-overlap" role="status">
+            <Alert tone="warn">
+              {t('printers.drag.overlap', { list: overlapPairs.slice(0, 3).map(([a, b]) => t('printers.drag.pair', { a: fieldName(fields[a]), b: fieldName(fields[b]) })).join(t('common.sep')) })}
+            </Alert>
+          </div>
+        )}
         {sel != null && fields[sel] && (
           <div className="flex flex-wrap items-center gap-1 rounded-md border border-glass-border bg-raised px-2 py-1 text-sm" role="toolbar" aria-label={t(`printers.b.${fields[sel].key}`)} data-testid="tpl-toolbar">
             <span className="min-w-[5rem] flex-1 truncate font-medium text-fg">{t(`printers.b.${fields[sel].key}`)}</span>

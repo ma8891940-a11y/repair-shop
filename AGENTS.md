@@ -27,7 +27,7 @@
 - **إنت شغال في فولدر منفصل (git worktree)** على فرع `opencode/<اسم>` بس:
   - commit على الفرع ده بس.
   - **ممنوع `git push`، وممنوع تلمس `main` أو أي فرع تاني، وممنوع أي حاجة على GitHub.**
-  - الدمج في `main` بيعمله Claude بعد المراجعة.
+  - Claude بيراجع ويفتح PR، و**صاحب المشروع هو اللي بيدمج** في `main`.
 - **الحاجات الحساسة:**
   - الحاجات دي:
     - حسابات الفلوس.
@@ -35,7 +35,7 @@
     - RLS والصلاحيات.
     - ملفات SQL/migrations.
   - ما تلمسهاش إلا لو المهمة بتقول كده صراحة، وClaude بيراجعها سطر سطر.
-- **جدول المهام في `PROGRESS.md` بيحدّثه Claude**، وإنت ما تعدّلوش.
+- **جدول المهام الوحيد `docs/WORKBOARD.md` بيحدّثه Claude**، وإنت ما تعدّلوش (ولا `PROGRESS.md`، ده للتاريخ بس).
 - **في آخر كل مهمة اكتب ملخص فيه:**
   - الملفات اللي اتغيرت.
   - نتيجة كل اختبار بالأرقام.
@@ -58,7 +58,7 @@
 |---|---|
 | أي bug (اختبار يفشل الأول) | `diagnosing-bugs` |
 | فلوس، أو مخزون، أو صلاحيات | `tdd` (نقطة الاختبار المتفق عليها: دوال الـ RPC والـ API في `tests/db`) |
-| قبل دمج أي PR فيه كود | `code-review` (subagent مستقل)، وملاحظاتها بـ `receiving-code-review`. PR فيه ملفات `.md` بس: مش لازم |
+| قبل ما يتقال إن PR فيه كود جاهز للدمج | `code-review` (subagent مستقل)، وملاحظاتها بـ `receiving-code-review`. PR فيه ملفات `.md` بس: مش لازم |
 | قبل كلمة "خلص" | `verification-before-completion` (ومعاها بوابة الجودة) |
 | طول الشغل | `karpathy-guidelines` |
 | تقسيم البنود الكبيرة (نقطة البيع 8، والموبايلات بالـ IMEI 9) قبل التنفيذ | `to-tickets` |
@@ -71,7 +71,7 @@
 - المشروع في `E:\mahmoud\repair-shop` (مش `System32`): اتأكد من الفولدر الأول.
 - مفيش Docker ولا PostgreSQL على الجهاز: `test:db` وPlaywright على GitHub Actions بس. اختبارات معيّنة:
   `gh workflow run quality.yml --ref <فرع> -f specs="tests/e2e/a.spec.ts" -f projects='["desktop-dark"]'`
-- الترقية أجزاء في `supabase/upgrade/upgrade_part_N.sql` (بتتولد بـ `npm run db:setup-file`). بعد كل دمج فيه SQL قول لصاحب المشروع يشغّل أنهي جزء على طول: Vercel بينشر `main` فورًا.
+- الترقية أجزاء في `supabase/upgrade/upgrade_part_N.sql` (بتتولد بـ `npm run db:setup-file`). أي PR فيه SQL: اكتب في وصفه وفي التقرير أنهي جزء يتشغّل على طول بعد ما صاحب المشروع يدمج (Vercel بينشر `main` فورًا).
 - `npm test` على ويندوز: 3 بيفشلوا (التباين بسبب CRLF، ومهلة `ledger`) وبيعدّوا على GitHub.
 - فولدر "دراسة وتطوير" ما بيترفعش.
 
