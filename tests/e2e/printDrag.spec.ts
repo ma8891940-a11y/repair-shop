@@ -77,7 +77,7 @@ test('السحب والتكبير على معاينة الستيكر، والل�
   await expect(xIn).toHaveValue('1.7');
   // الشريط: كبّر الخط وعريض
   await d.getByTestId('tpl-toolbar-bigger').click();
-  await expect(d.locator('[data-testid=tpl-field][data-key=customer]')).toContainText('11');
+  await expect(d.locator('[data-testid=tpl-field][data-key=customer]')).toContainText('10');
   // حقل جديد فوق حقل موجود: تحذير بالاسمين وإطار أحمر، والتراجع بيشيله
   await d.getByTestId('tpl-add-field').selectOption('text');
   await d.getByTestId('tpl-add-field-go').click();
@@ -93,5 +93,5 @@ test('السحب والتكبير على معاينة الستيكر، والل�
   await page.goto('/#/print/sticker/sample?preview=1');
   const c = page.getByTestId('sticker').locator('[data-field=customer]');
   await expect(c).toHaveText('أحمد محمود');
-  expect(await c.evaluate((e) => [(e as HTMLElement).style.left, (e as HTMLElement).style.fontSize])).toEqual(['1.7mm', '11pt']);
+  expect(await c.evaluate((e) => [(e as HTMLElement).style.left, (e as HTMLElement).style.fontSize])).toEqual(['1.7mm', '10pt']);
 });

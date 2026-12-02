@@ -143,6 +143,8 @@ export const STICKER_LINES_PT = [
   { key: 'issue', pt: 9, font: 'sans' as const, bold: false },
 ];
 const MONEY_PT = 8;
+// أقل مسافة بين السطور (الستيكر يتقري ومش متزنق): لو مش داخلة، السطور بتصغر شوية، والفلوس لأ
+const MIN_GAP_MM = 0.5;
 const lineMm = (pt: number) => (pt * 25.4) / 72 * 1.15;
 export function stickerLayout(st: Pick<StickerSettings, 'w' | 'h'>): PrintLayout {
   const w = clampInt(st.w, 20, 120);
@@ -150,11 +152,13 @@ export function stickerLayout(st: Pick<StickerSettings, 'w' | 'h'>): PrintLayout
   const inner = r1(w - STICKER_PAD_MM * 2);
   const innerH = h - STICKER_PAD_MM * 2;
   // الخط بنسبة المقاس، ولو مش داخل في الطول بيصغر لحد ما يدخل (وأقل حاجة 5pt)
-  let scale = Math.min(w / 40, h / 30);
-  const pts = () => ({ lines: STICKER_LINES_PT.map((l) => Math.max(5, Math.round(l.pt * scale))), money: Math.max(5, Math.round(MONEY_PT * scale)) });
+  const base = Math.min(w / 40, h / 30);
+  let scale = base;
+  const moneyPt = Math.max(5, Math.round(MONEY_PT * base));
+  const pts = () => ({ lines: STICKER_LINES_PT.map((l) => Math.max(5, Math.round(l.pt * scale))), money: moneyPt });
   const need = (p: ReturnType<typeof pts>) => p.lines.reduce((a, x) => a + Math.ceil(lineMm(x) * 10) / 10, 0) + Math.ceil(lineMm(p.money) * 2 * 10) / 10;
   let p = pts();
-  while (need(p) > innerH && scale > 0.2) {
+  while (need(p) + MIN_GAP_MM * (STICKER_LINES_PT.length + 1) > innerH && scale > 0.2) {
     scale *= 0.95;
     p = pts();
   }
