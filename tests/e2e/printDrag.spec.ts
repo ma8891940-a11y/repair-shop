@@ -27,8 +27,9 @@ test('السحب والتكبير على معاينة الستيكر، والل�
   const wIn = d.getByLabel('العرض اسم العميل');
   await expect(xIn).toHaveValue('1.2');
   await expect(wIn).toHaveValue('37.6');
-  // الشكل الافتراضي: مفيش حقول فوق بعض
+  // الشكل الافتراضي: مفيش حقول فوق بعض ولا حقول صغيرة
   await expect(d.getByTestId('tpl-overlap')).toHaveCount(0);
+  await expect(d.getByTestId('tpl-small')).toHaveCount(0);
   const box = d.locator('[data-testid=tpl-box][data-key=customer]');
 
   // ضغطة واحدة على اسم حقل في القايمة بتختاره في المعاينة (أول حقل، مش العميل)
@@ -85,6 +86,20 @@ test('السحب والتكبير على معاينة الستيكر، والل�
   await expect(d.locator('[data-testid=tpl-box][data-overlap]').first()).toBeVisible();
   await d.getByTestId('tpl-undo').click();
   await expect(d.getByTestId('tpl-overlap')).toHaveCount(0);
+  // الخط اتكبّر (11pt) في خانة على مقاس 10pt: تحذير إن الكلام هيتقص (مش منع)
+  await expect(d.getByTestId('tpl-small')).toContainText('أقصر من سطر');
+  // خط أصغر من 6pt: تحذير تاني باسم الحقل، والتراجع بيرجّع زي ما كان
+  const cust = d.locator('[data-testid=tpl-field][data-key=customer]');
+  // بشريط الحقل المختار (العميل): في الموبايل الشريط الثابت فوق بيغطي زرار السطر لما الصفحة تتمرر له
+  await d.locator('[data-testid=tpl-box][data-key=customer]').click();
+  await expect(d.getByTestId('tpl-toolbar')).toContainText('اسم العميل');
+  for (let k = 0; k < 5; k++) await d.getByTestId('tpl-toolbar-smaller').click();
+  await expect(cust).toContainText('5');
+  await expect(d.getByTestId('tpl-small')).toContainText('اسم العميل');
+  await expect(d.getByTestId('tpl-small')).toContainText('أصغر من 6pt');
+  for (let k = 0; k < 5; k++) await d.getByTestId('tpl-undo').click();
+  await expect(cust).toContainText('10');
+  await expect(d.getByTestId('tpl-small')).toContainText('أقصر من سطر');
 
   // من غير تمرير جانبي، والحفظ والطباعة بالمكان الجديد
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);

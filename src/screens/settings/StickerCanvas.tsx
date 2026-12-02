@@ -61,6 +61,19 @@ export function overlaps(fields: Box[]): [number, number][] {
   return out;
 }
 
+/** أصغر خط بيتقري على الطابعة الحرارية (أصغر منه = تحذير، مش منع) */
+export const MIN_READ_PT = 6;
+/** حقول صغيرة: خط أقل من MIN_READ_PT، أو خانة أقصر من سطر بخطها (الكلام بيتقص). رقم غلط = مش بيتحسب */
+export function sizeWarnings(fields: Pick<FreeField, 'h' | 'pt'>[]): { i: number; kind: 'font' | 'short' }[] {
+  const out: { i: number; kind: 'font' | 'short' }[] = [];
+  fields.forEach((f, i) => {
+    if (!Number.isFinite(f.pt) || !Number.isFinite(f.h)) return;
+    if (f.pt < MIN_READ_PT) out.push({ i, kind: 'font' });
+    else if (f.h < ((f.pt * 25.4) / 72) * 1.15 - 0.05) out.push({ i, kind: 'short' });
+  });
+  return out;
+}
+
 /**
  * المعاينة اللي بتتعدّل: الستيكر نفسه (children) متكبّر zoom مرة، وفوقه مربع لكل حقل:
  * دوسة = اختيار، سحب = تحريك، الأركان = تكبير وتصغير، والأسهم في الكيبورد = نص مللي (مع Shift عُشر مللي).

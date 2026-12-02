@@ -13,7 +13,7 @@ import { remaining } from '../../lib/printPlan';
 import { useFormat } from '../../i18n/format';
 import { useBranding } from '../../app/brand/branding';
 import { BackgroundPicker } from './BackgroundPicker';
-import { StickerCanvas, overlaps } from './StickerCanvas';
+import { MIN_READ_PT, StickerCanvas, overlaps, sizeWarnings } from './StickerCanvas';
 import { Button } from '../../ui/Button';
 import { Field, Input } from '../../ui/Field';
 import { Alert } from '../../ui/Feedback';
@@ -92,7 +92,8 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
   const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
   const fieldName = (x: FreeField) => (x.key === 'text' && x.text ? `${t('printers.b.text')} «${x.text.slice(0, 20)}»` : t(`printers.b.${x.key}`));
   const overlapPairs = overlaps(fields);
-  const overlapSet = new Set(overlapPairs.flat());
+  const tiny = sizeWarnings(fields);
+  const overlapSet = new Set([...overlapPairs.flat(), ...tiny.map((x) => x.i)]);
   const free = FREE_FIELDS.sticker.filter((k) => k === 'text' || !fields.some((x) => x.key === k));
   const [adding, setAdding] = useState('');
   // ضغطتين ورا بعض: طلب واحد بس
@@ -196,18 +197,10 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
             </StickerCanvas>
           </div>
         </div>
-        {/* تحذير بس (الحفظ مسموح): حقلين فوق بعض بيتطبعوا فوق بعض */}
-        {overlapPairs.length > 0 && (
-          <div data-testid="tpl-overlap" role="status">
-            <Alert tone="warn">
-              {t('printers.drag.overlap', { list: overlapPairs.slice(0, 3).map(([a, b]) => t('printers.drag.pair', { a: fieldName(fields[a]), b: fieldName(fields[b]) })).join(t('common.sep')) })}
-            </Alert>
-          </div>
-        )}
         {sel != null && fields[sel] && (
           <div className="flex flex-wrap items-center gap-1 rounded-md border border-glass-border bg-raised px-2 py-1 text-sm" role="toolbar" aria-label={t(`printers.b.${fields[sel].key}`)} data-testid="tpl-toolbar">
             <span className="min-w-[5rem] flex-1 truncate font-medium text-fg">{t(`printers.b.${fields[sel].key}`)}</span>
-            <button type="button" onClick={() => bump(sel, -1)} className={cn(touch, 'text-fg-2 hover:text-fg')} aria-label={t('printers.f.smaller')}><Minus className="size-4" aria-hidden /></button>
+            <button type="button" onClick={() => bump(sel, -1)} className={cn(touch, 'text-fg-2 hover:text-fg')} aria-label={t('printers.f.smaller')} data-testid="tpl-toolbar-smaller"><Minus className="size-4" aria-hidden /></button>
             <output className="num w-7 text-center text-xs text-fg-2">{fields[sel].pt}</output>
             <button type="button" onClick={() => bump(sel, 1)} className={cn(touch, 'text-fg-2 hover:text-fg')} aria-label={t('printers.f.bigger')} data-testid="tpl-toolbar-bigger"><Plus className="size-4" aria-hidden /></button>
             <button type="button" onClick={() => upd(sel, { bold: !fields[sel].bold })} aria-pressed={fields[sel].bold} className={cn(touch, 'font-bold', fields[sel].bold ? 'bg-accent-soft text-fg' : 'text-fg-3')} aria-label={t('printers.bold')} data-testid="tpl-toolbar-bold">B</button>
@@ -216,6 +209,23 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-3">
+        {/* التحذيرات بره الجزء الثابت فوق: في الموبايل ما تطوّلوش لحد ما يغطي الحقول */}
+        {/* تحذير بس (الحفظ مسموح): حقلين فوق بعض بيتطبعوا فوق بعض */}
+        {overlapPairs.length > 0 && (
+          <div data-testid="tpl-overlap" role="status">
+            <Alert tone="warn">
+              {t('printers.drag.overlap', { list: overlapPairs.slice(0, 3).map(([a, b]) => t('printers.drag.pair', { a: fieldName(fields[a]), b: fieldName(fields[b]) })).join(t('common.sep')) })}
+            </Alert>
+          </div>
+        )}
+        {/* تحذير بس: خط صغير مش هيتقري على الحرارية، أو خانة أقصر من سطر والكلام هيتقص */}
+        {tiny.length > 0 && (
+          <div data-testid="tpl-small" role="status">
+            <Alert tone="warn">
+              {tiny.slice(0, 4).map((x) => t(x.kind === 'font' ? 'printers.drag.smallFont' : 'printers.drag.short', { name: fieldName(fields[x.i]), min: MIN_READ_PT })).join(t('common.sep'))}
+            </Alert>
+          </div>
+        )}
         <div className="flex max-w-full flex-wrap items-center gap-1.5" role="group" aria-labelledby="tpl-presets-title" data-testid="tpl-presets">
           <span id="tpl-presets-title" className="text-xs text-fg-2">{t('printers.presets.title')}</span>
           {STICKER_PRESET_KINDS.map((k) => (
