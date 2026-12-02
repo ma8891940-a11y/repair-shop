@@ -90,7 +90,8 @@ test('السحب والتكبير على معاينة الستيكر، والل�
   await expect(d.getByTestId('tpl-small')).toContainText('أقصر من سطر');
   // خط أصغر من 6pt: تحذير تاني باسم الحقل، والتراجع بيرجّع زي ما كان
   const cust = d.locator('[data-testid=tpl-field][data-key=customer]');
-  for (let k = 0; k < 5; k++) await cust.getByTestId('tpl-pt-down').click();
+  // بشريط الحقل المختار (العميل): في الموبايل الشريط الثابت فوق بيغطي زرار السطر لما الصفحة تتمرر له
+  for (let k = 0; k < 5; k++) await d.getByTestId('tpl-toolbar-smaller').click();
   await expect(cust).toContainText('5');
   await expect(d.getByTestId('tpl-small')).toContainText('اسم العميل');
   await expect(d.getByTestId('tpl-small')).toContainText('أصغر من 6pt');

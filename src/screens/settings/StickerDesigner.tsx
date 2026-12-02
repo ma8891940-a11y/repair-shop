@@ -200,7 +200,7 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
         {sel != null && fields[sel] && (
           <div className="flex flex-wrap items-center gap-1 rounded-md border border-glass-border bg-raised px-2 py-1 text-sm" role="toolbar" aria-label={t(`printers.b.${fields[sel].key}`)} data-testid="tpl-toolbar">
             <span className="min-w-[5rem] flex-1 truncate font-medium text-fg">{t(`printers.b.${fields[sel].key}`)}</span>
-            <button type="button" onClick={() => bump(sel, -1)} className={cn(touch, 'text-fg-2 hover:text-fg')} aria-label={t('printers.f.smaller')}><Minus className="size-4" aria-hidden /></button>
+            <button type="button" onClick={() => bump(sel, -1)} className={cn(touch, 'text-fg-2 hover:text-fg')} aria-label={t('printers.f.smaller')} data-testid="tpl-toolbar-smaller"><Minus className="size-4" aria-hidden /></button>
             <output className="num w-7 text-center text-xs text-fg-2">{fields[sel].pt}</output>
             <button type="button" onClick={() => bump(sel, 1)} className={cn(touch, 'text-fg-2 hover:text-fg')} aria-label={t('printers.f.bigger')} data-testid="tpl-toolbar-bigger"><Plus className="size-4" aria-hidden /></button>
             <button type="button" onClick={() => upd(sel, { bold: !fields[sel].bold })} aria-pressed={fields[sel].bold} className={cn(touch, 'font-bold', fields[sel].bold ? 'bg-accent-soft text-fg' : 'text-fg-3')} aria-label={t('printers.bold')} data-testid="tpl-toolbar-bold">B</button>
