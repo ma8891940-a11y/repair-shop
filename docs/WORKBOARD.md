@@ -214,6 +214,7 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
      - Status: overlap warning done in #81 (red outline + field names; saving still allowed). Click-to-select: #82. Minimum size/font check for 40x30: not done yet.
    - After saving a ticket, the success modal has an empty unexplained "رقم محفوظ / اطبعه على الاستيكر" input and scrolls horizontally; the intake form is not cleared after save.
    - Money box inconsistency: ticket page shows "التكلفة النهائية —" and remaining 0 while the estimate is 850, yet the printed sticker shows remaining 850.
+     - Status: done in claude/money-box (PR open, waiting for owner review). With no final cost, the ticket page shows the estimated cost and the estimated remaining (estimate − paid), the same rule the sticker uses. Display only: the ledger and the delivery rule are unchanged.
    - Note: the two owner-reported bugs (uploaded sticker becomes non-editable; first sticker never changes) could NOT be reproduced on the current build; likely fixed by #64-#76. Close them after the owner confirms.
 2. Sticker templates: add size presets (40x30, 50x30, 60x40) instead of typed mm only, plus a small template gallery:
    - Compact 40x30 device label: big ticket number, short fault, model, customer first name, due date, QR to the tracking page. No cost/paid/remaining (too crowded; the current default crams 8 fields with no QR).
