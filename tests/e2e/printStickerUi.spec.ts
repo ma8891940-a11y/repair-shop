@@ -30,8 +30,8 @@ test('مصمم الستيكر على الموبايل والكمبيوتر: ال
   }
   // كبّر الخط: 10 ← 11
   await row.getByTestId('tpl-pt-up').click();
-  await expect(row).toContainText('11');
-  expect(await pv.locator('[data-field=customer]').evaluate((e) => (e as HTMLElement).style.fontSize)).toBe('11pt');
+  await expect(row).toContainText('10');
+  expect(await pv.locator('[data-field=customer]').evaluate((e) => (e as HTMLElement).style.fontSize)).toBe('10pt');
 
   // من غير تمرير جانبي
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);

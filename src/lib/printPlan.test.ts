@@ -55,12 +55,14 @@ describe('قالب الستيكر الافتراضي (50.10أ)', () => {
       expect([f.price.y, f.paid.y]).toEqual([f.remaining.y, f.remaining.y]);
     }
   });
-  it('40×30: رقم الطلب 12pt (مش مسيطر)، والفلوس 8pt باسمها فوقها، والمكان مستغل', async () => {
+  it('40×30: رقم الطلب 11pt (مش مسيطر)، والفلوس 8pt باسمها فوقها، ومسافة نص مللي على الأقل بين السطور', async () => {
     const { stickerLayout } = await import('./printPlan');
     const { multiLine } = await import('./printEngine');
     const l = stickerLayout({ w: 40, h: 30 });
     const f = Object.fromEntries(l.fields!.map((x) => [x.key, x]));
-    expect([f.orderNo.pt, f.customer.pt, f.device.pt, f.price.pt]).toEqual([12, 10, 9, 8]);
+    expect([f.orderNo.pt, f.customer.pt, f.device.pt, f.price.pt]).toEqual([11, 9, 8, 8]);
+    const rows = ['orderNo', 'customer', 'phone', 'device', 'issue', 'price'].map((k) => f[k]);
+    for (let j = 1; j < rows.length; j++) expect(rows[j].y - (rows[j - 1].y + rows[j - 1].h), `gap ${j}`).toBeGreaterThanOrEqual(0.45);
     expect([f.price.cap, f.paid.cap, f.remaining.cap, f.customer.cap]).toEqual([true, true, true, undefined]);
     expect(multiLine(f.price)).toBe(true);
     // آخر الفلوس قريب من آخر الستيكر (أقل من 1.5 مللي فاضي تحت)
