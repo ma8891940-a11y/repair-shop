@@ -90,12 +90,12 @@ test('السحب والتكبير على معاينة الستيكر، والل�
   await expect(d.getByTestId('tpl-small')).toContainText('أقصر من سطر');
   // خط أصغر من 6pt: تحذير تاني باسم الحقل، والتراجع بيرجّع زي ما كان
   const cust = d.locator('[data-testid=tpl-field][data-key=customer]');
-  for (let k = 0; k < 6; k++) await cust.getByTestId('tpl-pt-down').click();
+  for (let k = 0; k < 5; k++) await cust.getByTestId('tpl-pt-down').click();
   await expect(cust).toContainText('5');
   await expect(d.getByTestId('tpl-small')).toContainText('اسم العميل');
   await expect(d.getByTestId('tpl-small')).toContainText('أصغر من 6pt');
-  for (let k = 0; k < 6; k++) await d.getByTestId('tpl-undo').click();
-  await expect(cust).toContainText('11');
+  for (let k = 0; k < 5; k++) await d.getByTestId('tpl-undo').click();
+  await expect(cust).toContainText('10');
   await expect(d.getByTestId('tpl-small')).toContainText('أقصر من سطر');
 
   // من غير تمرير جانبي، والحفظ والطباعة بالمكان الجديد
