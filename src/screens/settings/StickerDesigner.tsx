@@ -248,8 +248,11 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
           {fields.map((x, i) => {
             const name = t(`printers.b.${x.key}`);
             return (
-              <li key={`${x.key}-${i}`} className="flex flex-wrap items-center gap-1 rounded-md border border-glass-border px-2 py-1 text-sm" data-testid="tpl-field" data-key={x.key}>
-                <span className="min-w-[6.5rem] flex-1 truncate text-fg">{name}</span>
+              // ضغطة واحدة في أي حتة في السطر بتختار الحقل (في المعاينة والشريط)، والاسم زرار عشان الكيبورد
+              <li key={`${x.key}-${i}`} onClick={() => setSel(i)} className={cn("flex flex-wrap items-center gap-1 rounded-md border px-2 py-1 text-sm", sel === i ? "border-accent bg-accent-soft/40" : "border-glass-border")} data-testid="tpl-field" data-key={x.key} data-selected={sel === i || undefined}>
+                <button type="button" onClick={() => setSel(i)} aria-pressed={sel === i} className="min-h-10 min-w-[6.5rem] flex-1 truncate text-start text-fg" data-testid="tpl-field-pick">
+                  {name}
+                </button>
                 <button type="button" onClick={() => bump(i, -1)} className={cn(touch, 'text-fg-2 hover:text-fg')} aria-label={`${t('printers.f.smaller')} ${name}`} data-testid="tpl-pt-down">
                   <Minus className="size-4" aria-hidden />
                 </button>
@@ -265,7 +268,8 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
                     {t('printers.f.capShort')}
                   </button>
                 )}
-                <button type="button" onClick={() => remove(i)} className={cn(touch, 'text-fg-3 hover:text-danger')} aria-label={t('printers.remove', { name })}>
+                {/* ما توصلش للسطر: كان بيختار الحقل اللي بعده بعد المسح */}
+                <button type="button" onClick={(e) => (e.stopPropagation(), remove(i))} className={cn(touch, 'text-fg-3 hover:text-danger')} aria-label={t('printers.remove', { name })} data-testid="tpl-field-remove">
                   <Trash2 className="size-4" aria-hidden />
                 </button>
                 {x.key === 'text' && <Input value={x.text ?? ''} onChange={(e) => upd(i, { text: e.target.value })} maxLength={300} className="basis-full" aria-label={t('printers.b.text')} />}

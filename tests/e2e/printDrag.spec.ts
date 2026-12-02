@@ -31,9 +31,26 @@ test('السحب والتكبير على معاينة الستيكر، والل�
   await expect(d.getByTestId('tpl-overlap')).toHaveCount(0);
   const box = d.locator('[data-testid=tpl-box][data-key=customer]');
 
-  // اختيار بالدوسة: المقابض والشريط بيظهروا، ومن غير خطوة تراجع
+  // ضغطة واحدة على اسم حقل في القايمة بتختاره في المعاينة (أول حقل، مش العميل)
+  const row = d.getByTestId('tpl-field').first();
+  const firstKey = (await row.getAttribute('data-key'))!;
+  expect(firstKey).not.toBe('customer');
+  await row.getByTestId('tpl-field-pick').click();
+  await expect(d.locator(`[data-testid=tpl-box][data-key=${firstKey}]`)).toHaveAttribute('aria-pressed', 'true');
+  await expect(row).toHaveAttribute('data-selected', 'true');
+  await expect(d.getByTestId('tpl-toolbar')).toBeVisible();
+  // مسح الحقل المختار من سطره: مفيش حقل تاني بيتختار مكانه، والتراجع بيرجّعه
+  await row.getByTestId('tpl-field-remove').click();
+  await expect(d.getByTestId('tpl-toolbar')).toHaveCount(0);
+  await expect(d.locator('[data-testid=tpl-field][data-selected]')).toHaveCount(0);
+  await d.getByTestId('tpl-undo').click();
+  await expect(d.getByTestId('tpl-field').first()).toHaveAttribute('data-key', firstKey);
+
+  // اختيار بالدوسة (ضغطة واحدة): المقابض والشريط بيظهروا، ومن غير خطوة تراجع
   await box.click();
+  await expect(box).toHaveAttribute('aria-pressed', 'true');
   await expect(d.getByTestId('tpl-toolbar')).toContainText('اسم العميل');
+  await expect(d.locator('[data-testid=tpl-field][data-key=customer]')).toHaveAttribute('data-selected', 'true');
   await expect(d.getByTestId('tpl-undo')).toBeDisabled();
 
   // تكبير من الركن الشمال فوق: 15 مللي يمين = الشمال بيتحرك والعرض بيقل
