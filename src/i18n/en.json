@@ -3520,6 +3520,8 @@
       "qr": "With QR"
     },
     "drag": {
+      "smallFont": "{{name}} font is under {{min}}pt and will not read on a thermal printer",
+      "short": "{{name}} box is shorter than one line of its font, so the text is cut: make it taller or the font smaller",
       "overlap": "Fields overlap and will print on top of each other: {{list}}. Move or shrink one of them.",
       "pair": "{{a}} and {{b}}",
       "box": "{{name}} field: drag it or move it with the arrow keys",

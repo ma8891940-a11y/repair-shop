@@ -13,7 +13,7 @@ import { remaining } from '../../lib/printPlan';
 import { useFormat } from '../../i18n/format';
 import { useBranding } from '../../app/brand/branding';
 import { BackgroundPicker } from './BackgroundPicker';
-import { StickerCanvas, overlaps } from './StickerCanvas';
+import { MIN_READ_PT, StickerCanvas, overlaps, sizeWarnings } from './StickerCanvas';
 import { Button } from '../../ui/Button';
 import { Field, Input } from '../../ui/Field';
 import { Alert } from '../../ui/Feedback';
@@ -92,7 +92,8 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
   const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
   const fieldName = (x: FreeField) => (x.key === 'text' && x.text ? `${t('printers.b.text')} «${x.text.slice(0, 20)}»` : t(`printers.b.${x.key}`));
   const overlapPairs = overlaps(fields);
-  const overlapSet = new Set(overlapPairs.flat());
+  const tiny = sizeWarnings(fields);
+  const overlapSet = new Set([...overlapPairs.flat(), ...tiny.map((x) => x.i)]);
   const free = FREE_FIELDS.sticker.filter((k) => k === 'text' || !fields.some((x) => x.key === k));
   const [adding, setAdding] = useState('');
   // ضغطتين ورا بعض: طلب واحد بس
@@ -201,6 +202,14 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
           <div data-testid="tpl-overlap" role="status">
             <Alert tone="warn">
               {t('printers.drag.overlap', { list: overlapPairs.slice(0, 3).map(([a, b]) => t('printers.drag.pair', { a: fieldName(fields[a]), b: fieldName(fields[b]) })).join(t('common.sep')) })}
+            </Alert>
+          </div>
+        )}
+        {/* تحذير بس: خط صغير مش هيتقري على الحرارية، أو خانة أقصر من سطر والكلام هيتقص */}
+        {tiny.length > 0 && (
+          <div data-testid="tpl-small" role="status">
+            <Alert tone="warn">
+              {tiny.slice(0, 4).map((x) => t(x.kind === 'font' ? 'printers.drag.smallFont' : 'printers.drag.short', { name: fieldName(fields[x.i]), min: MIN_READ_PT })).join(t('common.sep'))}
             </Alert>
           </div>
         )}

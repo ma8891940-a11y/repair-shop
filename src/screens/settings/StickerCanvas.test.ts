@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dragBox, overlaps, snapTo } from './StickerCanvas';
+import { dragBox, overlaps, sizeWarnings, snapTo } from './StickerCanvas';
 import { STICKER_PRESET_KINDS, stickerPreset } from '../../lib/printPlan';
 
 const paper = { w: 40, h: 30 };
@@ -54,5 +54,17 @@ describe('الأشكال الجاهزة من غير تحذير', () => {
     for (const k of STICKER_PRESET_KINDS)
       for (const [w, h] of [[30, 20], [40, 30], [50, 25], [58, 40], [60, 40], [100, 70]])
         expect(overlaps(stickerPreset(k, { w, h }).fields ?? []), `${k} ${w}x${h}`).toEqual([]);
+  });
+});
+
+describe('الحقول الصغيرة على 40×30', () => {
+  it('خط أقل من 6pt = تحذير خط، وخانة أقصر من سطر بخطها = تحذير طول، والسليم من غير تحذير', () => {
+    expect(sizeWarnings([{ h: 4, pt: 5 }, { h: 2, pt: 10 }, { h: 4.2, pt: 10 }, { h: NaN, pt: 8 }])).toEqual([
+      { i: 0, kind: 'font' },
+      { i: 1, kind: 'short' },
+    ]);
+  });
+  it('الشكل الافتراضي والأشكال الجاهزة على 40×30 من غير تحذير', () => {
+    for (const k of STICKER_PRESET_KINDS) expect(sizeWarnings(stickerPreset(k, { w: 40, h: 30 }).fields ?? []), k).toEqual([]);
   });
 });

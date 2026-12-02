@@ -68,6 +68,15 @@ test('السحب والتكبير على معاينة الستيكر، والل�
   await expect(d.locator('[data-testid=tpl-box][data-overlap]').first()).toBeVisible();
   await d.getByTestId('tpl-undo').click();
   await expect(d.getByTestId('tpl-overlap')).toHaveCount(0);
+  // خط أصغر من 6pt: تحذير باسم الحقل (مش منع)، والتراجع بيشيله
+  await expect(d.getByTestId('tpl-small')).toHaveCount(0);
+  const cust = d.locator('[data-testid=tpl-field][data-key=customer]');
+  for (let k = 0; k < 6; k++) await cust.getByTestId('tpl-pt-down').click();
+  await expect(cust).toContainText('5');
+  await expect(d.getByTestId('tpl-small')).toContainText('اسم العميل');
+  for (let k = 0; k < 6; k++) await d.getByTestId('tpl-undo').click();
+  await expect(d.getByTestId('tpl-small')).toHaveCount(0);
+  await expect(cust).toContainText('11');
 
   // من غير تمرير جانبي، والحفظ والطباعة بالمكان الجديد
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
