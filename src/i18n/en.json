@@ -4159,5 +4159,16 @@
     "code": "Code",
     "shopPhone": "Phone",
     "shopAddress": "Address"
+  },
+  "appError": {
+    "reload": "Refresh the page",
+    "newVersion": {
+      "title": "A new version of the app is available",
+      "body": "Refresh the page to continue with the new version. Your saved work is safe."
+    },
+    "other": {
+      "title": "Something went wrong on this page",
+      "body": "Refresh the page. If the problem stays, contact support."
+    }
   }
 }
