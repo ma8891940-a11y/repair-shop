@@ -7,12 +7,12 @@ test.use({ serviceWorkers: 'block' });
 const FILE = /RegisterWizard[^/]*\.(?:js|tsx)(?:\?|$)/;
 
 async function open(page: Page, failTimes: number) {
-  let loads = 0;
   let failed = 0;
-  page.on('load', () => loads++);
+  // عدد مرات تحميل الصفحة نفسها (بيتسجل أول ما المستند يبدأ، من غير ما يعتمد على توقيت حدث load)
+  await page.addInitScript(() => sessionStorage.setItem('__docs', String(Number(sessionStorage.getItem('__docs') ?? 0) + 1)));
   await page.route(FILE, (r) => (failed < failTimes ? (failed++, r.fulfill({ status: 404, body: 'gone' })) : r.continue()));
   await page.goto('/#/register');
-  return { loads: () => loads, failed: () => failed };
+  return { loads: () => page.evaluate(() => Number(sessionStorage.getItem('__docs'))), failed: () => failed };
 }
 
 test('ملف شاشة اتشال بعد ديبلوي: إعادة تحميل مرة واحدة والشاشة بتفتح', async ({ page }, info) => {
@@ -20,7 +20,7 @@ test('ملف شاشة اتشال بعد ديبلوي: إعادة تحميل مر
   const r = await open(page, 1);
   await expect(page.getByText('بيانات المحل').first()).toBeVisible({ timeout: 20_000 });
   expect(r.failed()).toBe(1);
-  expect(r.loads()).toBe(2);
+  expect(await r.loads()).toBe(2);
   await expect(page.getByTestId('app-error')).toHaveCount(0);
 });
 
@@ -34,6 +34,6 @@ test('ملف شاشة مش موجود خالص: إعادة تحميل واحدة
   await expect(msg.getByTestId('app-error-reload')).toBeVisible();
   // من غير لفّة: بعد الرسالة ما فيش تحميل تاني لوحده
   await page.waitForTimeout(3000);
-  expect(r.loads()).toBe(2);
+  expect(await r.loads()).toBe(2);
   expect(r.failed()).toBe(2);
 });
