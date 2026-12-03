@@ -24,5 +24,6 @@ export function shopPageProblem(raw: string): ShopPageProblem | null {
 /** الرابط المحفوظ لو سليم، وإلا null (أي قيمة قديمة غلط ما بتتطبعش) */
 export function readShopPage(extras: unknown): string | null {
   const v = (extras as { shop_page?: unknown } | null)?.shop_page;
-  return typeof v === 'string' && v.trim() && !shopPageProblem(v) ? v.trim() : null;
+  // الـ QR بيتعمل من الشكل المظبوط (href)، نفس اللي اتفحص بالظبط
+  return typeof v === 'string' && v.trim() && !shopPageProblem(v) ? new URL(v.trim()).href : null;
 }

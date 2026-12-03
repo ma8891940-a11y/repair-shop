@@ -21,7 +21,7 @@ export function ShopPagePanel() {
   async function save() {
     if (problem || busy) return;
     setBusy(true);
-    const { error } = await saveExtras({ shop_page: v.trim() || null });
+    const { error } = await saveExtras({ shop_page: v.trim() ? new URL(v.trim()).href : null });
     setBusy(false);
     if (error) return toast({ tone: 'danger', title: errorMessage(error) });
     await refresh();

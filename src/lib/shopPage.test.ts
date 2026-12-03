@@ -16,6 +16,8 @@ describe('رابط صفحة المحل (QR استيكر التسليم)', () => 
   });
   it('المحفوظ: السليم بس بيتقري، والفاضي أو الغلط = من غير QR', () => {
     expect(readShopPage({ shop_page: ' https://wa.me/201012345678 ' })).toBe('https://wa.me/201012345678');
+    // الشكل المظبوط: حروف السطر الجديد جوه الرابط بتتشال زي ما المتصفح بيفحصه
+    expect(readShopPage({ shop_page: 'https://www.face\nbook.com/x' })).toBe('https://www.facebook.com/x');
     expect(readShopPage({ shop_page: 'http://wa.me/1' })).toBeNull();
     expect(readShopPage({ shop_page: '' })).toBeNull();
     expect(readShopPage(null)).toBeNull();
