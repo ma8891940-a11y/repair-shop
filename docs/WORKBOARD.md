@@ -251,6 +251,7 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
 - Technician commissions (rates, bonuses, penalties, settled statement) since C5; payment plans (installments) with due tracking.
 
 ## Next (from the MobiCareX / QuickSale competitor study, merged with the above)
+- Customer debt reminder (owner request, Dec 3): claude/customer-debt, PR open, waiting for owner review. One server number per customer (ledger receivable, same as the statement), warning banner on intake and the customer profile for owner/reception, hidden from technicians and the public tracking page. SQL: 0092_customer_debt.sql (upgrade_part_7.sql).
 - Mobile bottom-sheet menu (task 66 part 2): its own PR, tested on a real phone first. #55 ships the new menu on desktop only.
 - Technician accounts: compare with MobiCareX's settled statement view (advances, bonuses, penalties, withdrawals in one screen) and close the gap only.
 - Customer live account statement (QuickSale): a secure link where a regular customer sees their own devices, payments and balance. The wholesale portal exists; the regular customer history does not.

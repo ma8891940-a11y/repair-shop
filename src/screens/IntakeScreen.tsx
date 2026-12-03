@@ -42,6 +42,7 @@ import { useListLabel, useShopList } from '../app/lists';
 import { ListCombo } from '../app/ListCombo';
 import { ChipAdd, ChipRemove } from '../app/ChipEdit';
 import { PrintSendPanel } from '../app/print/PrintSendPanel';
+import { CustomerDebtBanner } from '../app/CustomerDebtBanner';
 import { IntakeAssist } from '../app/assist/IntakeAssist';
 import { useSensitiveNames } from '../app/assist';
 import { DraftBanner, useDraft } from '../app/useDraft';
@@ -366,6 +367,8 @@ export function IntakeScreen() {
         }
       />
       {draft.pending && <DraftBanner at={draft.pending.at} onRestore={restoreDraft} onDiscard={draft.discard} />}
+      {/* العميل عليه فلوس من قبل: تنبيه بس، والاستلام بيكمّل عادي */}
+      {lookup.state === 'found' && <CustomerDebtBanner customerId={lookup.customer.id} detailsTo={`/customers/${lookup.customer.id}`} />}
       {/* B: فرع الاستلام (الجهاز ورقمه بيتسجلوا في الفرع ده) */}
       {br.multi && br.working && (
         <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-fg-2" data-testid="intake-branch">
