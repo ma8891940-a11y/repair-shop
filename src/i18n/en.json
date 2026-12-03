@@ -2002,32 +2002,23 @@
     "pageTitle": "AI assistant",
     "pageSub": "Enter the model and fault; it suggests causes and checks. The built-in fault guide always works offline.",
     "issue": "Fault as the customer described it",
-    "askOwner": "Ask the shop owner to enable it (the steps are on this page for them).",
     "state": {
       "no-key": {
-        "title": "The assistant needs a key",
-        "why": "The assistant is deployed, but there’s no free Gemini key in Supabase secrets. Use the built-in fault guide until it’s added.",
-        "steps": [
-          "Get a free key at https://aistudio.google.com → Get API key → Create API key (no card or payment).",
-          "In Supabase: your project → Edge Functions → Secrets → new secret GEMINI_API_KEY with the key.",
-          "Come back and refresh this page: this message will disappear."
-        ]
+        "title": "The assistant is not turned on yet",
+        "why": "It is turned on once on the server."
       },
       "no-function": {
-        "title": "The assistant isn’t deployed",
-        "why": "The assistant function isn’t on your Supabase project or isn’t responding. Use the built-in fault guide until it’s deployed.",
-        "steps": [
-          "Open a terminal in the project folder: npx supabase login",
-          "Then: npx supabase functions deploy assistant --use-api --remote=PROJECT_REF (your project code from the Supabase URL)",
-          "Add the free Gemini key in Secrets as GEMINI_API_KEY (full steps in README → AI assistant)."
-        ]
+        "title": "The assistant is not ready yet",
+        "why": "The assistant is not running on the server right now."
       },
       "offline": {
         "title": "Offline",
-        "why": "The AI assistant needs the internet. The built-in fault guide works offline.",
-        "steps": []
+        "why": "The AI assistant needs the internet. The built-in fault guide works offline."
       }
-    }
+    },
+    "support": "This part needs technical support. Please contact support.",
+    "ownerSupport": "Ask technical support to turn it on. Until then, the built-in fault guide works.",
+    "soon": "The AI assistant is coming soon. Until then, use the built-in fault guide."
   },
   "rating": {
     "title": "Rate the service",
@@ -2154,7 +2145,7 @@
         "Click \"Restore motion\".",
         "On a laptop running on battery: Chrome → Settings → Performance → turn off \"Energy saver\", or Edge: Settings → System and performance → turn off \"Efficiency mode\". (The app now tells this apart from real slowness, but a really busy device can still freeze it.)",
         "Windows 10 and 11: set the power mode to \"Best performance\" (Settings → System → Power & battery on 11, or Power & sleep on 10).",
-        "If you're testing with npm run dev, try the production build (steps in README); it's much faster.",
+        "If it is still slow after that, contact support.",
         "If it freezes again, check \"Graphics acceleration\" below, or open diagnostics with Ctrl+Alt+Shift+M."
       ]
     },
@@ -2837,7 +2828,7 @@
   "assistSet": {
     "status": "Status",
     "ready": "The assistant is running on the server.",
-    "setup": "To set it up the first time, run npm run setup:assistant on the computer (step by step), or follow the steps in the README.",
+    "setup": "It is turned on once on the server. Ask technical support to turn it on.",
     "usage": "Used today: {{used}} of {{limit}} questions.",
     "where": "Where it works",
     "enabled": "Assistant on in the app",
@@ -4160,6 +4151,17 @@
     "code": "Code",
     "shopPhone": "Phone",
     "shopAddress": "Address"
+  },
+  "appError": {
+    "reload": "Refresh the page",
+    "newVersion": {
+      "title": "A new version of the app is available",
+      "body": "Refresh the page to continue with the new version. Your saved work is safe."
+    },
+    "other": {
+      "title": "Something went wrong on this page",
+      "body": "Refresh the page. If the problem stays, contact support."
+    }
   },
   "ticket": {
     "no": "Ticket no.",

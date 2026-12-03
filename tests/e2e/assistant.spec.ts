@@ -14,9 +14,10 @@ test('المساعد الذكي: في القايمة، و"محتاج مفتاح"
   await expect(page.getByRole('heading', { name: 'المساعد الذكي' })).toBeVisible();
   const note = page.getByTestId('assistant-disabled');
   await expect(note).toHaveAttribute('data-state', 'no-key');
-  await expect(note).toContainText('المساعد محتاج مفتاح');
-  await expect(note).toContainText('aistudio.google.com');
-  await expect(note).toContainText('GEMINI_API_KEY');
+  // WORKBOARD R2: من غير أي خطوات فنية (Terminal أو مفاتيح)، وصاحب المحل يكلّم الدعم
+  await expect(note).toContainText('المساعد لسه مش متفعّل');
+  await expect(note).toContainText('كلّم الدعم الفني');
+  for (const dev of ['GEMINI_API_KEY', 'aistudio', 'Terminal', 'npx', 'Secrets']) await expect(note).not.toContainText(dev);
   await page.getByTestId('assistant-issue').fill('الشاشة سودا ومفيش صورة');
   await page.getByRole('button', { name: 'دليل الأعطال المدمج' }).click();
   await expect(page.getByTestId('assistant-guide')).toContainText('مشكلة في الشاشة');
@@ -31,9 +32,30 @@ test('المساعد الذكي: في القايمة، و"محتاج مفتاح"
   await page.reload();
   await afterSplash(page);
   await expect(page.getByTestId('assistant-disabled')).toHaveAttribute('data-state', 'no-function');
-  await expect(page.getByTestId('assistant-disabled')).toContainText('functions deploy assistant');
+  await expect(page.getByTestId('assistant-disabled')).toContainText('المساعد لسه مش جاهز');
+  for (const dev of ['functions deploy', 'npx', 'Terminal', 'GEMINI_API_KEY']) await expect(page.getByTestId('assistant-disabled')).not.toContainText(dev);
 
-  // 3) الفني بيشوف المساعد برضه، ولو مقفول بيتقاله يكلّم صاحب المحل (من غير خطوات السيرفر)
+  // 2ب) لو الموديل كتب أوامر أو كود برضه: الواجهة بتشيلها وبتقول كلّم الدعم (فلتر أمان)
+  await page.unroute('**/functions/v1/assistant');
+  await page.route('**/functions/v1/assistant', (route) => {
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
+    const body = (route.request().postDataJSON() ?? {}) as { status?: boolean };
+    const answer = 'افحص سوكت الشحن الأول.\n```bash\nnpx supabase functions deploy assistant\n```\nافتح Terminal واكتب الأمر\nselect * from devices;\nلو لسه، غيّر IC الشحن.';
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(body.status ? { enabled: true } : { answer }) });
+  });
+  await page.reload();
+  await afterSplash(page);
+  await expect(page.getByTestId('assistant-disabled')).toHaveCount(0);
+  await page.getByTestId('assistant-issue').fill('مش بيشحن');
+  await page.getByRole('button', { name: 'اقترح الأسباب وخطوات الفحص' }).click();
+  const ans = page.getByTestId('assistant-answer');
+  await expect(ans).toContainText('افحص سوكت الشحن الأول.');
+  await expect(ans).toContainText('لو لسه، غيّر IC الشحن.');
+  await expect(ans).toContainText('الجزء ده محتاج الدعم الفني');
+  for (const dev of ['npx', 'deploy', 'Terminal', 'select', '```']) await expect(ans).not.toContainText(dev);
+
+  // 3) الفني بيشوف المساعد برضه، ولو مقفول بيتقاله "قريبًا" (من غير خطوات السيرفر)
   await page.unroute('**/functions/v1/assistant');
   await page.goto('/#/users');
   const techEmail = uniq('tech-ai');
@@ -45,7 +67,8 @@ test('المساعد الذكي: في القايمة، و"محتاج مفتاح"
   const tech = await activateInvite(browser, info, techEmail);
   await tech.page.goto('/#/assistant');
   await afterSplash(tech.page);
-  await expect(tech.page.getByTestId('assistant-disabled')).toContainText('كلّم صاحب المحل');
+  await expect(tech.page.getByTestId('assistant-disabled')).toContainText('المساعد الذكي قريبًا');
   await expect(tech.page.getByTestId('assistant-disabled')).not.toContainText('GEMINI_API_KEY');
+  await expect(tech.page.getByTestId('assistant-disabled')).not.toContainText('الدعم الفني');
   await tech.ctx.close();
 });

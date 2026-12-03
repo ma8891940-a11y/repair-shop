@@ -31,6 +31,7 @@ R1. Security review. [FREE] [SENSITIVE]
 R2. AI assistant: stop showing server/terminal steps to users. [FREE] (audit bug 9, board item 9)
 - Hide the assistant until it is configured; show "coming soon" to non-owners. Remove the "open Terminal / npx supabase functions deploy / GEMINI_API_KEY" text from the assistant page and from device pages.
 - [OWNER] Deploying the assistant Edge Function and adding the Gemini key as a Supabase secret is done by the owner in his own Supabase dashboard (or his own CLI). Claude Code must not ask for the key or store it. [PAID?] Gemini usage may be billed depending on the plan and volume; the owner checks the current Google AI pricing before turning it on. Until then the assistant stays hidden.
+- Status: done in claude/assistant-no-terminal (PR open, waiting for owner review). The model instructions forbid commands, code, SQL and developer steps; a UI filter replaces any code block or command/SQL/Terminal line with "contact support"; the "not enabled" note has no technical steps (owner: contact support, staff: coming soon); two more developer texts removed (Settings > assistant setup, motion tips). The instruction change reaches users only after the owner redeploys the assistant Edge Function; the UI filter works as soon as Vercel deploys.
 
 R3. Backup and restore. [OWNER] [PAID?]
 - Supabase does not take automatic daily backups on the Free plan; they start on the Pro plan (7-day retention). Point-in-time recovery is a further paid add-on. Source: https://supabase.com/kb/faqs/platform/free-plan-backups and https://supabase.com/features/database-backups (checked Dec 2, 2026; prices change, confirm on the Supabase pricing page).
@@ -39,6 +40,7 @@ R3. Backup and restore. [OWNER] [PAID?]
 
 R4. Blank screen after a new deploy. [FREE] (audit bug 4)
 - Catch the "Failed to fetch dynamically imported module" error and reload once automatically (or show "new version, tap refresh"), and add an Error Boundary so a screen is never blank.
+- Status: cause confirmed (claude/chunk-reload, PR open): a screen file that fails to load (old file gone after a deploy) makes React clear the whole page, because there is no error boundary. Fix done in #90 (waiting for owner review): an error boundary around the app reloads once (at most once per 30 s) when a screen file fails to load, then shows a friendly Arabic message with a refresh button instead of a blank page; any other crash shows a "something went wrong" message.
 
 ### Roles and reception (owner's phases 2 and 4)
 R5. Roles and permissions. [SENSITIVE]
