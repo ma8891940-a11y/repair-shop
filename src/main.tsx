@@ -9,9 +9,14 @@ import '@fontsource/ibm-plex-mono/500.css';
 import './styles/index.css';
 import './i18n';
 import { App } from './App';
+import { AppErrorBoundary } from './app/AppErrorBoundary';
 
+// WORKBOARD R4: ملف شاشة ما اتحملش (ديبلوي جديد) = إعادة تحميل مرة واحدة من الـ boundary لما الشاشة تتفتح بس.
+// مش من vite:preloadError، لأنه بيحصل كمان وقت التحميل في الخلفية، والتحميل وقتها ممكن يقطع حد وهو بيكتب.
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>
   </StrictMode>,
 );
