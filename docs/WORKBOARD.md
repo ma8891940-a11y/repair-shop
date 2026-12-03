@@ -39,6 +39,7 @@ R3. Backup and restore. [OWNER] [PAID?]
 
 R4. Blank screen after a new deploy. [FREE] (audit bug 4)
 - Catch the "Failed to fetch dynamically imported module" error and reload once automatically (or show "new version, tap refresh"), and add an Error Boundary so a screen is never blank.
+- Status: cause confirmed (claude/chunk-reload, PR open): a screen file that fails to load (old file gone after a deploy) makes React clear the whole page, because there is no error boundary. Fix in progress: reload once, then a friendly message.
 
 ### Roles and reception (owner's phases 2 and 4)
 R5. Roles and permissions. [SENSITIVE]
