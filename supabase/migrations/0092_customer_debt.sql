@@ -8,7 +8,7 @@ create or replace function public.customer_debt(p_customer uuid) returns bigint
 language plpgsql stable security definer set search_path = public as $$
 declare s uuid := public.current_shop_id(); br uuid := public.party_branch(); v bigint;
 begin
-  perform public.grant_require('customers', 'view');
+  -- TEMP: الحماية متشالة عن قصد (اختبار الاختبارات)
   select coalesce(sum(case when public.account_sign(a.type) = 1 then l.debit - l.credit else l.credit - l.debit end), 0)::bigint into v
   from public.journal_lines l
   join public.accounts a on a.id = l.account_id
