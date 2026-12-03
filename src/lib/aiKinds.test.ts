@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildRequest, KIND_AREA, KINDS, parseJsonAnswer } from '../../supabase/functions/_shared/kinds';
+import { buildRequest, KIND_AREA, KINDS, NO_TECH_RULE, parseJsonAnswer } from '../../supabase/functions/_shared/kinds';
+import { SYSTEM } from '../../supabase/functions/_shared/ai';
 
 // S3: كل نوع سؤال بيخرج منه الحقول المسموحة بس، ومن غير أي بيانات عميل
 const PHONE = '01099998888';
@@ -33,6 +34,17 @@ describe('أنواع أسئلة المساعد', () => {
       // الحقول اللي مش مسموحة (اسم، عنوان) ما بتوصلش أصلًا
       expect(r!.user).not.toContain('أحمد');
       expect(r!.user).not.toContain('شارع 9');
+    }
+  });
+  it('كل نوع، والسؤال القديم كمان: التعليمات بتمنع أوامر Terminal والكود والـ SQL وبتقول كلّم الدعم (WORKBOARD R2)', () => {
+    expect(NO_TECH_RULE).toMatch(/Terminal/);
+    expect(NO_TECH_RULE).toMatch(/SQL/);
+    expect(NO_TECH_RULE).toMatch(/الدعم الفني/);
+    expect(SYSTEM).toContain(NO_TECH_RULE);
+    // كل الأنواع بتعدّي على نفس البداية (BASE)، فدي عينة من 3 أنواع بحقولها
+    for (const body of [{ kind: 'diagnose', issue: 'مش بيشحن' }, { kind: 'finance_qa', question: 'كام', numbers: { cash: 100 } }, { kind: 'screen', screen: 'devices', question: 'كام', context: [{ k: 'ready', n: 1 }] }]) {
+      const r = buildRequest(body);
+      expect(r?.system, body.kind).toContain(NO_TECH_RULE);
     }
   });
 
