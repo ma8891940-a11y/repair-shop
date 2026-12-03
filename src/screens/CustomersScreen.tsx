@@ -30,6 +30,7 @@ import { useSensitiveNames } from '../app/assist';
 import { PortalPanel } from '../app/portal/PortalPanel';
 import { CustomersImportDialog } from '../app/CustomersImportDialog';
 import { usePerms } from '../app/perms';
+import { CustomerDebtBanner } from '../app/CustomerDebtBanner';
 
 interface CustomerRow {
   id: string;
@@ -205,6 +206,7 @@ export function CustomerProfileScreen() {
   const canCorrect = useCanCorrect()('customers');
   const [del, setDel] = useState(false);
   const [wa, setWa] = useState(false);
+  const { grant } = usePerms();
   const { data, error, loading, reload } = useLoad(async () => {
     const [c, d] = await Promise.all([
       supabase.from('customers').select('id, name, phone, area, category, marketing_ok').eq('id', id).maybeSingle(),
@@ -240,6 +242,7 @@ export function CustomerProfileScreen() {
       <button type="button" onClick={() => navigate('/customers')} className="mb-3 inline-flex items-center gap-1.5 text-sm text-fg-3 hover:text-fg">
         <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden /> {t('customers.title')}
       </button>
+      <CustomerDebtBanner key={c.id} customerId={c.id} detailsTo={grant('finance') ? `/finance/customer/${c.id}` : null} />
       <Panel elevated glow className="mb-4 p-5">
         <div className="flex flex-wrap items-center gap-4">
           <div className="grid size-12 place-items-center rounded-lg border border-glass-border bg-raised text-lg font-semibold text-fg-2">{c.name.trim().charAt(0)}</div>
