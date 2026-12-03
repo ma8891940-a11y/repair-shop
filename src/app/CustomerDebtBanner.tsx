@@ -11,6 +11,7 @@ import { Alert } from '../ui/Feedback';
  * العميل عليه فلوس: تنبيه بس (مش منع) في الاستلام وملف العميل. داخلي بس، عمره ما بيظهر في صفحة التتبع العامة.
  * الرقم من customer_debt (0092): رصيد الذمم من القيود، نفس كشف الحساب. للاستقبال وصاحب المحل بس، والفني ما بيسألش أصلًا
  * (grant هنا نفس grant_require على السيرفر). لو السؤال فشل (من غير نت مثلًا): ما فيش تنبيه، والاستلام يكمّل عادي.
+ * لازم يتحط بـ key={customerId}: عميل جديد = تنبيه جديد، عشان رقم العميل اللي قبله ما يفضلش ظاهر.
  */
 export function CustomerDebtBanner({ customerId, detailsTo }: { customerId: string; detailsTo: string | null }) {
   const { t } = useTranslation();

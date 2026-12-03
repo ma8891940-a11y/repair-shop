@@ -242,7 +242,7 @@ export function CustomerProfileScreen() {
       <button type="button" onClick={() => navigate('/customers')} className="mb-3 inline-flex items-center gap-1.5 text-sm text-fg-3 hover:text-fg">
         <ArrowLeft className="size-4 rtl:-scale-x-100" aria-hidden /> {t('customers.title')}
       </button>
-      <CustomerDebtBanner customerId={c.id} detailsTo={grant('finance') ? `/finance/customer/${c.id}` : null} />
+      <CustomerDebtBanner key={c.id} customerId={c.id} detailsTo={grant('finance') ? `/finance/customer/${c.id}` : null} />
       <Panel elevated glow className="mb-4 p-5">
         <div className="flex flex-wrap items-center gap-4">
           <div className="grid size-12 place-items-center rounded-lg border border-glass-border bg-raised text-lg font-semibold text-fg-2">{c.name.trim().charAt(0)}</div>
