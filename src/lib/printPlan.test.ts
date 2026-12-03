@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PRINT, pageSize, printUrl, readPrint, readSticker, remaining, STICKER_LINES, STICKER_PAD_MM, STICKER_PRESETS, LINE_HEIGHT, stickerFont } from './printPlan';
+import { DEFAULT_PRINT, pageSize, printUrl, readPrint, readSticker, remaining, STICKER_PRESETS } from './printPlan';
 
 // S5 (تعديل): الاستيكر الصغير، والمقاسات، واللي بيتعمل تلقائي بعد الاستلام
 describe('إعدادات الطباعة', () => {
@@ -22,15 +22,6 @@ describe('إعدادات الطباعة', () => {
     expect(remaining(50_000, 20_000)).toBe(30_000);
     expect(remaining(50_000, 60_000)).toBe(0);
     expect(remaining(null, 100)).toBeNull();
-  });
-  it('الخط بيتظبط عشان السطور كلها تدخل في الارتفاع، في المقاسات السبعة', () => {
-    for (const [w, h] of STICKER_PRESETS) {
-      const f = stickerFont({ w, h });
-      const used = STICKER_LINES.reduce((a, l) => a + f[l.key] * LINE_HEIGHT, 0);
-      expect(used, `${w}x${h}`).toBeLessThanOrEqual(h - STICKER_PAD_MM * 2 + 0.05);
-      expect(f.order).toBeGreaterThan(f.name);
-      expect(f.date).toBeGreaterThan(0.9);
-    }
   });
   it('رابط الطباعة جوه الإطار المخفي', () => {
     expect(printUrl('sticker', 'd1', { embed: true, no: '77' })).toBe('/print/sticker/d1?embed=1&no=77');

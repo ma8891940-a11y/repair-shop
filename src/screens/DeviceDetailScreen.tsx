@@ -252,6 +252,9 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
             <Link to={`/print/sticker/${id}`} className="glass inline-flex h-8 items-center gap-1.5 rounded-sm px-3 text-sm text-fg hover:border-glass-border-strong" data-testid="print-sticker-link">
               <Printer className="size-4" /> {t('print.docs.sticker')}
             </Link>
+            <Link to={`/print/sticker-out/${id}`} className="glass inline-flex h-8 items-center gap-1.5 rounded-sm px-3 text-sm text-fg hover:border-glass-border-strong" data-testid="print-sticker-out-link">
+              <Printer className="size-4" /> {t('print.docs.sticker-out')}
+            </Link>
             <Link to={`/print/receipt/${id}`} className="glass inline-flex h-8 items-center gap-1.5 rounded-sm px-3 text-sm text-fg hover:border-glass-border-strong">
               <Printer className="size-4" /> {t('detail.receipt')}
             </Link>

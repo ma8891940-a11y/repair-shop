@@ -8,7 +8,8 @@ import { saveExtras } from '../../app/shopExtras';
 import { errorMessage } from '../../lib/errors';
 import { toLatinDigits } from '../../lib/digits';
 import { ACTIONS, readPrint, readSticker, STICKER_PRESETS, type PrintAction, type PrintSettings, type StickerSettings } from '../../lib/printPlan';
-import { StickerLabel } from '../../app/print/StickerLabel';
+import { TicketSticker, type TicketData } from '../../app/print/TicketSticker';
+import { useBranding } from '../../app/brand/branding';
 import { printInFrame } from '../../app/print/PrintSendPanel';
 import { Panel, PanelHeader } from '../../ui/Panel';
 import { Checkbox } from '../../ui/Checkbox';
@@ -25,6 +26,9 @@ import { cn } from '../../ui/cn';
 export function PrintTab() {
   const { t } = useTranslation();
   const { shop, refresh } = useMe();
+  const brand = useBranding().data ?? null;
+  const sampleTicket: TicketData = { no: '2026-0042', date: new Date(), name: t('printSet.sampleName'), phone: '01012345678', device: 'Samsung A54', fault: t('printSet.sampleIssue'), total: 150_000, deposit: 50_000, remaining: 100_000 };
+  const previewShop = { name: shop.name, logo: brand?.logo_thermal ?? brand?.logo_color ?? null, logoIsThermal: !!brand?.logo_thermal, currency: shop.currency };
   const toast = useToast();
   const p = readPrint(shop.extras);
   // 50.8: قالب ستيكر محفوظ (للمحل أو لأي فرع) = المقاس والإطار من المصمم مش من هنا
@@ -176,12 +180,13 @@ export function PrintTab() {
           {/* معاينة حية بالمقاس الحقيقي */}
           <div className="flex flex-col items-center gap-2">
             <span className="text-2xs text-fg-3">{t('printSet.preview', { w: st.w, h: st.h })}</span>
+            {/* استيكر الاستلام (على الجهاز) واستيكر التسليم (للعميل)، ببيانات تجريبية واسم المحل ولوجوه */}
             <div className="rounded-md bg-white p-3 shadow-1" data-testid="sticker-preview">
-              <StickerLabel
-                st={{ ...st, frame: true }}
-                testid="preview-sticker"
-                data={{ no: '2026-0042', name: t('printSet.sampleName'), phone: '01012345678', issue: t('printSet.sampleIssue'), cost: 150_000, paid: 50_000, date: new Date() }}
-              />
+              <TicketSticker kind="intake" st={{ ...st, frame: true }} testid="preview-sticker" data={sampleTicket} shop={previewShop} qr={null} />
+            </div>
+            <span className="text-2xs text-fg-3">{t('print.docs.sticker-out')}</span>
+            <div className="rounded-md bg-white p-3 shadow-1">
+              <TicketSticker kind="delivery" st={{ ...st, frame: true }} testid="preview-sticker-out" data={sampleTicket} shop={previewShop} qr={null} />
             </div>
           </div>
         </div>
