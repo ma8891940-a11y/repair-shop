@@ -220,6 +220,7 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
      - Status: done in claude/money-box (PR open, waiting for owner review). With no final cost, the ticket page shows the estimated cost and the estimated remaining (estimate − paid), the same rule the sticker uses. Display only: the ledger and the delivery rule are unchanged.
    - Note: the two owner-reported bugs (uploaded sticker becomes non-editable; first sticker never changes) could NOT be reproduced on the current build; likely fixed by #64-#76. Close them after the owner confirms.
 2. Sticker templates: add size presets (40x30, 50x30, 60x40) instead of typed mm only, plus a small template gallery:
+   - Status: two fixed tickets from the approved design in claude/two-stickers (PR open, waiting for owner review): intake sticker (no QR, no money, shop name/logo in the QR spot) and delivery sticker (total/deposit/remaining, QR to the optional "Shop page link" in Settings > Shop). Black and white, lines >= 0.3 mm, all 7 sticker sizes. A saved designer template still wins for the intake sticker.
    - Status: interim fix done in #84 (spacing only: at least 0.5 mm between lines of the current 8-field 40x30 default). The compact 40x30 and 60x40 templates in this item replace it later.
    - Compact 40x30 device label: big ticket number, short fault, model, customer first name, due date, QR to the tracking page. No cost/paid/remaining (too crowded; the current default crams 8 fields with no QR).
    - 60x40 label: the same plus cost, paid and remaining.

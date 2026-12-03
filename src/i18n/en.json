@@ -702,7 +702,8 @@
       "sticker": "Device sticker",
       "receipt": "Thermal receipt",
       "receipt-a4": "A4 intake receipt",
-      "invoice": "Delivery invoice"
+      "invoice": "Delivery invoice",
+      "sticker-out": "Delivery sticker"
     },
     "next": "Next: {{doc}}",
     "receiptA4": "Intake receipt",
@@ -4159,5 +4160,27 @@
     "code": "Code",
     "shopPhone": "Phone",
     "shopAddress": "Address"
+  },
+  "ticket": {
+    "no": "Ticket no.",
+    "date": "Date",
+    "name": "Name",
+    "fault": "Fault",
+    "phone": "Mobile",
+    "device": "Device",
+    "total": "Total",
+    "deposit": "Deposit",
+    "remaining": "Remaining"
+  },
+  "shopPage": {
+    "title": "Shop page link",
+    "hint": "Optional. Your shop page on Facebook or WhatsApp; the QR on the delivery sticker opens it. If empty, no QR is printed.",
+    "label": "Link (Facebook or WhatsApp)",
+    "save": "Save link",
+    "problem": {
+      "invalid": "This is not a link. Copy the full link from Facebook or WhatsApp.",
+      "https": "The link must start with https://",
+      "host": "Only a Facebook or WhatsApp link is allowed."
+    }
   }
 }

@@ -11,7 +11,9 @@ import { FlowBg, FreePage, Offset, PageStyle, fieldCaps, loadForPrint, loadTempl
 import type { PrintLayout } from '../lib/printLayout';
 import { readVat } from '../lib/vat';
 import { cn } from '../ui/cn';
-import { StickerLabel, StickerTest } from '../app/print/StickerLabel';
+import { StickerTest } from '../app/print/StickerLabel';
+import { TicketSticker, type TicketData } from '../app/print/TicketSticker';
+import { readShopPage } from '../lib/shopPage';
 import { SAMPLE_ID, sampleDevice } from '../app/print/sample';
 import { useTranslation } from 'react-i18next';
 import { useMe } from '../app/auth';
@@ -40,6 +42,8 @@ export function PrintScreen() {
   const navigate = useNavigate();
   const isLabel = kind === 'label';
   const isSticker = kind === 'sticker';
+  // استيكر التسليم (مع الجهاز للعميل): الفلوس والـ QR لصفحة المحل
+  const isOut = kind === 'sticker-out';
   // طباعة اختبار للاستيكر (إطار ومسطرة) من الإعدادات ← الطباعة: من غير جهاز
   const isTest = kind === 'sticker-test';
   // تاب جديد: الجهاز نفسه، والعينة (من المصمم): الإعدادات ← الطابعات
@@ -78,7 +82,7 @@ export function PrintScreen() {
         ]);
     const parts = sample ? (kind === 'invoice' ? sample.parts : []) : kind === 'invoice' ? ((await supabase.rpc('device_parts', { p_device: id })).data ?? []) as { item_id: string; name: string; qty: number }[] : [];
     // المدفوع والفاضل (الاستيكر والفاتورة)
-    const money = sample ? sample.money : kind === 'sticker' || kind === 'invoice' || kind === 'receipt-a4' ? ((await supabase.rpc('device_money', { p_device: id })).data as { final: number | null; paid: number; due: number } | null) : null;
+    const money = sample ? sample.money : kind === 'sticker' || kind === 'sticker-out' || kind === 'invoice' || kind === 'receipt-a4' ? ((await supabase.rpc('device_money', { p_device: id })).data as { final: number | null; paid: number; due: number } | null) : null;
     // R5: الضريبة من قيد التسليم نفسه (لو المحل مسجّل والجهاز اتسلّم)
     const vat = !sample && kind === 'invoice' ? ((await supabase.rpc('device_vat', { p_device: id })).data as { vat: number; gross: number; net: number } | null) : null;
     // U5: قالب الفرع (أو المحل) الافتراضي لنوع الورقة ده، وملف الطابعة بتاعه
@@ -94,7 +98,7 @@ export function PrintScreen() {
       tmpl = await loadForPrint(kind, (d as { branch_id?: string }).branch_id, ref, preview);
       if (tmpl?.mode === 'flow' && tmpl.blocks != null) tpl = normalizeBlocks(kind, tmpl.blocks);
     }
-    // 50.8: الستيكر بقالبه الحر لو اتحفظ (ومسودة المصمم في المعاينة)، ومن غيره StickerLabel زي ما هو
+    // 50.8: الستيكر بقالبه الحر لو اتحفظ (ومسودة المصمم في المعاينة)، ومن غيره استيكر الاستلام (TicketSticker)
     if (kind === 'sticker') {
       const saved = await loadTemplate('sticker', (d as { branch_id?: string }).branch_id);
       let draft: PrintLayout | null = null;
@@ -119,12 +123,15 @@ export function PrintScreen() {
   // الستيكر من غير ملف طابعة: الإزاحة من الإعدادات ← الطباعة (زي StickerLabel)
   const plan = isSticker && !tmpl?.printer ? { ...docPlan.plan, dx: st.dx, dy: st.dy } : docPlan.plan;
   const caps = fieldCaps(kind, tl);
-  const needQr = isLabel || isReceipt || fields.some((x) => x.key === 'qr');
+  const shopPage = readShopPage(shop.extras);
+  const needQr = isLabel || isReceipt || fields.some((x) => x.key === 'qr') || (isOut && !!shopPage);
   // الـ QR بيفتح صفحة تتبع العميل بالرمز السري بتاع الجهاز (الإيصال وملصق الـ QR بس، الاستيكر من غيره)
   useEffect(() => {
     if (!data || !needQr) return;
-    void QRCode.toDataURL(trackingUrl(appBase(shop.extras, window.location.href), data.d.tracking_token), { margin: 0, width: 360, errorCorrectionLevel: 'M' }).then(setQr);
-  }, [data, needQr, shop.extras]);
+    // استيكر التسليم: صفحة المحل (فيسبوك/واتساب)، والباقي: صفحة تتبع العميل
+    const url = isOut && shopPage ? shopPage : trackingUrl(appBase(shop.extras, window.location.href), data.d.tracking_token);
+    void QRCode.toDataURL(url, { margin: 0, width: 360, errorCorrectionLevel: 'M' }).then(setQr);
+  }, [data, needQr, shop.extras, isOut, shopPage]);
 
   // B: تليفون وعنوان فرع الجهاز على الإيصال والفاتورة (لو اتكتبوا)، واسم المحل ولوجوه زي ما هم
   const dev = data?.d as { branch_id?: string } | undefined;
@@ -206,6 +213,24 @@ export function PrintScreen() {
     const money = (n: number | null) => <span className="num" dir="ltr">{n == null ? '—' : f.money(n)}</span>;
     return { ...freeValues(), orderNo: <span dir="ltr">{noOverride || data.d.order_no}</span>, date: f.date(data.d.received_at), price: money(cost), paid: money(paid), remaining: money(due) };
   };
+  const ticketData = (): TicketData => {
+    if (!data) throw new Error('no data');
+    const cost = data.money?.final != null ? Number(data.money.final) : (data.k?.estimated_cost ?? null);
+    const paid = Number(data.money?.paid ?? 0);
+    return {
+      no: noOverride || data.d.order_no,
+      date: isOut ? (data.d.delivered_at ?? new Date()) : data.d.received_at,
+      name: data.c?.name ?? '',
+      phone: data.c?.phone ?? '',
+      device: [data.d.brand, data.d.model].filter(Boolean).join(' '),
+      fault: data.d.issue ?? '',
+      total: cost,
+      deposit: paid,
+      remaining: remaining(cost, paid),
+    };
+  };
+  // الحرارية: اللوجو الأبيض والأسود لو موجود، وإلا الملوّن (بيتحوّل أبيض وأسود)
+  const ticketShop = { name: shopLive.name, logo: b?.logo_thermal ?? b?.logo_color ?? null, logoIsThermal: !!b?.logo_thermal, currency: shop.currency };
   const terms = shopFor.receipt_terms
     .split('\n')
     .map((s) => s.trim())
@@ -214,7 +239,7 @@ export function PrintScreen() {
   return (
     <div className="flow-root min-h-dvh bg-white text-black">
       {/* الاستيكر: الصفحة بالمقاس بالظبط والهوامش صفر، وكل نسخة في صفحة لوحدها */}
-      {isDoc || (isSticker && free) ? <PageStyle plan={plan} /> : <style>{`@page { size: ${pageSize(isTest ? 'sticker' : (kind as PrintDoc), st)}; margin: ${isSticker || isTest ? '0' : isLabel ? '1mm' : thermal ? '3mm' : '14mm'}; }${isSticker || isTest ? ' @media print { html, body { margin: 0 !important; padding: 0 !important; } .sticker-page { break-after: page; page-break-after: always; } .sticker-page:last-child { break-after: auto; page-break-after: auto; } }' : ''}`}</style>}
+      {isDoc || (isSticker && free) ? <PageStyle plan={plan} /> : <style>{`@page { size: ${pageSize(isTest || isOut ? 'sticker' : (kind as PrintDoc), st)}; margin: ${isSticker || isTest || isOut ? '0' : isLabel ? '1mm' : thermal ? '3mm' : '14mm'}; }${isSticker || isTest || isOut ? ' @media print { html, body { margin: 0 !important; padding: 0 !important; } .sticker-page { break-after: page; page-break-after: always; } .sticker-page:last-child { break-after: auto; page-break-after: auto; } }' : ''}`}</style>}
       <div className={`flex flex-wrap items-center gap-3 border-b border-neutral-200 bg-neutral-50 px-4 py-3 print:hidden${embed ? ' hidden' : ''}`}>
         <button type="button" onClick={() => void printWhenLoaded()} disabled={!ready} aria-busy={!ready || undefined} className="h-9 rounded-md bg-accent px-4 text-sm font-semibold text-on-accent disabled:opacity-50" data-testid="print-go">
           {t('print.print')}
@@ -232,13 +257,13 @@ export function PrintScreen() {
             {t('print.sendWa')}
           </a>
         )}
-        {(isSticker || isTest) && (
+        {(isSticker || isTest || isOut) && (
           <span className="text-xs font-semibold text-neutral-700" data-testid="print-real-size">
             {/* القالب الحر بمقاسه، ومن غيره مقاس الإعدادات ← الطباعة (زي اللي بيتطبع) */}
             {t('print.realSize', isSticker && free && plan.h ? { w: plan.w, h: plan.h } : { w: st.w, h: st.h })}
           </span>
         )}
-        <span className="text-xs text-neutral-600">{isSticker || isTest ? t('sticker.printerNote') : thermal || isLabel ? t('print.hintReceipt') : t('print.hintInvoice')}</span>
+        <span className="text-xs text-neutral-600">{isSticker || isTest || isOut ? t('sticker.printerNote') : thermal || isLabel ? t('print.hintReceipt') : t('print.hintInvoice')}</span>
       </div>
 
       {isTest ? (
@@ -260,23 +285,11 @@ export function PrintScreen() {
             </div>
           ))}
         </div>
-      ) : isSticker ? (
+      ) : isSticker || isOut ? (
         <div className="print-sticker" data-testid="print-sticker">
           {Array.from({ length: st.copies }, (_, i) => (
             <div key={i} className="sticker-page mx-auto my-4 w-fit print:m-0">
-              <StickerLabel
-                st={st}
-                testid={i === 0 ? 'sticker' : `sticker-${i + 1}`}
-                data={{
-                  no: noOverride || data.d.order_no,
-                  name: data.c?.name ?? '',
-                  phone: data.c?.phone ?? '',
-                  issue: [data.d.brand, data.d.model].filter(Boolean).join(' ') + (data.d.issue ? ` · ${data.d.issue}` : ''),
-                  cost: data.money?.final != null ? Number(data.money.final) : (data.k?.estimated_cost ?? null),
-                  paid: Number(data.money?.paid ?? 0),
-                  date: data.d.received_at,
-                }}
-              />
+              <TicketSticker kind={isOut ? 'delivery' : 'intake'} st={st} testid={i === 0 ? 'sticker' : `sticker-${i + 1}`} data={ticketData()} shop={ticketShop} qr={isOut && shopPage ? qr : null} />
             </div>
           ))}
         </div>

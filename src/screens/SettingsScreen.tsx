@@ -39,6 +39,7 @@ import { BranchesTab } from './settings/BranchesTab';
 import { RolesTab } from './settings/RolesTab';
 import { AssistantTab } from './settings/AssistantTab';
 import { PublicUrlPanel } from './settings/PublicUrlPanel';
+import { ShopPagePanel } from './settings/ShopPagePanel';
 import { useOnline } from '../ui/useOnline';
 
 const PAY_ICON: Record<PaymentMethod, LucideIcon> = { cash: Banknote, card: CreditCard, bank_transfer: Landmark, wallet: Wallet, instapay: Zap, installments: Smartphone };
@@ -80,6 +81,7 @@ export function SettingsScreen() {
             <fieldset disabled={!online} className="m-0 min-w-0 border-0 p-0">
             <PlanUsage />
             <PublicUrlPanel />
+            <ShopPagePanel />
             <IdentityTab />            </fieldset>
           </Tabs.Content>
         )}

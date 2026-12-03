@@ -41,7 +41,9 @@ test('الاستيكر: المقاسات السبعة كل البيانات جو
     await ps.getByTestId(`preset-${p}`).click();
     await expect(ps.getByTestId('preview-sticker')).toHaveAttribute('data-size', p);
     const r = await fitsInside(page, 'preview-sticker');
-    expect(r, p).toMatchObject({ inside: true, fitsHeight: true, lines: 6 });
+    // استيكر الاستلام: الرأس و4 صفوف (الاسم والعطل والموبايل والجهاز)، وكله جوه
+    expect(r, p).toMatchObject({ inside: true, fitsHeight: true, lines: 5 });
+    expect(await fitsInside(page, 'preview-sticker-out'), `out ${p}`).toMatchObject({ inside: true, fitsHeight: true, lines: 6 });
   }
   // المقاس باليد، والإطار، والإزاحة، والنسخ ← بعد إعادة التحميل زي ما هي
   await ps.getByTestId('sticker-w').fill('45');
@@ -145,15 +147,24 @@ test('طباعة وإرسال في شاشة الاستلام: التلقائي �
   await fillAmount(page.getByRole('dialog'), '200');
   await page.getByRole('dialog').getByRole('button', { name: 'سجّل' }).click();
   await expect(page.getByText('اتسجلت العملية')).toBeVisible();
+  // استيكر الاستلام (على الجهاز): من غير فلوس ولا QR
   await page.goto(`/#/print/sticker/${id}`);
   const st = page.getByTestId('sticker');
-  await expect(st.getByTestId('sticker-total')).toContainText('500');
-  await expect(st.getByTestId('sticker-paid')).toContainText('200');
-  await expect(st.getByTestId('sticker-due')).toContainText('300');
+  await expect(st).toHaveAttribute('data-kind', 'intake');
   await expect(st.getByTestId('sticker-customer')).toHaveText('عميل الطباعة');
   await expect(st.getByTestId('sticker-phone')).toHaveText(phone);
   await expect(st.getByTestId('sticker-issue')).toContainText('شاشة مكسورة');
+  await expect(st.getByTestId('sticker-money')).toHaveCount(0);
   await expect(st.locator('img, svg')).toHaveCount(0); // من غير لوجو ولا QR ولا باركود
+  expect(await fitsInside(page, 'sticker')).toMatchObject({ inside: true, fitsHeight: true });
+  // استيكر التسليم (للعميل): الإجمالي 500 والعربون 200 والباقي 300، ومن غير QR لأن مفيش رابط لصفحة المحل
+  await page.goto(`/#/print/sticker-out/${id}`);
+  const out = page.getByTestId('sticker');
+  await expect(out).toHaveAttribute('data-kind', 'delivery');
+  await expect(out.getByTestId('sticker-total')).toContainText('500');
+  await expect(out.getByTestId('sticker-paid')).toContainText('200');
+  await expect(out.getByTestId('sticker-due')).toContainText('300');
+  await expect(out.getByTestId('sticker-qr')).toHaveCount(0);
   expect(await fitsInside(page, 'sticker')).toMatchObject({ inside: true, fitsHeight: true });
   // ملصق الـ QR للتتبع (منفصل عن الاستيكر)
   await page.goto(`/#/print/label/${id}`);

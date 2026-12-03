@@ -93,30 +93,7 @@ export function remaining(cost: number | null, paid: number): number | null {
   return Math.max(cost - paid, 0);
 }
 
-/**
- * مقاس الخط في الاستيكر عشان كل السطور تدخل في الارتفاع: رقم الصيانة أكبر سطر.
- * بيرجع مقاس كل سطر بالمليمتر. العرض بيتحكم فيه بالـ "..." للكلام الطويل.
- */
-export const STICKER_LINES = [
-  { key: 'order', weight: 1.7 },
-  { key: 'name', weight: 1 },
-  { key: 'phone', weight: 1 },
-  { key: 'issue', weight: 1 },
-  { key: 'money', weight: 0.95 },
-  { key: 'date', weight: 0.85 },
-] as const;
 export const STICKER_PAD_MM = 1.2;
-export const LINE_HEIGHT = 1.12;
-
-export function stickerFont(st: Pick<StickerSettings, 'w' | 'h'>): Record<(typeof STICKER_LINES)[number]['key'], number> {
-  // 4% احتياطي عشان تقريب البكسلات في الطباعة والمعاينة
-  const inner = (st.h - STICKER_PAD_MM * 2) * 0.96;
-  const total = STICKER_LINES.reduce((a, l) => a + l.weight, 0) * LINE_HEIGHT;
-  // ومش أكبر من اللي العرض يستحمله (رقم الطلب 9 حروف تقريبًا)
-  const byWidth = (st.w - STICKER_PAD_MM * 2) / (9 * 0.62 * 1.7);
-  const unit = Math.min(inner / total, byWidth);
-  return Object.fromEntries(STICKER_LINES.map((l) => [l.key, Math.round(unit * l.weight * 100) / 100])) as Record<(typeof STICKER_LINES)[number]['key'], number>;
-}
 
 /** رابط صفحة الطباعة لمستند (embed = جوه إطار مخفي من غير ما تسيب الشاشة) */
 export function printUrl(doc: PrintDoc, deviceId: string, o: { embed?: boolean; no?: string } = {}): string {
