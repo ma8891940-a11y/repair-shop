@@ -74,7 +74,7 @@ test('الاستيكرين: الاستلام من غير QR ولا فلوس، و
   await expect(st.getByTestId('sticker-qr')).toHaveCount(0);
   await expect(st.getByTestId('sticker-money')).toHaveCount(0);
   expect(await oneBit(page)).toEqual([]);
-  await page.screenshot({ path: `test-results/screens/${info.project.name}-sticker-intake.png`, clip: (await st.boundingBox())! });
+  await st.screenshot({ path: `test-results/screens/${info.project.name}-sticker-intake.png` });
 
   // 4) استيكر التسليم: الإجمالي والعربون والباقي (سطر عربون واحد)، والـ QR لصفحة المحل
   await page.goto(`/#/print/sticker-out/${id}`);
@@ -88,7 +88,7 @@ test('الاستيكرين: الاستلام من غير QR ولا فلوس، و
   await expect(out.getByTestId('sticker-qr')).toBeVisible();
   await expect(page.getByTestId('print-go')).toBeEnabled();
   expect(await oneBit(page)).toEqual([]);
-  await page.screenshot({ path: `test-results/screens/${info.project.name}-sticker-delivery.png`, clip: (await out.boundingBox())! });
+  await out.screenshot({ path: `test-results/screens/${info.project.name}-sticker-delivery.png` });
 
   // 5) من غير رابط: الـ QR بيختفي
   await page.goto('/#/settings?tab=shop');
