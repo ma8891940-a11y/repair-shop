@@ -41,7 +41,7 @@ export function ticketDate(d: string | Date): string {
  */
 export function fitFont(text: string, maxMm: number, lines = 1): string {
   // ومفيش كلمة تتكسر في نصها: أطول كلمة لازم تدخل في سطر لوحدها
-  const longest = Math.max(0, ...text.split(/s+/).map((w) => [...w].length));
+  const longest = Math.max(0, ...text.split(/\s+/).map((w) => [...w].length));
   const chars = Math.max(1, Math.ceil([...text].length / lines), longest);
   return `min(${maxMm.toFixed(3)}mm, calc(100cqw / ${(chars * 0.62).toFixed(2)}))`;
 }
