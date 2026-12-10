@@ -42,7 +42,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon-16.png', 'favicon-32.png', 'apple-touch-icon.png'],
       // Web Push: استقبال الإشعارات والضغط عليها (public/push-sw.js)
-      workbox: { importScripts: ['push-sw.js'] },
+      // وأيقونات قطع الغيار (assets/tile-*.png) لازم تتخزن في الكاش عشان متبقاش ناقصة لو البرنامج فتح من غير نت
+      workbox: { importScripts: ['push-sw.js'], globPatterns: ['**/*.{js,css,html}', 'assets/tile-*.png'] },
       manifest: {
         name: 'جوالك | Gawalak',
         short_name: 'جوالك',

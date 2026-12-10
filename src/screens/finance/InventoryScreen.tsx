@@ -41,6 +41,7 @@ import { composeItemName, matches } from '../../lib/itemSearch';
 import { readAllowNegative } from '../../lib/extras';
 import { logoUploadError, prepareLogoUpload } from '../../lib/brandImage';
 import { CategorySelect } from '../CategoriesScreen';
+import { PartIcon } from '../../app/PartIcon';
 
 interface Supplier {
   id: string;
@@ -384,24 +385,29 @@ export function InventoryScreen() {
                       </td>
                     )}
                     <td className="text-fg">
-                      {owner ? (
-                        <button type="button" className="text-start hover:text-accent" onClick={() => setDetail(i)}>
-                          {i.name}
-                        </button>
-                      ) : (
-                        i.name
-                      )}
-                      {(i.unsettled ?? 0) > 0 && (
-                        <span className="ms-2 rounded-full border border-[color-mix(in_srgb,var(--danger)_50%,transparent)] px-1.5 text-2xs text-danger" title={t('item.unsettledHint')} data-testid="item-unsettled">
-                          {t('item.unsettled', { n: f.number(i.unsettled ?? 0) })}
-                        </span>
-                      )}
-                      {i.short && <span className="ms-2 rounded-full border border-[color-mix(in_srgb,var(--warn)_45%,transparent)] px-1.5 text-2xs text-warn">{t('inv.short')}</span>}
-                      {(i.barcode || i.sku) && (
-                        <span className="num ms-2 text-2xs text-fg-3" dir="ltr">
-                          {i.barcode ?? i.sku}
-                        </span>
-                      )}
+                      <div className="flex items-center gap-2">
+                        <PartIcon type={i.item_type} size={48} className="size-6 shrink-0" />
+                        <div className="min-w-0">
+                          {owner ? (
+                            <button type="button" className="text-start hover:text-accent" onClick={() => setDetail(i)}>
+                              {i.name}
+                            </button>
+                          ) : (
+                            i.name
+                          )}
+                          {(i.unsettled ?? 0) > 0 && (
+                            <span className="ms-2 rounded-full border border-[color-mix(in_srgb,var(--danger)_50%,transparent)] px-1.5 text-2xs text-danger" title={t('item.unsettledHint')} data-testid="item-unsettled">
+                              {t('item.unsettled', { n: f.number(i.unsettled ?? 0) })}
+                            </span>
+                          )}
+                          {i.short && <span className="ms-2 rounded-full border border-[color-mix(in_srgb,var(--warn)_45%,transparent)] px-1.5 text-2xs text-warn">{t('inv.short')}</span>}
+                          {(i.barcode || i.sku) && (
+                            <span className="num ms-2 text-2xs text-fg-3" dir="ltr">
+                              {i.barcode ?? i.sku}
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </td>
                     <td className="text-fg-2">
                       {t(`inv.kinds.${i.kind}`)}
@@ -1115,7 +1121,13 @@ function ItemDetailDialog({ item, onOpenChange, suppliers, onDone }: { item: Sto
         {item && <BranchStock item={item} onDone={onDone} />}
         <div className="flex gap-3">
           <label className="group relative grid size-20 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-md border border-dashed border-line bg-sunken/50 text-2xs text-fg-3 hover:border-accent" title={t('inv.image')}>
-            {img ? <img src={img} alt={item?.name ?? ''} className="size-full object-cover" /> : uploading ? t('common.loading') : t('inv.image')}
+            {img ? (
+              <img src={img} alt={item?.name ?? ''} className="size-full object-cover" />
+            ) : uploading ? (
+              t('common.loading')
+            ) : (
+              <PartIcon type={item?.item_type} className="size-full object-contain p-1" />
+            )}
             <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0])} data-testid="item-image" />
           </label>
           <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2">
