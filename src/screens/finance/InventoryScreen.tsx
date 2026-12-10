@@ -386,7 +386,7 @@ export function InventoryScreen() {
                     )}
                     <td className="text-fg">
                       <div className="flex items-center gap-2">
-                        <PartIcon type={i.item_type} size={48} className="size-6 shrink-0" />
+                        <PartIcon type={i.item_type} size={48} className="size-8 shrink-0" />
                         <div className="min-w-0">
                           {owner ? (
                             <button type="button" className="text-start hover:text-accent" onClick={() => setDetail(i)}>
