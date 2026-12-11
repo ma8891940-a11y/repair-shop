@@ -4184,5 +4184,10 @@
       "https": "The link must start with https://",
       "host": "Only a Facebook or WhatsApp link is allowed."
     }
+  },
+  "customerDebt": {
+    "title": "This customer owes money",
+    "body": "Total owed:",
+    "details": "See details"
   }
 }
