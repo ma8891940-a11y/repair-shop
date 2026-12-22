@@ -1,6 +1,27 @@
 # WORKBOARD
 This board tracks work for the Gawalak app. The owner reviews changes through pull requests.
 
+## Current order (22 Dec 2026)
+The owner's instruction file of 22 Dec 2026 is the source of the order. Where it disagrees with the lists below, the instruction file wins. One step = one branch = one PR; the owner merges.
+1. Board back in line with reality (docs only).
+2. Overpayment and one money definition.
+3. The paper the customer takes (receipt: paid, remaining, pickup date).
+4. The drawer can never go below zero.
+5. Today's revenue comes from the ledger.
+6. Remove the AI assistant, the videos and the community.
+7. Delivery proof, stage order, IMEI and early cheques.
+8. Sticker designer: the new default, the reset, and the update prompt.
+9. Phone screens, Arabic text, dates, and the demo checkbox.
+10. The six icons that no part type can use.
+11. Warranty: search, duration, alert, repeat faults.
+12. Finance and shifts, phase one only.
+13. The public tracking page: a random token, and no money.
+14. Forgotten devices at 30 days, and the roles gap.
+15. The deal partner module.
+16. Two extra themes: labni and ramadi.
+17. Profit against cash actually collected, and "حلّل شغلي".
+18. The full test, and the restore test.
+
 ## Rules
 - At the start of every session, read this board and work through "Now" in order. One PR per item, never merge.
 - After each item, update its status here in the same PR and summarize what changed.
@@ -20,6 +41,7 @@ How to read the tags:
 Hard rules for every item below: never merge; never delete data; no secret (Gemini key, Supabase keys, passwords) in code, PR text or chat; the owner puts keys in the dashboards himself; one phase per PR with "what changed" and "how to test" written as a PR comment; real customer data stays out until R1-R4 are done (the current data is demo data).
 
 ### R0. Merge what is already open (owner reviews, Claude Code never merges)
+- Status (22 Dec 2026): done. #55 and #81 to #93, #95, #96 are merged; there are no open PRs. #94 was a temporary break-protection check for #93, closed on purpose, never merged.
 Order: #82 (click-to-select, has a conflict to fix, then "ready to merge"), then #84 (default 40x30 sticker), then #55 (unified select menu, desktop only). #83 and #81 follow their own status. Everything below that touches the receipt or sticker starts only after #82 and #84 are merged, to avoid conflicts in the print designer.
 
 ### Security and release safety (first)
@@ -31,7 +53,7 @@ R1. Security review. [FREE] [SENSITIVE]
 R2. AI assistant: stop showing server/terminal steps to users. [FREE] (audit bug 9, board item 9)
 - Hide the assistant until it is configured; show "coming soon" to non-owners. Remove the "open Terminal / npx supabase functions deploy / GEMINI_API_KEY" text from the assistant page and from device pages.
 - [OWNER] Deploying the assistant Edge Function and adding the Gemini key as a Supabase secret is done by the owner in his own Supabase dashboard (or his own CLI). Claude Code must not ask for the key or store it. [PAID?] Gemini usage may be billed depending on the plan and volume; the owner checks the current Google AI pricing before turning it on. Until then the assistant stays hidden.
-- Status: done in claude/assistant-no-terminal (PR open, waiting for owner review). The model instructions forbid commands, code, SQL and developer steps; a UI filter replaces any code block or command/SQL/Terminal line with "contact support"; the "not enabled" note has no technical steps (owner: contact support, staff: coming soon); two more developer texts removed (Settings > assistant setup, motion tips). The instruction change reaches users only after the owner redeploys the assistant Edge Function; the UI filter works as soon as Vercel deploys.
+- Status: done in #91. The model instructions forbid commands, code, SQL and developer steps; a UI filter replaces any code block or command/SQL/Terminal line with "contact support"; the "not enabled" note has no technical steps (owner: contact support, staff: coming soon); two more developer texts removed (Settings > assistant setup, motion tips). The instruction change reaches users only after the owner redeploys the assistant Edge Function; the UI filter works as soon as Vercel deploys.
 
 R3. Backup and restore. [OWNER] [PAID?]
 - Supabase does not take automatic daily backups on the Free plan; they start on the Pro plan (7-day retention). Point-in-time recovery is a further paid add-on. Source: https://supabase.com/kb/faqs/platform/free-plan-backups and https://supabase.com/features/database-backups (checked Dec 2, 2026; prices change, confirm on the Supabase pricing page).
@@ -40,7 +62,7 @@ R3. Backup and restore. [OWNER] [PAID?]
 
 R4. Blank screen after a new deploy. [FREE] (audit bug 4)
 - Catch the "Failed to fetch dynamically imported module" error and reload once automatically (or show "new version, tap refresh"), and add an Error Boundary so a screen is never blank.
-- Status: cause confirmed (claude/chunk-reload, PR open): a screen file that fails to load (old file gone after a deploy) makes React clear the whole page, because there is no error boundary. Fix done in #90 (waiting for owner review): an error boundary around the app reloads once (at most once per 30 s) when a screen file fails to load, then shows a friendly Arabic message with a refresh button instead of a blank page; any other crash shows a "something went wrong" message.
+- Status: done in #90. Cause: a screen file that fails to load (old file gone after a deploy) made React clear the whole page, because there was no error boundary. Fix: an error boundary around the app reloads once (at most once per 30 s) when a screen file fails to load, then shows a friendly Arabic message with a refresh button instead of a blank page; any other crash shows a "something went wrong" message.
 
 ### Roles and reception (owner's phases 2 and 4)
 R5. Roles and permissions. [SENSITIVE]
@@ -207,22 +229,22 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
 ## Now (in order)
 1. Sticker print flow fixes (found in the Dec 1 live audit of the demo account):
    - The print page (#/print/sticker/<id>) opens the browser print dialog automatically and re-opens it on focus; the "رجوع" path does not leave it without a full reload. Print only on button click and make leaving the page work.
-     - Status: done in #83 (waiting for owner review). Prints only on the button (no auto print, so nothing re-opens on focus); Back works, also from a new tab.
+     - Status: done in #83. Prints only on the button (no auto print, so nothing re-opens on focus); Back works, also from a new tab.
    - The uploaded sticker image loads late on the print page (first render has no image), so auto-print can print without the design. Wait for the image to load before printing.
      - Status: done in #83. Print waits for all images (uploaded design, logo, QR), 3 s max; the button stays disabled until the page is ready.
    - The print page shows the 40x30 sticker small on a white page with an English "None" margin hint and no real-size preview. Add a real-size/sheet preview.
      - Status: partly done in #83. "None" removed; a "real-size preview: W × H mm" line added, and the sticker is shown at 1:1 mm. A sheet-style preview is not done.
    - The designer allows overlapping fields with no warning (they save and print overlapped), and a plain click does not select a field (only drag does). Add click-to-select, an overlap warning or snapping, and a minimum size/font check for 40x30.
-     - Status: overlap warning done in #81 (red outline + field names; saving still allowed). Click-to-select: #82. Minimum size/font check for 40x30: not done yet.
+     - Status: overlap warning done in #81 (red outline + field names; saving still allowed).
      - Status: click-to-select done in #82 (one click on a field in the preview or on its row).
-     - Status: minimum size/font check done in #87 (warning, not a block: font under 6 pt, or a box shorter than one line of its font). Waiting for owner review.
+     - Status: minimum size/font check done in #87 (warning, not a block: font under 6 pt, or a box shorter than one line of its font).
    - After saving a ticket, the success modal has an empty unexplained "رقم محفوظ / اطبعه على الاستيكر" input and scrolls horizontally; the intake form is not cleared after save.
-     - Status: done in claude/intake-saved (PR open, waiting for owner review). The saved-number box is hidden behind a short link with a one-line explanation (opens by itself if a number was saved before), it wraps instead of scrolling sideways, and the intake form is cleared as soon as the save succeeds.
+     - Status: done in #88. The saved-number box is hidden behind a short link with a one-line explanation (opens by itself if a number was saved before), it wraps instead of scrolling sideways, and the intake form is cleared as soon as the save succeeds.
    - Money box inconsistency: ticket page shows "التكلفة النهائية —" and remaining 0 while the estimate is 850, yet the printed sticker shows remaining 850.
-     - Status: done in claude/money-box (PR open, waiting for owner review). With no final cost, the ticket page shows the estimated cost and the estimated remaining (estimate − paid), the same rule the sticker uses. Display only: the ledger and the delivery rule are unchanged.
+     - Status: done in #89. With no final cost, the ticket page shows the estimated cost and the estimated remaining (estimate − paid), the same rule the sticker uses. Display only: the ledger and the delivery rule are unchanged.
    - Note: the two owner-reported bugs (uploaded sticker becomes non-editable; first sticker never changes) could NOT be reproduced on the current build; likely fixed by #64-#76. Close them after the owner confirms.
 2. Sticker templates: add size presets (40x30, 50x30, 60x40) instead of typed mm only, plus a small template gallery:
-   - Status: two fixed tickets from the approved design in claude/two-stickers (PR open, waiting for owner review): intake sticker (no QR, no money, shop name/logo in the QR spot) and delivery sticker (total/deposit/remaining, QR to the optional "Shop page link" in Settings > Shop). Black and white, lines >= 0.3 mm, all 7 sticker sizes. A saved designer template still wins for the intake sticker.
+   - Status: done in #92. Two fixed tickets from the approved design: intake sticker (no QR, no money, shop name/logo in the QR spot) and delivery sticker (total/deposit/remaining, QR to the optional "Shop page link" in Settings > Shop). Black and white, lines >= 0.3 mm, all 7 sticker sizes. A saved designer template still wins for the intake sticker.
    - Status: interim fix done in #84 (spacing only: at least 0.5 mm between lines of the current 8-field 40x30 default). The compact 40x30 and 60x40 templates in this item replace it later.
    - Compact 40x30 device label: big ticket number, short fault, model, customer first name, due date, QR to the tracking page. No cost/paid/remaining (too crowded; the current default crams 8 fields with no QR).
    - 60x40 label: the same plus cost, paid and remaining.
@@ -239,6 +261,17 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
 8. Loading polish: lists and dashboard cards show zeros for seconds before filling, and first load sits on a splash ~15-25 s. Add skeletons and cut the splash.
 9. AI assistant in intake shows "assistant needs a server key" to all users. Show it only to the owner, or hide it until configured.
 10. Mobile (390px): settings selects truncate text (e.g. "صال الاستلام (حراري)"). Fix truncation; layout itself fits.
+11. Overpayment: block a payment above the remaining unless it is confirmed as customer credit, recorded once (step 2).
+12. Paper receipt money: the intake receipt shows paid, remaining and the expected pickup date (step 3).
+13. Negative drawer guard: no spend or close below zero, enforced on the server too (step 4).
+14. Ledger revenue: "today's revenue" and profit from the ledger, the same as the daily report (step 5).
+15. Removals: the AI assistant, the videos and the community, with no data dropped (step 6).
+16. Tracking-page token: a long random token per ticket and no money on the public page by default (step 13).
+17. Deal partner: a partner share per device, from the final cost and price only (step 15).
+18. Themes: labni and ramadi, see R6b (step 16).
+19. Profit vs cash: accounting profit next to cash collected, plus "حلّل شغلي" (step 17).
+20. Warranty module: search, duration per fault type, 21-day alert, repeat-fault counter (step 11).
+21. Shifts phase 1: open and close per payment method, difference with a reason (step 12).
 
 ## Verified already working (Dec 1 code + live check; do NOT rebuild)
 - Customer tracking page with QR on the label.
@@ -251,7 +284,7 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
 - Technician commissions (rates, bonuses, penalties, settled statement) since C5; payment plans (installments) with due tracking.
 
 ## Next (from the MobiCareX / QuickSale competitor study, merged with the above)
-- Customer debt reminder (owner request, Dec 3): claude/customer-debt, PR open, waiting for owner review. One server number per customer (ledger receivable, same as the statement), warning banner on intake and the customer profile for owner/reception, hidden from technicians and the public tracking page. SQL: 0092_customer_debt.sql (upgrade_part_7.sql).
+- Customer debt reminder (owner request, Dec 3): done in #93. One server number per customer (ledger receivable, same as the statement), warning banner on intake and the customer profile for owner/reception, hidden from technicians and the public tracking page. SQL: 0092_customer_debt.sql (upgrade_part_7.sql).
 - Mobile bottom-sheet menu (task 66 part 2): its own PR, tested on a real phone first. #55 ships the new menu on desktop only.
 - Technician accounts: compare with MobiCareX's settled statement view (advances, bonuses, penalties, withdrawals in one screen) and close the gap only.
 - Customer live account statement (QuickSale): a secure link where a regular customer sees their own devices, payments and balance. The wholesale portal exists; the regular customer history does not.
@@ -273,3 +306,5 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
 
 ## Done
 - Print designer 50.7a-d, sticker redesign 50.10a-d (#68-#76), PROGRESS update (#77).
+- Rules and board: #79, #80, #85, #86. Unified select menu (desktop): #55.
+- Print flow (#83), sticker overlap/size warnings (#81, #87), click-to-select (#82), interim 40x30 spacing (#84), intake-saved dialog (#88), estimated-remaining money box (#89), blank-screen reload (#90), assistant without terminal steps (#91), two ticket stickers (#92), customer-debt banner (#93), part icons in the inventory list (#95, #96).
