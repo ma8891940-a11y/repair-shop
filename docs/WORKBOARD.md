@@ -4,7 +4,7 @@ This board tracks work for the Gawalak app. The owner reviews changes through pu
 ## Current order (22 Dec 2026)
 The owner's instruction file of 22 Dec 2026 is the source of the order. Where it disagrees with the lists below, the instruction file wins. One step = one branch = one PR; the owner merges.
 1. Board back in line with reality (docs only).
-2. Overpayment and one money definition.
+2. Overpayment and one money definition. Customer balance split (point 4, owner decision 22 Dec): migration 0093 customer_money (read only) + statement, balances and dashboard alert; claude/customer-balance, PR open, waiting for owner review.
 3. The paper the customer takes (receipt: paid, remaining, pickup date).
 4. The drawer can never go below zero.
 5. Today's revenue comes from the ledger.

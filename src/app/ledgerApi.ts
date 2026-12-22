@@ -108,6 +108,14 @@ export interface StockRow {
   /** S6: كمية اتباعت من غير رصيد ولسه محتاجة تسوية */
   unsettled?: number;
 }
+/** رصيد العميل متقسّم (customer_money، 0093): دين فعلي، وعربون على أجهزة لسه ما اتسلمتش، ورصيد ليه. مفيش رقم بالسالب */
+export interface CustomerMoney {
+  customer_id: string;
+  debt: number;
+  deposits: number;
+  credit: number;
+}
+
 export interface DeviceMoney {
   final: number | null;
   paid: number;

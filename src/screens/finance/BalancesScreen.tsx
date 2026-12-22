@@ -11,7 +11,7 @@ import { useLoad, must } from '../../app/useLoad';
 import { useMe } from '../../app/auth';
 import { usePerms } from '../../app/perms';
 import { useBranch } from '../../app/branch';
-import { rpc, useAccountName } from '../../app/ledgerApi';
+import { rpc, useAccountName, type CustomerMoney } from '../../app/ledgerApi';
 import { PeriodFilter, usePeriod } from '../../app/finance/PeriodFilter';
 import { useFormat } from '../../i18n/format';
 import { Panel, PanelHeader } from '../../ui/Panel';
@@ -27,6 +27,8 @@ interface Row {
   account: string;
   balance: number;
   oldest: string | null;
+  deposits?: number;
+  credit?: number;
 }
 
 function Back() {
@@ -51,16 +53,28 @@ export function BalancesScreen() {
   const kind = (kinds.includes(k as BalKind) ? k : 'customers') as BalKind;
   const br = useBranch();
   const { data, error, loading, reload } = useLoad(async () => {
-    const rows = await rpc<Row[]>('party_balances', { p_kind: kind });
+    let rows = await rpc<Row[]>('party_balances', { p_kind: kind });
+    // العملاء من customer_money (0093): الدين والعربون والرصيد منفصلين. العربون على جهاز لسه عندنا مش رصيد وما بيطرحش من الدين،
+    // وعميل دينه = عربونه (رصيد القيود صفر) بيفضل باين
+    if (kind === 'customers') {
+      const old = new Map(rows.map((r) => [r.party_id, r]));
+      rows = (await rpc<CustomerMoney[]>('customer_money'))
+        .map((x) => ({ party_type: 'customer' as const, party_id: x.customer_id, name: old.get(x.customer_id)?.name ?? null, account: old.get(x.customer_id)?.account ?? 'ar', balance: Number(x.debt), oldest: old.get(x.customer_id)?.oldest ?? null, deposits: Number(x.deposits), credit: Number(x.credit) }))
+        .sort((a, b) => b.balance - a.balance || b.credit - a.credit || b.deposits - a.deposits);
+    }
     const ids = rows.filter((r) => r.party_type === 'customer').map((r) => r.party_id);
-    const phones = ids.length ? must(await supabase.from('customers').select('id, phone').in('id', ids)) as { id: string; phone: string }[] : [];
-    return { rows, phones: new Map(phones.map((p) => [p.id, p.phone])) };
+    const people = ids.length ? must(await supabase.from('customers').select('id, name, phone').in('id', ids)) as { id: string; name: string; phone: string }[] : [];
+    const names = new Map(people.map((p) => [p.id, p.name]));
+    return { rows: rows.map((r) => (r.name || r.party_type !== 'customer' ? r : { ...r, name: names.get(r.party_id) ?? null })), phones: new Map(people.map((p) => [p.id, p.phone])) };
   }, [kind, br.working?.id]);
   const [wa, setWa] = useState<MessageTarget | null>(null);
   useLiveRefresh(reload);
   const rows = (data?.rows ?? []).map((r) => ({ ...r, balance: Number(r.balance) }));
   useSensitiveNames(rows.filter((r) => r.party_type === 'customer').map((r) => r.name));
   const total = rows.reduce((a, r) => a + r.balance, 0);
+  const deposits = rows.reduce((a, r) => a + (r.deposits ?? 0), 0);
+  const credit = rows.reduce((a, r) => a + (r.credit ?? 0), 0);
+  const cust = kind === 'customers';
   return (
     <div className="max-w-4xl">
       <Back />
@@ -79,8 +93,9 @@ export function BalancesScreen() {
                 ...(kind === 'employees' ? [{ header: t('export.cols.account') }] : []),
                 { header: t('export.cols.oldest'), type: 'date' as const },
                 { header: t('fin.cols.amount'), type: 'money' as const, total: true },
+                ...(cust ? [{ header: t('fin.depositsTag'), type: 'money' as const, total: true }, { header: t('fin.creditTag'), type: 'money' as const, total: true }] : []),
               ],
-              rows: rows.map((r) => [r.name, ...(kind === 'customers' ? [data?.phones.get(r.party_id) ?? ''] : []), ...(kind === 'employees' ? [accName({ code: r.account, name: null })] : []), r.balance > 0 ? r.oldest : null, r.balance]),
+              rows: rows.map((r) => [r.name, ...(kind === 'customers' ? [data?.phones.get(r.party_id) ?? ''] : []), ...(kind === 'employees' ? [accName({ code: r.account, name: null })] : []), r.balance > 0 ? r.oldest : null, r.balance, ...(cust ? [r.deposits ?? 0, r.credit ?? 0] : [])]),
             })}
           />
         }
@@ -107,11 +122,25 @@ export function BalancesScreen() {
           <PanelHeader
             title={t('fin.total')}
             actions={
-              <span className="num text-md text-fg">
+              <span className="num text-md text-fg" data-testid="balances-total">
                 {f.money(total)} <span className="font-sans text-2xs text-fg-3">{f.currency(shop.currency)}</span>
               </span>
             }
           />
+          {cust && (deposits > 0 || credit > 0) && (
+            <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 border-b border-glass-border px-4 py-2 text-xs text-fg-3">
+              {deposits > 0 && (
+                <span data-testid="balances-deposits">
+                  {t('fin.depositsTotal')}: <span className="num text-fg-2">{f.money(deposits)}</span>
+                </span>
+              )}
+              {credit > 0 && (
+                <span data-testid="balances-credit">
+                  {t('fin.creditTotal')}: <span className="num text-ok">{f.money(credit)}</span>
+                </span>
+              )}
+            </div>
+          )}
           <ul className="divide-y divide-glass-border">
             {rows.map((r) => (
               <li key={`${r.party_id}-${r.account}`} className="flex items-center">
@@ -125,7 +154,19 @@ export function BalancesScreen() {
                       {t('fin.oldest', { d: f.days(daysSince(r.oldest, new Date())) })}
                     </span>
                   )}
-                  <span className={cn('num w-24 text-end', r.balance < 0 ? 'text-warn' : 'text-fg')}>{f.money(r.balance)}</span>
+                  {cust && !!r.deposits && (
+                    <span className="text-2xs text-fg-3" data-testid="balance-deposits">
+                      {t('fin.depositsTag')} <span className="num">{f.money(r.deposits)}</span>
+                    </span>
+                  )}
+                  {cust && r.credit ? (
+                    <span className="flex w-28 items-center justify-end gap-1.5" data-testid="balance-credit">
+                      <span className="text-2xs text-fg-3">{t('fin.creditTag')}</span>
+                      <span className="num text-ok">{f.money(r.credit)}</span>
+                    </span>
+                  ) : (
+                    <span className={cn('num w-24 text-end', r.balance < 0 ? 'text-warn' : 'text-fg')}>{f.money(r.balance)}</span>
+                  )}
                 </Link>
                 {kind === 'customers' && r.balance > 0 && data?.phones.get(r.party_id) && (
                   <button
