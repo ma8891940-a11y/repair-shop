@@ -4,7 +4,7 @@ import { AlertTriangle, HandCoins } from 'lucide-react';
 import { useLoad } from './useLoad';
 import { useMe } from './auth';
 import { useLiveRefresh } from './AppShell';
-import { rpc, type StockRow } from './ledgerApi';
+import { rpc, type CustomerMoney, type StockRow } from './ledgerApi';
 import { useFormat } from '../i18n/format';
 import { cn } from '../ui/cn';
 
@@ -14,8 +14,9 @@ export function OwnerAlerts() {
   const f = useFormat();
   const { shop } = useMe();
   const { data, reload } = useLoad(async () => {
-    const [items, debts] = await Promise.all([rpc<StockRow[]>('items_stock'), rpc<{ balance: number }[]>('party_balances', { p_kind: 'customers' })]);
-    const pos = debts.map((d) => Number(d.balance)).filter((b) => b > 0);
+    // الدين الفعلي من customer_money (0093): العربون على جهاز لسه عندنا ما بيقللش الدين
+    const [items, debts] = await Promise.all([rpc<StockRow[]>('items_stock'), rpc<CustomerMoney[]>('customer_money')]);
+    const pos = debts.map((d) => Number(d.debt)).filter((b) => b > 0);
     return { short: items.filter((i) => i.short).length, debtors: pos.length, debt: pos.reduce((a, b) => a + b, 0) };
   }, []);
   useLiveRefresh(reload);

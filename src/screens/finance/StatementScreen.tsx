@@ -9,7 +9,7 @@ import { PageHeader, useLiveRefresh } from '../../app/AppShell';
 import { useBranch } from '../../app/branch';
 import { useLoad, must } from '../../app/useLoad';
 import { useMe } from '../../app/auth';
-import { rpc, useAccountName, type Move, type Statement, type StatementKind } from '../../app/ledgerApi';
+import { rpc, useAccountName, type Move, type Statement, type StatementKind, type CustomerMoney } from '../../app/ledgerApi';
 import { OpDialog, type Op, type OpFixed } from '../../app/finance/OpDialog';
 import { PeriodFilter, usePeriod } from '../../app/finance/PeriodFilter';
 import { CloseDrawerDialog } from '../../app/finance/CloseDrawerDialog';
@@ -38,6 +38,8 @@ interface Head {
   phone?: string;
   balance: number;
   fixed: OpFixed;
+  /** العميل بس: الدين والعربون والرصيد منفصلين (من غير دين بالسالب) */
+  money?: { debt: number; deposits: number; credit: number };
 }
 
 /** كشف حساب: خزنة أو عميل أو مورد أو موظف. كل الحركات بالترتيب والرصيد بعد كل حركة */
@@ -73,7 +75,9 @@ export function StatementScreen() {
       head = { title: accName(a), sub: a ? t(`payments.${a.method}`, { defaultValue: a.method }) : '', balance, fixed: { cashbox: id } };
     } else if (kind === 'customer') {
       const c = must(await supabase.from('customers').select('id, name, phone').eq('id', id).maybeSingle()) as { id: string; name: string; phone: string } | null;
-      head = { title: c?.name ?? '', phone: c?.phone, balance, fixed: c ? { customer: { id: c.id, name: c.name } } : {} };
+      // من غير صلاحية العملاء الدالة بترفض: الكشف يفضل شغال بالرصيد العادي
+      const m = await rpc<CustomerMoney[]>('customer_money', { p_customer: id }).then((r) => r[0] ?? { debt: 0, deposits: 0, credit: 0 }, () => null);
+      head = { title: c?.name ?? '', phone: c?.phone, balance, fixed: c ? { customer: { id: c.id, name: c.name } } : {}, money: m ? { debt: Number(m.debt), deposits: Number(m.deposits), credit: Number(m.credit) } : undefined };
     } else if (kind === 'supplier') {
       const s = must(await supabase.from('suppliers').select('id, name, phone').eq('id', id).maybeSingle()) as { id: string; name: string; phone: string | null } | null;
       head = { title: s?.name ?? '', phone: s?.phone ?? undefined, balance, fixed: s ? { supplier: { id: s.id, name: s.name } } : {} };
@@ -178,10 +182,27 @@ export function StatementScreen() {
         actions={
           h && (
             <div className="text-end">
-              <div className="readout-label">{t(`fin.balanceOf.${kind}`)}</div>
-              <div className={cn('num text-xl font-semibold', h.balance < 0 ? 'text-danger' : 'text-fg')} data-testid="statement-balance">
-                {f.money(h.balance)} <span className="font-sans text-xs font-normal text-fg-3">{cur}</span>
-              </div>
+              {h.money ? (
+                <>
+                  <div className="readout-label">{h.money.credit > 0 ? t('fin.balanceCredit') : t(`fin.balanceOf.${kind}`)}</div>
+                  <div className={cn('num text-xl font-semibold', h.money.credit > 0 ? 'text-ok' : 'text-fg')} data-testid="statement-balance" data-credit={h.money.credit > 0 ? 'true' : undefined}>
+                    {f.money(h.money.credit > 0 ? h.money.credit : h.money.debt)} <span className="font-sans text-xs font-normal text-fg-3">{cur}</span>
+                  </div>
+                  {h.money.deposits > 0 && (
+                    <div className="text-2xs text-fg-3" data-testid="statement-deposits">
+                      {t('fin.depositsTotal')}: <span className="num text-fg-2">{f.money(h.money.deposits)}</span>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div className="readout-label">{t(`fin.balanceOf.${kind}`)}</div>
+                  <div className={cn('num text-xl font-semibold', h.balance < 0 ? 'text-danger' : 'text-fg')} data-testid="statement-balance">
+                    {/* العميل من غير صلاحية الدالة: مفيش رقم بالسالب */}
+                    {f.money(kind === 'customer' ? Math.max(h.balance, 0) : h.balance)} <span className="font-sans text-xs font-normal text-fg-3">{cur}</span>
+                  </div>
+                </>
+              )}
             </div>
           )
         }

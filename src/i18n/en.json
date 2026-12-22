@@ -1262,6 +1262,11 @@
     "history": "Recent closings"
   },
   "fin": {
+    "balanceCredit": "Customer credit",
+    "creditTag": "In credit",
+    "creditTotal": "Customer credit",
+    "depositsTag": "Deposit",
+    "depositsTotal": "Deposits on devices still here",
     "overTitle": "The amount is more than the remaining",
     "overDetail": "Remaining {{due}}, extra {{extra}}.",
     "overConfirm": "Record the extra as customer credit",
@@ -1478,7 +1483,7 @@
       "employees": "Employees"
     },
     "balancesSub": {
-      "customers": "Every customer who owes (negative = prepaid).",
+      "customers": "Every customer who owes, with deposits on devices still here and customer credit shown separately.",
       "suppliers": "Every supplier you owe.",
       "employees": "Advances and salaries due per employee."
     },
