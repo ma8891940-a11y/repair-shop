@@ -55,3 +55,21 @@ export function assertPiasters(v: number): void {
     throw new Error(`AMOUNT_NOT_INTEGER_MINOR_UNITS: ${v}`);
   }
 }
+
+/**
+ * فلوس التذكرة من مكان واحد (الخطوة 2): كل شاشة بتعرض إجمالي/مدفوع/باقي بتاخدهم من هنا.
+ * الباقي عمره ما يبقى بالسالب: الزيادة رصيد للعميل (credit) وبتتحسب مرة واحدة بس.
+ * total = null يعني لسه مفيش سعر: الباقي مش معروف، والعربون مش زيادة.
+ */
+export function ticketMoney(total: Piasters | null, paid: Piasters): { total: Piasters | null; paid: Piasters; remaining: Piasters | null; credit: Piasters } {
+  if (total != null) assertPiasters(total);
+  assertPiasters(paid);
+  if (total == null) return { total, paid, remaining: null, credit: 0 };
+  return { total, paid, remaining: Math.max(total - paid, 0), credit: Math.max(paid - total, 0) };
+}
+
+/** رصيد عميل من القيود (الذمم): الموجب دين عليه، والسالب رصيد له. ممنوع "دين بالسالب" في العرض */
+export function splitBalance(balance: Piasters): { debt: Piasters; credit: Piasters } {
+  assertPiasters(balance);
+  return { debt: Math.max(balance, 0), credit: Math.max(-balance, 0) };
+}

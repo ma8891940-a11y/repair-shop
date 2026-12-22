@@ -27,6 +27,7 @@ import { Panel } from '../../ui/Panel';
 import { Button } from '../../ui/Button';
 import { EmptyState, ErrorState, Skeleton } from '../../ui/Feedback';
 import { cn } from '../../ui/cn';
+import { splitBalance } from '../../lib/money';
 
 const KINDS: StatementKind[] = ['cashbox', 'customer', 'supplier', 'employee', 'partner', 'linked'];
 type Dir = 'all' | 'in' | 'out';
@@ -73,7 +74,7 @@ export function StatementScreen() {
       head = { title: accName(a), sub: a ? t(`payments.${a.method}`, { defaultValue: a.method }) : '', balance, fixed: { cashbox: id } };
     } else if (kind === 'customer') {
       const c = must(await supabase.from('customers').select('id, name, phone').eq('id', id).maybeSingle()) as { id: string; name: string; phone: string } | null;
-      head = { title: c?.name ?? '', phone: c?.phone, balance, fixed: c ? { customer: { id: c.id, name: c.name } } : {} };
+      head = { title: c?.name ?? '', phone: c?.phone, balance, fixed: c ? { customer: { id: c.id, name: c.name }, due: splitBalance(balance).debt } : {} };
     } else if (kind === 'supplier') {
       const s = must(await supabase.from('suppliers').select('id, name, phone').eq('id', id).maybeSingle()) as { id: string; name: string; phone: string | null } | null;
       head = { title: s?.name ?? '', phone: s?.phone ?? undefined, balance, fixed: s ? { supplier: { id: s.id, name: s.name } } : {} };
@@ -178,10 +179,21 @@ export function StatementScreen() {
         actions={
           h && (
             <div className="text-end">
-              <div className="readout-label">{t(`fin.balanceOf.${kind}`)}</div>
-              <div className={cn('num text-xl font-semibold', h.balance < 0 ? 'text-danger' : 'text-fg')} data-testid="statement-balance">
-                {f.money(h.balance)} <span className="font-sans text-xs font-normal text-fg-3">{cur}</span>
-              </div>
+              {kind === 'customer' && h.balance < 0 ? (
+                <>
+                  <div className="readout-label">{t('fin.balanceCredit')}</div>
+                  <div className="num text-xl font-semibold text-ok" data-testid="statement-balance" data-credit="true">
+                    {f.money(splitBalance(h.balance).credit)} <span className="font-sans text-xs font-normal text-fg-3">{cur}</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="readout-label">{t(`fin.balanceOf.${kind}`)}</div>
+                  <div className={cn('num text-xl font-semibold', h.balance < 0 ? 'text-danger' : 'text-fg')} data-testid="statement-balance">
+                    {f.money(h.balance)} <span className="font-sans text-xs font-normal text-fg-3">{cur}</span>
+                  </div>
+                </>
+              )}
             </div>
           )
         }

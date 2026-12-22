@@ -9,7 +9,7 @@ import { readPrint, stickerLayout, stickerPreset, STICKER_PRESET_KINDS, type Sti
 import { sampleDevice } from '../../app/print/sample';
 import { FreePage, fieldCaps, useBgUrl } from '../../app/print/engine';
 import { pagePlan } from '../../lib/printEngine';
-import { remaining } from '../../lib/printPlan';
+import { ticketMoney } from '../../lib/money';
 import { useFormat } from '../../i18n/format';
 import { useBranding } from '../../app/brand/branding';
 import { BackgroundPicker } from './BackgroundPicker';
@@ -152,7 +152,7 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
     imei: <span dir="ltr">{s.d.imei}</span>,
     price: money(s.money.final),
     paid: money(s.money.paid),
-    remaining: money(remaining(s.money.final, s.money.paid)),
+    remaining: money(ticketMoney(s.money.final, s.money.paid).remaining),
     date: f.date(s.d.received_at),
     shopName: shop.name,
     shopPhone: <span dir="ltr">{shop.phone}</span>,

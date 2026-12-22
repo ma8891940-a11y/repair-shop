@@ -51,6 +51,8 @@ test('الأقساط: خطة 3 أقساط ← متأخر ← الجرس ← دف
   // 3) دفعة 150: الأول اتقفل، والتاني اتدفع منه 50، والمتأخر راح
   await page.getByRole('button', { name: 'تسجيل دفعة' }).click();
   await fillAmount(page.getByRole('dialog'), '150');
+  // العميل مالوش دين في الذمم (الخطة لوحدها)، فالدفعة رصيد له: لازم تأكيد (الخطوة 2)
+  await page.getByRole('dialog').getByText('تسجيل الزيادة كرصيد للعميل').click();
   await page.getByRole('dialog').getByRole('button', { name: 'سجّل', exact: true }).click();
   await expect(page.getByText('اتسجلت العملية').first()).toBeVisible();
   await expect(plan).toContainText('اتدفع 150 من 300');
@@ -68,6 +70,8 @@ test('الأقساط: خطة 3 أقساط ← متأخر ← الجرس ← دف
   await afterSplash(page);
   await page.getByRole('button', { name: 'تسجيل دفعة' }).click();
   await fillAmount(page.getByRole('dialog'), '150');
+  // العميل مالوش دين في الذمم (الخطة لوحدها)، فالدفعة رصيد له: لازم تأكيد (الخطوة 2)
+  await page.getByRole('dialog').getByText('تسجيل الزيادة كرصيد للعميل').click();
   await page.getByRole('dialog').getByRole('button', { name: 'سجّل', exact: true }).click();
   await expect(page.getByText('اتسجلت العملية').first()).toBeVisible();
   await expect(panel.getByTestId('plan-row')).toHaveAttribute('data-status', 'done');

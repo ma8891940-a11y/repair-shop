@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PRINT, pageSize, printUrl, readPrint, readSticker, remaining, STICKER_PRESETS } from './printPlan';
+import { DEFAULT_PRINT, pageSize, printUrl, readPrint, readSticker, STICKER_PRESETS } from './printPlan';
 
 // S5 (تعديل): الاستيكر الصغير، والمقاسات، واللي بيتعمل تلقائي بعد الاستلام
 describe('إعدادات الطباعة', () => {
@@ -17,11 +17,6 @@ describe('إعدادات الطباعة', () => {
     expect(readSticker({ w: 200, h: 5, dx: -30, dy: 2.345, copies: 0 })).toEqual({ w: 120, h: 10, frame: false, dx: -10, dy: 2.3, copies: 1 });
     expect(readSticker({ w: '40' })).toMatchObject({ w: 40 });
     expect(pageSize('sticker', readSticker({ w: 38, h: 25 }))).toBe('38mm 25mm');
-  });
-  it('الباقي = التكلفة − المقدم، بأعداد صحيحة ومش أقل من صفر', () => {
-    expect(remaining(50_000, 20_000)).toBe(30_000);
-    expect(remaining(50_000, 60_000)).toBe(0);
-    expect(remaining(null, 100)).toBeNull();
   });
   it('رابط الطباعة جوه الإطار المخفي', () => {
     expect(printUrl('sticker', 'd1', { embed: true, no: '77' })).toBe('/print/sticker/d1?embed=1&no=77');

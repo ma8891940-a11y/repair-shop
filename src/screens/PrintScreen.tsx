@@ -4,7 +4,8 @@ import { useBackground } from '../app/stage';
 import { trackingUrl, waLink } from '../lib/messages';
 import { appBase } from '../lib/publicUrl';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { pageSize, readPrint, remaining, type PrintDoc } from '../lib/printPlan';
+import { pageSize, readPrint, type PrintDoc } from '../lib/printPlan';
+import { ticketMoney } from '../lib/money';
 import { defaultBlocks, normalizeBlocks, type Block, type BlockKey, type Size, type TemplateDoc } from '../lib/printTemplate';
 import { blockStyle } from '../lib/printEngine';
 import { FlowBg, FreePage, Offset, PageStyle, fieldCaps, loadForPrint, loadTemplate, printWhenLoaded, useBack, useDocPlan, type LoadedTemplate } from '../app/print/engine';
@@ -200,7 +201,7 @@ export function PrintScreen() {
       qr: qr ? <img src={qr} alt="" style={{ height: '100%', width: 'auto' }} /> : null,
       price: isReceipt ? money(data.k?.estimated_cost) : money(total),
       paid: money(data.money?.paid),
-      remaining: money(data.money?.due),
+      remaining: money(data.money ? (ticketMoney(data.money.final, Number(data.money.paid)).remaining ?? 0) : null),
       parts: data.parts.map((x) => `${x.name} × ${Number(x.qty)}`).join(tl('common.sep')),
     };
   };
@@ -209,7 +210,7 @@ export function PrintScreen() {
     if (!data) return {};
     const cost = data.money?.final != null ? Number(data.money.final) : (data.k?.estimated_cost ?? null);
     const paid = Number(data.money?.paid ?? 0);
-    const due = remaining(cost, paid);
+    const due = ticketMoney(cost, paid).remaining;
     const money = (n: number | null) => <span className="num" dir="ltr">{n == null ? '—' : f.money(n)}</span>;
     return { ...freeValues(), orderNo: <span dir="ltr">{noOverride || data.d.order_no}</span>, date: f.date(data.d.received_at), price: money(cost), paid: money(paid), remaining: money(due) };
   };
@@ -226,7 +227,7 @@ export function PrintScreen() {
       fault: data.d.issue ?? '',
       total: cost,
       deposit: paid,
-      remaining: remaining(cost, paid),
+      remaining: ticketMoney(cost, paid).remaining,
     };
   };
   // الحرارية: اللوجو الأبيض والأسود لو موجود، وإلا الملوّن (بيتحوّل أبيض وأسود)
@@ -389,7 +390,7 @@ export function PrintScreen() {
                 case 'paid':
                   return !isReceipt && data.money ? row(x, t('print.paid'), `${f.money(Number(data.money.paid))} ${cur}`, { mono: true, testid: 'invoice-paid' }) : null;
                 case 'remaining':
-                  return !isReceipt && data.money ? row(x, t('print.remaining'), `${f.money(Number(data.money.due))} ${cur}`, { mono: true, testid: 'invoice-due' }) : null;
+                  return !isReceipt && data.money ? row(x, t('print.remaining'), `${f.money(ticketMoney(data.money.final, Number(data.money.paid)).remaining ?? 0)} ${cur}`, { mono: true, testid: 'invoice-due' }) : null;
                 case 'warranty':
                   return !isReceipt ? row(x, t('print.warranty'), shop.warranty_days > 0 ? t('print.warrantyDays', { n: shop.warranty_days }) : t('print.noWarranty')) : null;
                 case 'terms':
