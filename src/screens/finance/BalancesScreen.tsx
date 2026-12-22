@@ -17,7 +17,6 @@ import { useFormat } from '../../i18n/format';
 import { Panel, PanelHeader } from '../../ui/Panel';
 import { EmptyState, ErrorState, Skeleton } from '../../ui/Feedback';
 import { cn } from '../../ui/cn';
-import { splitBalance } from '../../lib/money';
 import { ExportMenu } from '../../app/exporting';
 import { useSensitiveNames } from '../../app/assist';
 
@@ -61,10 +60,7 @@ export function BalancesScreen() {
   useLiveRefresh(reload);
   const rows = (data?.rows ?? []).map((r) => ({ ...r, balance: Number(r.balance) }));
   useSensitiveNames(rows.filter((r) => r.party_type === 'customer').map((r) => r.name));
-  // العملاء: الديون والرصيد اللي ليهم كل واحد لوحده (من غير ما الرصيد يتطرح من الديون)
-  const split = kind === 'customers';
-  const total = split ? rows.reduce((a, r) => a + splitBalance(r.balance).debt, 0) : rows.reduce((a, r) => a + r.balance, 0);
-  const credit = split ? rows.reduce((a, r) => a + splitBalance(r.balance).credit, 0) : 0;
+  const total = rows.reduce((a, r) => a + r.balance, 0);
   return (
     <div className="max-w-4xl">
       <Back />
@@ -111,19 +107,11 @@ export function BalancesScreen() {
           <PanelHeader
             title={t('fin.total')}
             actions={
-              <span className="num text-md text-fg" data-testid="balances-total">
+              <span className="num text-md text-fg">
                 {f.money(total)} <span className="font-sans text-2xs text-fg-3">{f.currency(shop.currency)}</span>
               </span>
             }
           />
-          {credit > 0 && (
-            <div className="flex items-center justify-between border-b border-glass-border px-4 py-2 text-sm">
-              <span className="text-fg-3">{t('fin.creditTotal')}</span>
-              <span className="num text-ok" data-testid="balances-credit">
-                {f.money(credit)} <span className="font-sans text-2xs text-fg-3">{f.currency(shop.currency)}</span>
-              </span>
-            </div>
-          )}
           <ul className="divide-y divide-glass-border">
             {rows.map((r) => (
               <li key={`${r.party_id}-${r.account}`} className="flex items-center">
@@ -137,14 +125,7 @@ export function BalancesScreen() {
                       {t('fin.oldest', { d: f.days(daysSince(r.oldest, new Date())) })}
                     </span>
                   )}
-                  {split && r.balance < 0 ? (
-                    <span className="flex w-28 items-center justify-end gap-1.5" data-testid="balance-credit">
-                      <span className="text-2xs text-fg-3">{t('fin.creditTag')}</span>
-                      <span className="num text-ok">{f.money(splitBalance(r.balance).credit)}</span>
-                    </span>
-                  ) : (
-                    <span className={cn('num w-24 text-end', r.balance < 0 ? 'text-warn' : 'text-fg')}>{f.money(r.balance)}</span>
-                  )}
+                  <span className={cn('num w-24 text-end', r.balance < 0 ? 'text-warn' : 'text-fg')}>{f.money(r.balance)}</span>
                 </Link>
                 {kind === 'customers' && r.balance > 0 && data?.phones.get(r.party_id) && (
                   <button

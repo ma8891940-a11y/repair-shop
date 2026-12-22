@@ -73,7 +73,10 @@ export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCos
   const due = data ? (ticketMoney(data.final, paid).remaining ?? 0) : 0;
   const estDue = ticketMoney(estimate ?? null, paid).remaining ?? 0;
   // حد الدفعة: الباقي على النهائية، وإلا على المتوقعة. من غير سعر خالص مفيش حد (العربون عادي)
-  const payLimit = data ? ticketMoney(data.final ?? estimate ?? null, paid).remaining : null;
+  // لو التحميل فشل بعدين (النت فصل) بنفضل على آخر حد معروف، عشان النافذة المفتوحة ما تعديش زيادة من غير تأكيد
+  const lastLimit = useRef<number | null>(null);
+  if (data) lastLimit.current = ticketMoney(data.final ?? estimate ?? null, paid).remaining;
+  const payLimit = lastLimit.current;
 
   return (
     <Panel>

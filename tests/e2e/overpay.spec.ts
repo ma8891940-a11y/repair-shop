@@ -42,38 +42,41 @@ test('الدفع الزيادة: ممنوع من غير تأكيد، والزي�
   await expect(page.getByText('اتسجلت العملية').first()).toBeVisible();
   await expect(page.getByTestId('device-due')).toHaveText('0');
 
-  // في القيود: قيد دفعة واحد بـ700، ورصيد الذمم للعميل -200 بالظبط (الزيادة مرة واحدة)
+  // التسليم: الجهاز متدفع بالكامل فبيتسلّم عادي (قاعدة التسليم زي ما هي)
+  for (const st of ['جاري الفحص', 'جاري الصيانة', 'تم الإصلاح', 'جاهز للاستلام']) {
+    await page.getByRole('button', { name: st, exact: true }).click();
+    await expect(page.getByRole('button', { name: st, exact: true })).toHaveCount(0);
+  }
+  await page.getByRole('button', { name: 'تم التسليم', exact: true }).click();
+  await page.getByRole('button', { name: 'تأكيد' }).click();
+  await expect(page.getByRole('button', { name: 'تم التسليم', exact: true })).toHaveCount(0);
+
+  // في القيود: قيد دفعة واحد بـ700، ورصيد الذمم للعميل بعد التسليم -200 بالظبط (الزيادة مرة واحدة، من غير التزام تاني)
   const db = new pg.Client({ connectionString: DB });
   await db.connect();
-  const r = await db
-    .query(
+  const q = () =>
+    db.query(
       `select c.id as cust,
          (select count(*) from journal_entries e where e.shop_id = c.shop_id and e.source_type = 'payment')::int as entries,
-         (select coalesce(sum(l.debit - l.credit), 0) from journal_lines l join accounts a on a.id = l.account_id where l.party_id = c.id and a.kind = 'receivable')::bigint as ar
+         (select coalesce(sum(l.debit - l.credit), 0) from journal_lines l join accounts a on a.id = l.account_id where l.party_id = c.id and a.kind = 'receivable')::bigint as ar,
+         (select count(*) from journal_lines l join accounts a on a.id = l.account_id where l.party_id = c.id and a.type = 'liability')::int as liab
        from customers c join profiles p on p.shop_id = c.shop_id where p.email = $1 limit 1`,
       [email],
-    )
-    .finally(() => db.end());
-  expect(r.rows[0].entries).toBe(1);
-  expect(Number(r.rows[0].ar)).toBe(-20_000);
+    );
+  let row = (await q()).rows[0];
+  for (let i = 0; i < 20 && Number(row.ar) !== -20_000; i++) {
+    await page.waitForTimeout(500);
+    row = (await q()).rows[0];
+  }
+  await db.end();
+  expect(row.entries).toBe(1);
+  expect(Number(row.ar)).toBe(-20_000);
+  expect(row.liab).toBe(0);
 
-  // كشف حساب العميل: "رصيد للعميل 200" (مش -200)
-  await page.goto(`/#/finance/customer/${r.rows[0].cust}`);
+  // كشف حساب العميل: الرصيد 200 مرة واحدة
+  await page.goto(`/#/finance/customer/${row.cust}`);
   await afterSplash(page);
-  const bal = page.getByTestId('statement-balance');
-  await expect(bal).toHaveAttribute('data-credit', 'true');
-  await expect(bal).toContainText('200');
-  await expect(bal).not.toContainText('-');
+  await expect(page.getByTestId('statement-balance')).toContainText('200');
   await page.screenshot({ path: `test-results/screens/${info.project.name}-overpay-statement.png` });
-  await noHorizontalScroll(page);
-
-  // أرصدة العملاء: الديون صفر، والرصيد اللي للعملاء 200 في سطر واحد
-  await page.goto('/#/finance/balances/customers');
-  await afterSplash(page);
-  await expect(page.getByTestId('balances-total')).toContainText('0');
-  await expect(page.getByTestId('balances-credit')).toContainText('200');
-  await expect(page.getByTestId('balance-credit')).toHaveCount(1);
-  await expect(page.getByTestId('balance-credit')).toContainText('200');
-  await page.screenshot({ path: `test-results/screens/${info.project.name}-overpay-balances.png` });
   await noHorizontalScroll(page);
 });

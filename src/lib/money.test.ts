@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { splitBalance, ticketMoney } from './money';
+import { ticketMoney } from './money';
 
 // الخطوة 2: تعريف واحد لفلوس التذكرة (الإجمالي والمدفوع والباقي والزيادة كرصيد للعميل)
 describe('ticketMoney: فلوس التذكرة من مكان واحد', () => {
@@ -21,13 +21,5 @@ describe('ticketMoney: فلوس التذكرة من مكان واحد', () => {
   it('قروش بس (أعداد صحيحة)', () => {
     expect(() => ticketMoney(100.5, 0)).toThrow(/AMOUNT_NOT_INTEGER/);
     expect(() => ticketMoney(100, 0.5)).toThrow(/AMOUNT_NOT_INTEGER/);
-  });
-});
-
-describe('splitBalance: رصيد العميل من غير دين بالسالب', () => {
-  it('دين، رصيد له، وصفر', () => {
-    expect(splitBalance(30_000)).toEqual({ debt: 30_000, credit: 0 });
-    expect(splitBalance(-20_000)).toEqual({ debt: 0, credit: 20_000 });
-    expect(splitBalance(0)).toEqual({ debt: 0, credit: 0 });
   });
 });

@@ -124,6 +124,8 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
   // دفعة أكبر من الباقي: متتسجلش غير بتأكيد. القيد نفسه زي ما هو (الذمم بتاخد المبلغ كله)، فالزيادة بتبقى رصيد للعميل مرة واحدة
   const extra = op === 'payment' && fixed.due != null && amountMinor != null && amountMinor > fixed.due ? amountMinor - fixed.due : 0;
   const blockedOver = extra > 0 && !overOk;
+  // الباقي اتغير وهي مفتوحة (دفعة من جهاز تاني مثلًا): التأكيد القديم ما يعديش زيادة أكبر
+  useEffect(() => setOverOk(false), [fixed.due]);
 
   async function submit() {
     setErr(null);

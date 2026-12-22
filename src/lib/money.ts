@@ -67,9 +67,3 @@ export function ticketMoney(total: Piasters | null, paid: Piasters): { total: Pi
   if (total == null) return { total, paid, remaining: null, credit: 0 };
   return { total, paid, remaining: Math.max(total - paid, 0), credit: Math.max(paid - total, 0) };
 }
-
-/** رصيد عميل من القيود (الذمم): الموجب دين عليه، والسالب رصيد له. ممنوع "دين بالسالب" في العرض */
-export function splitBalance(balance: Piasters): { debt: Piasters; credit: Piasters } {
-  assertPiasters(balance);
-  return { debt: Math.max(balance, 0), credit: Math.max(-balance, 0) };
-}
