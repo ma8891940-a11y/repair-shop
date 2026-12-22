@@ -87,12 +87,6 @@ export function pageSize(doc: PrintDoc, st: StickerSettings): string {
   return 'A4';
 }
 
-/** الباقي = التكلفة − المقدم (بالقروش، أعداد صحيحة، ومش أقل من صفر) */
-export function remaining(cost: number | null, paid: number): number | null {
-  if (cost == null) return null;
-  return Math.max(cost - paid, 0);
-}
-
 export const STICKER_PAD_MM = 1.2;
 
 /** رابط صفحة الطباعة لمستند (embed = جوه إطار مخفي من غير ما تسيب الشاشة) */

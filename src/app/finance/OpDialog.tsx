@@ -14,6 +14,7 @@ import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
 import { Field, Input, Select, Textarea } from '../../ui/Field';
 import { Alert } from '../../ui/Feedback';
+import { Checkbox } from '../../ui/Checkbox';
 import { useToast } from '../../ui/Toast';
 import { shouldQueue, useSync } from '../../offline/sync';
 
@@ -42,6 +43,8 @@ export interface OpFixed {
   device?: { id: string; label: string; branch?: string };
   cashbox?: string;
   amount?: number;
+  /** الباقي على العميل (بالقروش). الدفعة اللي أكبر منه محتاجة تأكيد إن الزيادة رصيد للعميل */
+  due?: number | null;
 }
 
 /** القوايم اللي الفورم محتاجها (الخزن، وأنواع المصروفات، والموردين، والموظفين) */
@@ -80,6 +83,7 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [id, setId] = useState(opId);
+  const [overOk, setOverOk] = useState(false);
   const sync = useSync();
 
   // نسخة على الجهاز (وهو مفتوح بس) عشان الدفعة تتسجل بخزنة صح والنت فاصل
@@ -98,6 +102,7 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
     if (!typedAmount.current) setAmount(fixed.amount ? String(fixed.amount / 100) : '');
     setNote('');
     setErr(null);
+    setOverOk(false);
     setTo('');
     setParty('');
     setExpense('');
@@ -116,12 +121,18 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
 
   const amountMinor = useMemo(() => parsePounds(amount), [amount]);
   const partyId = fixed.customer?.id ?? fixed.supplier?.id ?? fixed.employee?.id ?? party;
+  // دفعة أكبر من الباقي: متتسجلش غير بتأكيد. القيد نفسه زي ما هو (الذمم بتاخد المبلغ كله)، فالزيادة بتبقى رصيد للعميل مرة واحدة
+  const extra = op === 'payment' && fixed.due != null && amountMinor != null && amountMinor > fixed.due ? amountMinor - fixed.due : 0;
+  const blockedOver = extra > 0 && !overOk;
+  // الباقي اتغير وهي مفتوحة (دفعة من جهاز تاني مثلًا): التأكيد القديم ما يعديش زيادة أكبر
+  useEffect(() => setOverOk(false), [fixed.due]);
 
   async function submit() {
     setErr(null);
     // القوايم لسه بتتحمّل: ما نبعتش طلب ناقص
     if (!lists.data) return;
     if (!amountMinor || amountMinor <= 0) return setErr(t('fin.errAmount'));
+    if (blockedOver) return setErr(t('fin.overTitle'));
     if ((needs.includes('cashbox') || needs.includes('to')) && !cashbox) return setErr(t('fin.errCashbox'));
     if (needs.includes('expense') && !expense) return setErr(t('fin.errExpense'));
     if ((needs.includes('supplier') || needs.includes('employee') || needs.includes('customer')) && !partyId) return setErr(t('fin.errParty'));
@@ -194,7 +205,7 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t('common.cancel')}
           </Button>
-          <Button variant="primary" needsNet={op !== 'payment'} loading={busy || (!lists.data && !lists.error)} onClick={() => void submit()} disabled={!(profile.role === 'owner' || profile.role === 'reception')}>
+          <Button variant="primary" needsNet={op !== 'payment'} loading={busy || (!lists.data && !lists.error)} onClick={() => void submit()} disabled={blockedOver || !(profile.role === 'owner' || profile.role === 'reception')}>
             {t('fin.record')}
           </Button>
         </>
@@ -290,8 +301,17 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
           <Input autoFocus dir="ltr" inputMode="decimal" mono value={amount} onChange={(e) => {
             typedAmount.current = true;
             setAmount(e.target.value);
+            setOverOk(false);
           }} placeholder="0" suffix={f.currency(shop.currency)} className="text-start text-md" />
         </Field>
+        {extra > 0 && fixed.due != null && (
+          <div data-testid="pay-over">
+            <Alert tone="warn" title={t('fin.overTitle')}>
+              {t('fin.overDetail', { due: `${f.money(fixed.due)} ${f.currency(shop.currency)}`, extra: `${f.money(extra)} ${f.currency(shop.currency)}` })}
+              <Checkbox className="mt-2" checked={overOk} onChange={setOverOk} label={t('fin.overConfirm')} />
+            </Alert>
+          </div>
+        )}
         <Field label={t('fin.note')}>
           <Textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>

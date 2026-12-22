@@ -7,14 +7,13 @@ import { ReverseDialog } from './ReverseDialog';
 import { EditEntryDialog } from './EditEntryDialog';
 import { useLoad } from '../useLoad';
 import { useMe } from '../auth';
-import { remaining } from '../../lib/printPlan';
 import { cashboxesFor, loadCashboxes, opId, rpc, useAccountName, type DeviceMoney, type StockRow } from '../ledgerApi';
 import { getBranchHeader } from '../../lib/branchHeader';
 import { ListCombo } from '../ListCombo';
 import { readExtras } from '../../lib/extras';
 import { OpDialog, warmOpLists } from './OpDialog';
 import { supabase } from '../../lib/supabase';
-import { parsePounds } from '../../lib/money';
+import { parsePounds, ticketMoney } from '../../lib/money';
 import { suggestPrice } from '../../lib/ledger';
 import { toLatinDigits } from '../../lib/digits';
 import { errorMessage } from '../../lib/errors';
@@ -69,6 +68,15 @@ export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCos
     }
   }
   const canDeliver = status === 'ready' || status === 'unrepairable';
+  // كل أرقام التذكرة من ticketMoney: الباقي على التكلفة النهائية (زي قاعدة التسليم)، والمتوقع على التكلفة المتوقعة
+  const paid = data ? Number(data.paid) : 0;
+  const due = data ? (ticketMoney(data.final, paid).remaining ?? 0) : 0;
+  const estDue = ticketMoney(estimate ?? null, paid).remaining ?? 0;
+  // حد الدفعة: الباقي على النهائية، وإلا على المتوقعة. من غير سعر خالص مفيش حد (العربون عادي)
+  // لو التحميل فشل بعدين (النت فصل) بنفضل على آخر حد معروف، عشان النافذة المفتوحة ما تعديش زيادة من غير تأكيد
+  const lastLimit = useRef<number | null>(null);
+  if (data) lastLimit.current = ticketMoney(data.final ?? estimate ?? null, paid).remaining;
+  const payLimit = lastLimit.current;
 
   return (
     <Panel>
@@ -97,14 +105,14 @@ export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCos
             {data.final == null && estimate != null ? (
               <>
                 <Cell label={t('money.estimate')} value={f.money(estimate)} testid="device-estimate" />
-                <Cell label={t('money.paid')} value={f.money(Number(data.paid))} tone="text-ok" />
-                <Cell label={t('money.dueEstimate')} value={f.money(remaining(estimate, Number(data.paid)) ?? 0)} tone={(remaining(estimate, Number(data.paid)) ?? 0) > 0 ? 'text-warn' : 'text-fg'} testid="device-due" />
+                <Cell label={t('money.paid')} value={f.money(paid)} tone="text-ok" />
+                <Cell label={t('money.dueEstimate')} value={f.money(estDue)} tone={estDue > 0 ? 'text-warn' : 'text-fg'} testid="device-due" />
               </>
             ) : (
               <>
                 <Cell label={t('money.final')} value={data.final != null ? f.money(data.final) : t('common.none')} />
-                <Cell label={t('money.paid')} value={f.money(Number(data.paid))} tone="text-ok" />
-                <Cell label={t('money.due')} value={f.money(Number(data.due))} tone={Number(data.due) > 0 ? 'text-warn' : 'text-fg'} testid="device-due" />
+                <Cell label={t('money.paid')} value={f.money(paid)} tone="text-ok" />
+                <Cell label={t('money.due')} value={f.money(due)} tone={due > 0 ? 'text-warn' : 'text-fg'} testid="device-due" />
               </>
             )}
           </div>
@@ -161,29 +169,29 @@ export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCos
             </ul>
           )}
           <div className="flex flex-wrap gap-2">
-            {customer && Number(data.due) > 0 && (
+            {customer && due > 0 && (
               <Button size="sm" variant="primary" icon={<HandCoins className="size-4" />} onClick={() => setPay(true)}>
                 {t('money.recordPayment')}
               </Button>
             )}
-            {customer && Number(data.due) === 0 && status !== 'delivered' && (
+            {customer && due === 0 && status !== 'delivered' && (
               <Button size="sm" icon={<HandCoins className="size-4" />} onClick={() => setPay(true)}>
                 {t('money.deposit')}
               </Button>
             )}
-            {owner && canDeliver && Number(data.due) > 0 && (
+            {owner && canDeliver && due > 0 && (
               <Button size="sm" variant="ghost" icon={<Truck className="size-4" />} onClick={() => void credit()}>
                 {t('money.deliverCredit')}
               </Button>
             )}
           </div>
-          {canDeliver && Number(data.due) > 0 && <p className="text-2xs text-fg-3">{t('money.mustPay', { v: `${f.money(Number(data.due))} ${cur}` })}</p>}
+          {canDeliver && due > 0 && <p className="text-2xs text-fg-3">{t('money.mustPay', { v: `${f.money(due)} ${cur}` })}</p>}
         </div>
       )}
       <EditEntryDialog entry={fix?.mode === 'edit' ? fix : null} onOpenChange={(v) => !v && setFix(null)} onDone={done} />
       <ReverseDialog move={fix?.mode === 'cancel' ? { ...fix, source_type: 'payment' } : null} onOpenChange={(v) => !v && setFix(null)} onDone={done} />
       {/* نافذة الدفعة بتفضل موجودة بعد أول مرة يبان العميل (عشان أي تحديث ما يقفلهاش ويفتحها تاني باللي اتكتب ضايع) */}
-      {payCustomer && <OpDialog op="payment" open={pay} onOpenChange={setPay} fixed={{ customer: payCustomer, device: { id: deviceId, label: orderNo, branch: branchId }, amount: data && Number(data.due) > 0 ? Number(data.due) : undefined }} onDone={done} />}
+      {payCustomer && <OpDialog op="payment" open={pay} onOpenChange={setPay} fixed={{ customer: payCustomer, device: { id: deviceId, label: orderNo, branch: branchId }, amount: due > 0 ? due : undefined, due: payLimit }} onDone={done} />}
     </Panel>
   );
 }

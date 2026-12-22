@@ -262,6 +262,7 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
 9. AI assistant in intake shows "assistant needs a server key" to all users. Show it only to the owner, or hide it until configured.
 10. Mobile (390px): settings selects truncate text (e.g. "صال الاستلام (حراري)"). Fix truncation; layout itself fits.
 11. Overpayment: block a payment above the remaining unless it is confirmed as customer credit, recorded once (step 2).
+    - Status: done in claude/money-overpayment (PR open, waiting for owner review). One helper ticketMoney (src/lib/money.ts) for total/paid/remaining/credit, used by the device money panel, the payment dialog, the printed papers and the sticker data. A payment above the remaining shows "المبلغ أكبر من الباقي" and needs "تسجيل الزيادة كرصيد للعميل". The ledger entry is unchanged (the full amount goes to receivables once), so the excess is customer credit with no second liability. Open: item 4 (customer balance split into debt / deposits on open devices / real credit) needs a read-only SQL function, because receivables only get the ticket cost at delivery; waiting for an Advisor decision in the PR. POS has no typed amount and intake has no deposit field, so nothing to guard there.
 12. Paper receipt money: the intake receipt shows paid, remaining and the expected pickup date (step 3).
 13. Negative drawer guard: no spend or close below zero, enforced on the server too (step 4).
 14. Ledger revenue: "today's revenue" and profit from the ledger, the same as the daily report (step 5).
