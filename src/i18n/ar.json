@@ -1271,7 +1271,6 @@
     "creditTotal": "رصيد للعملاء",
     "depositsTag": "عربون",
     "depositsTotal": "عربون على أجهزة لسه عندنا",
-    "depositsNote": "عربون على أجهزة لسه عندنا",
     "overTitle": "المبلغ أكبر من الباقي",
     "overDetail": "الباقي {{due}}، والزيادة {{extra}}.",
     "overConfirm": "تسجيل الزيادة كرصيد للعميل",

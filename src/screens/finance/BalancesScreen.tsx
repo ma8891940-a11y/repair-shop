@@ -58,7 +58,8 @@ export function BalancesScreen() {
     // وعميل دينه = عربونه (رصيد القيود صفر) بيفضل باين
     if (kind === 'customers') {
       const old = new Map(rows.map((r) => [r.party_id, r]));
-      rows = (await rpc<CustomerMoney[]>('customer_money'))
+      const m = await rpc<CustomerMoney[]>('customer_money').catch(() => null);
+      if (m) rows = m
         .map((x) => ({ party_type: 'customer' as const, party_id: x.customer_id, name: old.get(x.customer_id)?.name ?? null, account: old.get(x.customer_id)?.account ?? 'ar', balance: Number(x.debt), oldest: old.get(x.customer_id)?.oldest ?? null, deposits: Number(x.deposits), credit: Number(x.credit) }))
         .sort((a, b) => b.balance - a.balance || b.credit - a.credit || b.deposits - a.deposits);
     }

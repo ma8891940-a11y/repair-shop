@@ -1267,7 +1267,6 @@
     "creditTotal": "Customer credit",
     "depositsTag": "Deposit",
     "depositsTotal": "Deposits on devices still here",
-    "depositsNote": "Deposits on devices still here",
     "overTitle": "The amount is more than the remaining",
     "overDetail": "Remaining {{due}}, extra {{extra}}.",
     "overConfirm": "Record the extra as customer credit",

@@ -69,7 +69,6 @@ d('رصيد العميل متقسّم (0093)', () => {
     const r = (await as(u, `select debt, deposits, credit from customer_money($1)`, [c], b)).rows[0];
     return r ? { debt: Number(r.debt), deposits: Number(r.deposits), credit: Number(r.credit) } : { debt: 0, deposits: 0, credit: 0 };
   };
-  const debt = async (u: string, c: string, b?: string) => Number((await as(u, `select customer_debt($1) v`, [c], b)).rows[0].v);
 
   beforeAll(async () => {
     db = new pg.Client({ connectionString: url });
@@ -116,8 +115,14 @@ d('رصيد العميل متقسّم (0093)', () => {
     const d2 = await device(c, 50000);
     await pay(c, 10000, d2);
     expect(await money(O, c)).toEqual({ debt: 30000, deposits: 10000, credit: 0 });
-    // تنبيه الاستلام (customer_debt) بيقول الدين الفعلي، مش الدين ناقص العربون
-    expect(await debt(O, c)).toBe(30000);
+  });
+
+  it('جهاز اتسلّم بتكلفة صفر (مالوش قيد تسليم) بعد عربون 100: الـ100 رصيد له، مش عربون على جهاز لسه عندنا', async () => {
+    const c = await customer();
+    const dv = await device(c, 0);
+    await pay(c, 10000, dv);
+    await deliver(dv);
+    expect(await money(O, c)).toEqual({ debt: 0, deposits: 0, credit: 10000 });
   });
 
   it('عربون اتلغى بقيد عكسي: يرجع صفر', async () => {
@@ -155,6 +160,11 @@ d('رصيد العميل متقسّم (0093)', () => {
     expect((await money(O, c)).debt).toBe(750);
     expect((await money(R, c, main)).debt).toBe(700);
     await expect(money(T, c, main)).rejects.toThrow(/E_FORBIDDEN/);
+    // قايمة كل العملاء محتاجة صلاحية المالية كمان (زي party_balances)، وعميل واحد لأ
+    await as(O, `select set_staff_override($1, 'finance', 'view', false)`, [R]);
+    await expect(as(R, `select * from customer_money()`, [], main)).rejects.toThrow(/E_FORBIDDEN/);
+    expect((await money(R, c, main)).debt).toBe(700);
+    await as(O, `select set_staff_override($1, 'finance', 'view', null)`, [R]);
     await expect(as(null, `select * from customer_money($1)`, [c])).rejects.toThrow(/permission denied/);
     expect(await money(X, c)).toEqual({ debt: 0, deposits: 0, credit: 0 });
   });

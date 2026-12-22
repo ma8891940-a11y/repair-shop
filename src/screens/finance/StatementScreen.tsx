@@ -190,7 +190,7 @@ export function StatementScreen() {
                   </div>
                   {h.money.deposits > 0 && (
                     <div className="text-2xs text-fg-3" data-testid="statement-deposits">
-                      {t('fin.depositsNote')}: <span className="num text-fg-2">{f.money(h.money.deposits)}</span>
+                      {t('fin.depositsTotal')}: <span className="num text-fg-2">{f.money(h.money.deposits)}</span>
                     </div>
                   )}
                 </>
@@ -198,7 +198,8 @@ export function StatementScreen() {
                 <>
                   <div className="readout-label">{t(`fin.balanceOf.${kind}`)}</div>
                   <div className={cn('num text-xl font-semibold', h.balance < 0 ? 'text-danger' : 'text-fg')} data-testid="statement-balance">
-                    {f.money(h.balance)} <span className="font-sans text-xs font-normal text-fg-3">{cur}</span>
+                    {/* العميل من غير صلاحية الدالة: مفيش رقم بالسالب */}
+                    {f.money(kind === 'customer' ? Math.max(h.balance, 0) : h.balance)} <span className="font-sans text-xs font-normal text-fg-3">{cur}</span>
                   </div>
                 </>
               )}

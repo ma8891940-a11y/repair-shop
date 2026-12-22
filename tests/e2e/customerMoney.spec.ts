@@ -31,7 +31,7 @@ test('رصيد العميل: عربون قبل التسليم، ورصيد له 
   await afterSplash(page);
   const bal = page.getByTestId('statement-balance');
   await expect(bal).not.toHaveAttribute('data-credit', 'true');
-  await expect(bal).toContainText('0');
+  await expect(bal).toHaveText(/^\s*0\s/);
   await expect(bal).not.toContainText('-');
   await expect(page.getByTestId('statement-deposits')).toContainText('700');
   await page.screenshot({ path: `test-results/screens/${info.project.name}-custmoney-deposit.png` });
@@ -64,7 +64,7 @@ test('رصيد العميل: عربون قبل التسليم، ورصيد له 
   await afterSplash(page);
   await expect(page.getByTestId('balance-credit')).toHaveCount(1);
   await expect(page.getByTestId('balance-credit')).toContainText('200');
-  await expect(page.getByTestId('balances-total')).toContainText('0');
+  await expect(page.getByTestId('balances-total')).toHaveText(/^\s*0\s/);
   await page.screenshot({ path: `test-results/screens/${info.project.name}-custmoney-balances.png` });
   await noHorizontalScroll(page);
 });
