@@ -65,7 +65,7 @@ d('U6: عزل الفروع والصلاحيات في الميزات الجديد
     }
 
     // بيانات في فرع المعادي بكل الميزات (صاحب المحل شغال على فرع المعادي)
-    await as(O, `select owner_capital($1, $2, 1000000)`, [id(), cash2], B2);
+    await as(O, `select owner_capital($1, $2, 1000000, 'سبب اختبار')`, [id(), cash2], B2);
     const c = id();
     await as(O, `insert into customers(id, shop_id, name, phone) values ($1, gen_random_uuid(), 'عميل المعادي', $2)`, [c, phone()], B2);
     const dv = id();
@@ -139,6 +139,7 @@ d('U6: عزل الفروع والصلاحيات في الميزات الجديد
   it('الفني: ما يشوفش أسعار المستعمل ولا العمولات ولا أرباح القطع ولا الأقساط', async () => {
     const tryRows = (sql: string, p: unknown[] = []) => as(T1, sql, p).then((r) => r.rows).catch((e: Error) => (/E_FORBIDDEN|E_ROLE|permission denied/.test(e.message) ? 'denied' : Promise.reject(e)));
     // المستعمل في فرعه: من غير سعر شرا ولا بيع ولا بيانات البائع
+    await as(O, `select owner_capital($1, (select id from accounts where shop_id = $2 and branch_id = $3 and method = 'cash'), 600000, 'سبب اختبار')`, [id(), shop, main], main); // 0095
     await as(O, `select buy_used_device($1, $2::jsonb, (select id from accounts where shop_id = $3 and branch_id = $4 and method = 'cash'), $5::jsonb)`, [id(), JSON.stringify({ imei: imei(), brand: 'Apple', model: 'iPhone 11', buy_price: 600000, sale_price: 750000 }), shop, main, JSON.stringify({ name: 'بائع الرئيسي', phone: '01000000001' })], main);
     const used = await tryRows(`select * from used_devices_list()`);
     if (used !== 'denied') for (const r of used) for (const k of ['buy_price', 'sale_price', 'profit', 'seller_name', 'seller_phone']) expect(r[k] ?? null, k).toBeNull();

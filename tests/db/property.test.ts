@@ -120,11 +120,11 @@ d('الحسابات: عمليات عشوائية، وبعد كل عملية كل
     const counts: Record<string, number> = {};
     // أخطاء متوقعة (رفض صح من قاعدة البيانات)، مش أخطاء في الحسابات
     // (E_UNBALANCED مش هنا عن قصد: لو حصل يبقى غلط)
-    const ok = /E_STOCK|E_ALREADY_REVERSED|E_INSUFFICIENT|E_COST_LOCKED|E_DELIVERED_LOCKED|E_BAD_AMOUNT|E_NETTING_LIMIT/;
+    const ok = /E_STOCK|E_ALREADY_REVERSED|E_INSUFFICIENT|E_DRAWER_NEGATIVE|E_COST_LOCKED|E_DELIVERED_LOCKED|E_BAD_AMOUNT|E_NETTING_LIMIT/;
     type Op = [string, () => Promise<unknown>];
     const ops: Op[] = [
-      ['رأس مال', () => as(O, `select owner_capital($1, $2, $3)`, [randomUUID(), cash(), amt(2_000_000)])],
-      ['سحب', () => as(O, `select owner_drawing($1, $2, $3)`, [randomUUID(), cash(), amt(50_000)])],
+      ['رأس مال', () => as(O, `select owner_capital($1, $2, $3, 'سبب اختبار')`, [randomUUID(), cash(), amt(2_000_000)])],
+      ['سحب', () => as(O, `select owner_drawing($1, $2, $3, 'سبب اختبار')`, [randomUUID(), cash(), amt(50_000)])],
       ['مصروف', () => as(O, `select record_expense($1, $2, $3, $4)`, [randomUUID(), pick([acc.exp_rent, acc.exp_electricity]), cash(), amt(80_000)])],
       ['تحويل', () => { const a = cash(); let b = cash(); if (b === a) b = a === acc.cash_cash ? acc.cash_wallet : acc.cash_cash; return as(O, `select transfer_cash($1, $2, $3, $4)`, [randomUUID(), a, b, amt(50_000)]); }],
       ['شراء آجل', () => as(O, `select record_purchase($1, $2, $3::jsonb)`, [randomUUID(), pick(sups), JSON.stringify([{ item: pick(items), qty: 1 + Math.floor(r() * 8), unit_cost: amt(30_000) }])])],

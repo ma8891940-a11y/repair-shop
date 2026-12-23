@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { fillField, prefs, registerShop, uniq } from './helpers';
+import { addCapital, fillField, prefs, registerShop, uniq } from './helpers';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC', 'base64');
 
@@ -7,6 +7,7 @@ test('C4: شراء جهاز مستعمل ببيانات البائع وصورة 
   test.setTimeout(150_000);
   await prefs(page, info);
   await registerShop(page, uniq('used'), 'محل المستعمل');
+  await addCapital(page, '10000'); // 0095: الشرا بيطلع من الدرج
   const imei = `35${String(Date.now()).slice(-13)}`;
 
   await page.goto('/#/used');

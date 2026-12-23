@@ -74,7 +74,7 @@ d('قفل الفترة المحاسبية', () => {
     await as(O, `insert into partners(id, shop_id, name, share_bp) values ($1, gen_random_uuid(), 'شريك', 1000)`, [partner]);
     await as(O, `insert into customers(id, shop_id, name, phone) values ($1, gen_random_uuid(), 'عميل', '01044445555')`, [cust]);
     await as(O, `insert into items(id, shop_id, kind, name) values ($1, gen_random_uuid(), 'service', 'خدمة')`, [acc]);
-    await as(O, `select owner_capital($1, $2, 1000000)`, [id(), cash]);
+    await as(O, `select owner_capital($1, $2, 1000000, 'سبب اختبار')`, [id(), cash]);
   }, 60_000);
   afterAll(async () => db?.end());
 

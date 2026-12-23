@@ -294,3 +294,20 @@ export async function withMotionDiag<T>(page: Page, what: string, fn: () => Prom
   }
 }
 
+
+/**
+ * رصيد افتتاح في «كاش الدرج» (إضافة رأس مال بسبب): من 0095 الخزنة ما تبقاش بالسالب،
+ * فأي اختبار بيشتري أو بيصرف من محل جديد لازم يحط فلوس الأول.
+ */
+export async function addCapital(page: Page, amount: string) {
+  await page.goto('/#/finance');
+  await afterSplash(page);
+  await page.getByRole('button', { name: 'إضافة رأس مال', exact: true }).click();
+  const dlg = page.getByRole('dialog');
+  await dlg.getByLabel('الخزنة').selectOption({ label: 'كاش الدرج' });
+  await fillAmount(dlg, amount);
+  await fillField(dlg.getByLabel('السبب'), 'رصيد الافتتاح');
+  await dlg.getByRole('button', { name: 'سجّل' }).click();
+  await expect(page.getByText('اتسجلت العملية').first()).toBeVisible();
+  await expect(dlg).toHaveCount(0);
+}

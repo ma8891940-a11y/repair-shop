@@ -88,7 +88,7 @@ d('مرتجع بسطر البيع', () => {
     await as(O, `insert into suppliers(id, shop_id, name) values ($1, gen_random_uuid(), 'مورد')`, [sup]);
     for (const [i, k, n] of [[part, 'part', 'شاشة'], [acc, 'accessory', 'جراب'], [acc2, 'accessory', 'شاحن'], [srv, 'service', 'سوفت']])
       await as(O, `insert into items(id, shop_id, kind, name) values ($1, gen_random_uuid(), $2, $3)`, [i, k, n]);
-    await as(O, `select owner_capital($1, $2, 50000000)`, [id(), cash]);
+    await as(O, `select owner_capital($1, $2, 50000000, 'سبب اختبار')`, [id(), cash]);
     await as(O, `select record_purchase($1, $2, $3::jsonb, $4)`, [id(), sup, JSON.stringify([{ item: part, qty: 20, unit_cost: 60000 }, { item: acc, qty: 20, unit_cost: 3000 }, { item: acc2, qty: 20, unit_cost: 5000 }]), cash]);
   }, 60_000);
   afterAll(async () => db?.end());

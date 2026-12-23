@@ -109,7 +109,7 @@ d('قوائم الملء السريع', () => {
     await as(R, `select add_expense_type($1, 'كهربا الفرع')`, [e]);
     expect((await admin(`select kind, active, name from accounts where id = $1`, [e])).rows[0]).toEqual({ kind: 'expense', active: true, name: 'كهربا الفرع' });
     const cash = (await admin(`select id from accounts where shop_id = $1 and code = 'cash_cash'`, [shop])).rows[0].id;
-    await as(O, `select owner_capital($1, $2, 100000)`, [id(), cash]);
+    await as(O, `select owner_capital($1, $2, 100000, 'سبب اختبار')`, [id(), cash]);
     await as(O, `select record_expense($1, $2, $3, 5000)`, [id(), e, cash]);
     await as(R, `select hide_expense_type($1)`, [e]);
     expect((await admin(`select active from accounts where id = $1`, [e])).rows[0].active).toBe(false);

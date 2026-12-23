@@ -17,7 +17,7 @@ begin
     insert into public.customers(id, shop_id, name, phone) values (cust, gen_random_uuid(), 'عميل ' || n, '0101000000' || n);
     insert into public.suppliers(id, shop_id, name) values (sup, gen_random_uuid(), 'مورد ' || n);
     insert into public.items(id, shop_id, kind, name, sale_price) values (item, gen_random_uuid(), 'accessory', 'جراب ' || n, 11400);
-    perform public.owner_capital(gen_random_uuid(), cash, 1000000);
+    perform public.owner_capital(gen_random_uuid(), cash, 1000000, 'سبب اختبار');
     perform public.record_purchase(gen_random_uuid(), sup, jsonb_build_array(jsonb_build_object('item', item, 'qty', 5, 'unit_cost', 3000)), cash);
     perform public.record_sale(gen_random_uuid(), jsonb_build_array(jsonb_build_object('item', item, 'qty', 2, 'price', 11400)), cash, cust);
     insert into public.devices(id, customer_id, brand, model, issue) values (dev, cust, 'Samsung', 'A54', 'شاشة');

@@ -69,7 +69,7 @@ d('فاتورة البيع (سطور البيع)', () => {
     await as(O, `insert into suppliers(id, shop_id, name) values ($1, gen_random_uuid(), 'مورد')`, [sup]);
     // سعر الصنف المسجل غير سعر البيع، عشان نتأكد إن الفاتورة بسعر البيع الفعلي
     await as(O, `insert into items(id, shop_id, kind, name, sale_price) values ($1, gen_random_uuid(), 'part', 'شاشة A35', 99900), ($2, gen_random_uuid(), 'accessory', 'جراب', 11100), ($3, gen_random_uuid(), 'service', 'تنظيف', 22200)`, [part, acc, srv]);
-    await as(O, `select owner_capital($1, $2, 1000000)`, [id(), cash], main);
+    await as(O, `select owner_capital($1, $2, 1000000, 'سبب اختبار')`, [id(), cash], main);
     await as(O, `select record_purchase($1, $2, $3::jsonb, $4)`, [id(), sup, JSON.stringify([{ item: part, qty: 5, unit_cost: 60000 }, { item: acc, qty: 5, unit_cost: 3000 }]), cash], main);
   }, 60_000);
   afterAll(async () => db?.end());

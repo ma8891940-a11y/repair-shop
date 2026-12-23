@@ -83,7 +83,7 @@ d('المراجعة الأمنية الشاملة', () => {
     await as(A.rec, `insert into device_notes(id, shop_id, device_id, body) values ($1, gen_random_uuid(), $2, 'ملاحظة داخلية')`, [id(), devA]);
     await as(A.rec, `insert into device_checks(id, shop_id, device_id, stage, items) values ($1, gen_random_uuid(), $2, 'intake', '{"wifi":"ok"}')`, [id(), devA]);
     await as(A.rec, `insert into message_log(id, shop_id, device_id, customer_id, template_key, body) values ($1, gen_random_uuid(), $2, $3, 'received', 'رسالة')`, [id(), devA, cust]);
-    await as(A.owner, `select owner_capital($1, $2, 500000)`, [id(), cash]);
+    await as(A.owner, `select owner_capital($1, $2, 500000, 'سبب اختبار')`, [id(), cash]);
     await as(A.owner, `select record_expense($1, $2, $3, 10000, 'إيجار')`, [id(), rent, cash]);
     await as(A.rec, `select record_payment($1, $2, $3, 20000, $4)`, [id(), cust, cash, devA]);
     await as(A.owner, `insert into suppliers(id, shop_id, name) values ($1, gen_random_uuid(), 'مورد سري')`, [sup]);
@@ -199,7 +199,7 @@ d('المراجعة الأمنية الشاملة', () => {
       [`select * from list_backups()`, []],
       [`select plan_usage()`, []],
       [`select * from admin_shops()`, []],
-      [`select owner_capital($1, $2, 100)`, [id(), cash]],
+      [`select owner_capital($1, $2, 100, 'سبب اختبار')`, [id(), cash]],
     ];
     for (const who of [A.rec, A.tech]) {
       for (const [sql, params] of calls) await expect(as(who, sql, params), sql).rejects.toThrow(/E_FORBIDDEN|permission denied|E_NO_SHOP/);

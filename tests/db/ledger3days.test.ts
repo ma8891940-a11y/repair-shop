@@ -111,8 +111,8 @@ d('مراجعة الحسابات: 3 أيام و50 عملية', () => {
 
     // ===================== اليوم الأول (17 عملية) =====================
     const t1 = new Date();
-    await op(O, `select owner_capital($1, $2, 2000000)`, [id(), cash]); //  1) كاش 20,000
-    await op(O, `select owner_capital($1, $2, 1000000)`, [id(), bank]); //  2) بنك 10,000
+    await op(O, `select owner_capital($1, $2, 2000000, 'سبب اختبار')`, [id(), cash]); //  1) كاش 20,000
+    await op(O, `select owner_capital($1, $2, 1000000, 'سبب اختبار')`, [id(), bank]); //  2) بنك 10,000
     await op(O, `select record_purchase($1, $2, $3::jsonb)`, [id(), s1, JSON.stringify([{ item: screen, qty: 6, unit_cost: 25000 }])]); //  3) آجل 1,500
     await op(O, `select record_purchase($1, $2, $3::jsonb, $4)`, [id(), s2, JSON.stringify([{ item: battery, qty: 10, unit_cost: 8000 }]), cash]); //  4) نقدي 800
     await op(O, `select record_purchase($1, $2, $3::jsonb)`, [id(), s2, JSON.stringify([{ item: cases, qty: 20, unit_cost: 3000 }])]); //  5) آجل 600
@@ -150,7 +150,7 @@ d('مراجعة الحسابات: 3 أيام و50 عملية', () => {
     await op(O, `select accrue_salary($1, $2, 250000)`, [id(), T]); // 27) مرتب الفني مستحق 2,500
     await op(O, `select settle_advance($1, $2, 30000)`, [id(), T]); // 28) خصم السلفة 300 من المرتب
     await op(O, `select pay_salary($1, $2, $3, 300000)`, [id(), R, cash]); // 29) صرف مرتب الاستقبال 3,000
-    await op(O, `select owner_drawing($1, $2, 20000)`, [id(), wallet]); // 30) سحب صاحب المحل 200 من المحفظة
+    await op(O, `select owner_drawing($1, $2, 20000, 'سبب اختبار')`, [id(), wallet]); // 30) سحب صاحب المحل 200 من المحفظة
     const wrong = (await op(O, `select record_expense($1, $2, $3, 12345) as e`, [id(), acc.exp_electricity, cash])).rows[0].e; // 31) مصروف غلط 123.45
     await op(O, `select reverse_entry($1, 'اتكتب غلط')`, [wrong]); // 32) قيد عكسي
     await op(R, `select record_payment($1, $2, $3, 45000)`, [id(), c3, bank]); // 33) العميل 3 سدد 450 تحويل
@@ -176,7 +176,7 @@ d('مراجعة الحسابات: 3 أيام و50 عملية', () => {
     await op(O, `select transfer_cash($1, $2, $3, 300000)`, [id(), cash, bank]); // 44) درج ← بنك 3,000
     await op(O, `select record_expense($1, $2, $3, 45050)`, [id(), acc.exp_electricity, cash]); // 45) كهربا 450.50
     await op(O, `select pay_salary($1, $2, $3, 220000)`, [id(), T, cash]); // 46) صرف باقي مرتب الفني 2,200
-    await op(O, `select owner_capital($1, $2, 100000)`, [id(), insta]); // 47) رأس مال 1,000 على InstaPay
+    await op(O, `select owner_capital($1, $2, 100000, 'سبب اختبار')`, [id(), insta]); // 47) رأس مال 1,000 على InstaPay
     const wrongPay = (await op(R, `select record_payment($1, $2, $3, 5000) as e`, [id(), c1, cash])).rows[0].e; // 48) دفعة غلط 50
     await op(O, `select reverse_entry($1, 'دفعة مكررة')`, [wrongPay]); // 49) قيد عكسي
     // درج اليوم التالت: 12,839.50 + 1,200 + 500 + 210 − 3,000 − 450.50 − 2,200 = 9,099، والمعدود زيادة 20 جنيه

@@ -56,7 +56,7 @@ d('مواعيد التحصيل والأقساط', () => {
     await as(O, `insert into staff_invites(shop_id, email, full_name, role) values (gen_random_uuid(), $1, 'استقبال', 'reception')`, [em]);
     R = await user(em);
     await as(R, `select bootstrap_account('استقبال')`);
-    await as(O, `select owner_capital($1, $2, 1000000)`, [id(), acc.cash_cash]);
+    await as(O, `select owner_capital($1, $2, 1000000, 'سبب اختبار')`, [id(), acc.cash_cash]);
     cust = id();
     await as(O, `insert into customers(id, shop_id, name, phone) values ($1, gen_random_uuid(), 'عميل الأقساط', $2)`, [cust, `0109${String(Date.now()).slice(-7)}`]);
     sup = id();

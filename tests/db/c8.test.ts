@@ -96,7 +96,7 @@ d('C8: الكتالوج والبوابة وتيليجرام', () => {
     const [a, b] = [randomUUID(), randomUUID()];
     await as(owner, `insert into customers(id, shop_id, name, phone) values ($1, gen_random_uuid(), 'محل الجملة أ', '01155551111'), ($2, gen_random_uuid(), 'محل الجملة ب', '01155552222')`, [a, b]);
     const acc = await item('سكرينة جملة', 5000, true);
-    await as(owner, `select owner_capital($1, $2, 100000)`, [randomUUID(), cash]);
+    await as(owner, `select owner_capital($1, $2, 300000, 'سبب اختبار')`, [randomUUID(), cash]);
     // بيع بالآجل لـ أ (1,000) ودفعة 300 ← عليه 700. وبيع لـ ب
     const sup = randomUUID();
     await as(owner, `insert into suppliers(id, shop_id, name) values ($1, gen_random_uuid(), 'مورد')`, [sup]);
