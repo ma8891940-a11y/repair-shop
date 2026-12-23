@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { afterSplash, noHorizontalScroll, prefs, quickIntake, registerShop, uniq, fillField, pickItem } from './helpers';
+import { addCapital, afterSplash, noHorizontalScroll, prefs, quickIntake, registerShop, uniq, fillField, pickItem } from './helpers';
 
 // البند 3: المخزون قسم مستقل بحساباته
 test('المخزون: استيراد Excel ← شراء ← هالك ← مرتجع مورد ← بيع ومرتجع عميل ← باركود وبحث ← حركة الصنف ← تعديل جماعي ← حسابات المخزون ← قطعة يدوية', async ({ page }, info) => {
@@ -125,6 +125,7 @@ test('المخزون: استيراد Excel ← شراء ← هالك ← مرت�
   await page.getByRole('tab', { name: 'إضافات' }).click();
   await page.getByRole('checkbox', { name: 'ربط المخزون بالصيانة' }).click();
   await expect(page.getByText('اتحفظ').first()).toBeVisible();
+  await addCapital(page, '1000'); // 0095: القطعة اليدوية بتطلع من الدرج
   await quickIntake(page, `011${String(Date.now()).slice(-8)}`, 'عميل القطعة');
   await fillField(page.getByTestId('manual-part-name'), 'فلاتة شحن');
   await fillField(page.getByTestId('manual-part-cost'), '120');
