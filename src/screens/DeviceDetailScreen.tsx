@@ -27,7 +27,7 @@ import { withMasterResult } from '../app/masterAsk';
 import { useDeviceTemplate } from '../app/checkTemplates';
 import { formatPounds, parsePounds } from '../lib/money';
 import { MAX_PHOTOS, signedPhotoUrls, uploadDevicePhoto } from '../lib/photos';
-import type { Customer, Device, DeviceCost } from '../lib/types';
+import { PICKUP_OK, type Customer, type Device, type DeviceCost } from '../lib/types';
 import { useFormat } from '../i18n/format';
 import { Panel, PanelHeader } from '../ui/Panel';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -535,8 +535,13 @@ function CostPanel({ deviceId, shopId, cost, pickup, currency, onSaved }: { devi
     setFin(plain(cost?.final_cost));
   }, [cost?.estimated_cost, cost?.final_cost]);
 
-  async function savePickup(v: string | null) {
-    const r = await supabase.from('devices').update({ pickup_on: v }).eq('id', deviceId);
+  // بيتحفظ لما تسيب الخانة بس (مش مع كل رقم)، ولو اتغيّر وسليم؛ ومن غير نت بيقول غلط زي المدة المتوقعة (مش بيتطابر)
+  const [pk, setPk] = useState(pickup ?? '');
+  useEffect(() => setPk(pickup ?? ''), [pickup]);
+  async function savePickup() {
+    if (pk === (pickup ?? '')) return;
+    if (pk && !PICKUP_OK.test(pk)) return toast({ tone: 'danger', title: t('intake.pickupBad') });
+    const r = await supabase.from('devices').update({ pickup_on: pk || null }).eq('id', deviceId);
     if (r.error) return toast({ tone: 'danger', title: errorMessage(r.error) });
     toast({ tone: 'ok', title: t('detail.pickupSaved') });
     onSaved();
@@ -580,7 +585,7 @@ function CostPanel({ deviceId, shopId, cost, pickup, currency, onSaved }: { devi
         <p className="text-xs text-fg-3 sm:col-span-2">{t('detail.costHint')}</p>
         {/* 0094: ميعاد الاستلام بيتحفظ لوحده أول ما يتغيّر (زي المدة المتوقعة)، وبيتطبع على الإيصال */}
         <Field label={t('print.pickup')} hint={t('intake.pickupHint')}>
-          <Input type="date" dir="ltr" defaultValue={pickup ?? ''} key={pickup ?? ''} onChange={(e) => void savePickup(e.target.value || null)} className="text-start" data-testid="device-pickup" />
+          <Input type="date" dir="ltr" min="2000-01-01" max="2099-12-31" value={pk} onChange={(e) => setPk(e.target.value)} onBlur={() => void savePickup()} className="text-start" data-testid="device-pickup" />
         </Field>
         <div className="sm:col-span-2">
           <Button loading={busy} onClick={() => void save()}>

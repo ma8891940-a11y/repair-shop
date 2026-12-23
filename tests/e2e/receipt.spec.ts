@@ -81,14 +81,21 @@ test('ميعاد الاستلام: من الاستلام للإيصال، وال
 
   // التعديل من صفحة الجهاز، وبعدين المسح يرجّع "يُحدد بعد الفحص"
   await page.goto(url);
+  // بيتحفظ لما تسيب الخانة: بنستنى طلب الحفظ نفسه (مش رسالة ممكن تكون قديمة)
+  const saved = () => page.waitForResponse((r) => r.url().includes('/rest/v1/devices') && r.request().method() === 'PATCH');
+  let s = saved();
   await page.getByTestId('device-pickup').fill('2030-02-01');
-  await expect(page.getByText('اتحفظ ميعاد الاستلام').first()).toBeVisible();
+  await page.getByTestId('device-pickup').blur();
+  expect((await s).ok()).toBe(true);
   await page.goto(`/#/print/receipt-a4/${id}`);
   await expect(page.getByTestId('receipt-pickup')).toContainText('01/02/2030');
   await page.screenshot({ path: `test-results/screens/${info.project.name}-pickup-a4.png`, fullPage: true });
   await page.goto(url);
+  await expect(page.getByTestId('device-pickup')).toHaveValue('2030-02-01');
+  s = saved();
   await page.getByTestId('device-pickup').fill('');
-  await expect(page.getByText('اتحفظ ميعاد الاستلام').first()).toBeVisible();
+  await page.getByTestId('device-pickup').blur();
+  expect((await s).ok()).toBe(true);
   await page.goto(`/#/print/receipt/${id}`);
   await expect(page.getByTestId('receipt-pickup')).toHaveText('يُحدد بعد الفحص');
 });

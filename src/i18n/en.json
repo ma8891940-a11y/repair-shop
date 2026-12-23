@@ -406,6 +406,7 @@
     "estimate": "Estimated cost",
     "estimateHint": "Optional. You can set it after inspection.",
     "pickupHint": "Optional. Empty prints «Set after inspection».",
+    "pickupBad": "Invalid date",
     "estimateBad": "Invalid amount. Example: 350 or 350.50",
     "photos": "Device photos",
     "photosEmpty": "Photograph the device from every side, or drop images here",

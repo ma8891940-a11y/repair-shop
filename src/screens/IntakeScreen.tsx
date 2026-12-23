@@ -16,7 +16,7 @@ import { isValidImei, normalizeImei } from '../lib/imei';
 import { formatPounds, parsePounds } from '../lib/money';
 import { errorMessage } from '../lib/errors';
 import { MAX_PHOTOS, uploadDevicePhoto } from '../lib/photos';
-import type { Customer } from '../lib/types';
+import { PICKUP_OK, type Customer } from '../lib/types';
 import { useFormat } from '../i18n/format';
 import { Button } from '../ui/Button';
 import { Field, Input, Textarea } from '../ui/Field';
@@ -103,7 +103,7 @@ export function IntakeScreen() {
   const [issue, setIssue] = useState('');
   const [condition, setCondition] = useState('');
   const [estimate, setEstimate] = useState('');
-  // 0094: ميعاد الاستلام المتوقع (تاريخ بس، اختياري)
+  // 0094: ميعاد الاستلام المتوقع (تاريخ بس، اختياري، وسنة 20xx بس عشان الكتابة رقم رقم ما تحفظش سنة 0002)
   const [pickup, setPickup] = useState('');
   const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
   const [check, setCheck] = useState<CheckItems>({});
@@ -218,6 +218,7 @@ export function IntakeScreen() {
     if (!model.trim()) e.model = t('intake.modelReq');
     if (!issue.trim()) e.issue = t('intake.issueReq');
     if (estimate.trim() && estMinor === null) e.estimate = t('intake.estimateBad');
+    if (pickup && !PICKUP_OK.test(pickup)) e.pickup = t('intake.pickupBad');
     if (lockType !== 'none' && !lockValue.trim()) e.lock = t('intake.lockReq');
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -679,8 +680,8 @@ export function IntakeScreen() {
               <Field label={t('intake.estimate')} error={errors.estimate} hint={t('intake.estimateHint')}>
                 <Input dir="ltr" inputMode="decimal" mono value={estimate} onChange={(e) => setEstimate(e.target.value)} placeholder="0" suffix={cur} className="text-start text-md" />
               </Field>
-              <Field label={t('print.pickup')} hint={t('intake.pickupHint')}>
-                <Input type="date" dir="ltr" value={pickup} onChange={(e) => setPickup(e.target.value)} className="text-start" data-testid="intake-pickup" />
+              <Field label={t('print.pickup')} hint={t('intake.pickupHint')} error={errors.pickup}>
+                <Input type="date" dir="ltr" min="2000-01-01" max="2099-12-31" value={pickup} onChange={(e) => setPickup(e.target.value)} className="text-start" data-testid="intake-pickup" />
               </Field>
             </div>
           </Panel>
