@@ -22781,6 +22781,22 @@ begin
   values (p_id, cb.shop_id, cb.id, exp, p_counted, d, e, nullif(trim(p_note), ''), auth.uid());
   return jsonb_build_object('expected', exp, 'counted', p_counted, 'diff', d);
 end $$;
+
+-- transfer_cash: (src: 0038_roles_grant.sql) من غير فحص E_INSUFFICIENT العام: التريجر فوق بيرفض برسالة فيها اسم الخزنة والمتاح
+create or replace function public.transfer_cash(p_id uuid, p_from uuid, p_to uuid, p_amount bigint, p_note text default null)
+returns uuid
+language plpgsql security definer set search_path = public as $$
+declare a public.accounts; b public.accounts; e uuid;
+begin
+  perform public.grant_require('cashbox', 'edit');
+  e := public.ledger_idem(p_id);
+  if e is not null then return e; end if;
+  perform public.ledger_amount(p_amount);
+  a := public.ledger_cashbox(p_from);
+  b := public.ledger_cashbox(p_to);
+  if a.id = b.id then raise exception 'E_SAME_CASHBOX'; end if;
+  return public.ledger_post('transfer', p_id, p_note, jsonb_build_array(public.ledger_line(b.id, p_amount, 0), public.ledger_line(a.id, 0, p_amount)), null, p_id);
+end $$;
 $m0095$;
   insert into public.app_migrations(version, how) values ('0095_drawer_nonnegative.sql', 'applied');
   raise notice 'applied %', '0095_drawer_nonnegative.sql';

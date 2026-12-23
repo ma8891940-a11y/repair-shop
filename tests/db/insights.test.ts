@@ -76,6 +76,7 @@ d('C6: التحليلات الإضافية', () => {
     part = randomUUID();
     await as(owner, `insert into suppliers(id, shop_id, name) values ($1, gen_random_uuid(), 'مورد')`, [sup]);
     await as(owner, `insert into items(id, shop_id, kind, name, sale_price) values ($1, gen_random_uuid(), 'part', 'شاشة A52', 90000)`, [part]);
+    await as(owner, `select owner_capital($1, $2, 300000)`, [randomUUID(), cash]); // 0095: الخزنة ما تبقاش بالسالب
     await as(owner, `select record_purchase($1, $2, $3::jsonb, $4)`, [randomUUID(), sup, JSON.stringify([{ item: part, qty: 10, unit_cost: 30000 }]), cash]);
     // A52: 3 أجهزة شاشة (2 فيهم قطعة)، وواحد بطارية. A12: جهاز شاشة واحد
     await device('A52', 'شاشة مكسورة', 100000, 1);

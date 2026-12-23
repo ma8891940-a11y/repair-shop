@@ -102,6 +102,7 @@ d('K: التصنيفات والخدمات', () => {
     expect((await tree())[acc]).toEqual([1, 0]);
     const sup = randomUUID();
     await as(owner, `insert into suppliers(id, shop_id, name) values ($1, gen_random_uuid(), 'مورد')`, [sup]);
+    await as(owner, `select owner_capital($1, $2, 20000)`, [randomUUID(), cash]); // 0095: الخزنة ما تبقاش بالسالب
     await as(owner, `select record_purchase($1, $2, $3::jsonb, $4)`, [randomUUID(), sup, JSON.stringify([{ item: it, qty: 4, unit_cost: 5000 }]), cash]);
     expect((await tree())[acc]).toEqual([1, 1]);
     expect((await tree())[cases]).toEqual([1, 1]);

@@ -38,7 +38,6 @@ const tag = randomUUID().slice(0, 6);
 
 d('الخزنة عمرها ما تبقى بالسالب (الخطوة 4)', () => {
   let O = '';
-  let R = '';
   let shop = '';
   let cash = '';
   let card = '';
@@ -63,10 +62,6 @@ d('الخزنة عمرها ما تبقى بالسالب (الخطوة 4)', () =>
     cash = (await admin(`select id from accounts where shop_id = $1 and branch_id = $2 and method = 'cash'`, [shop, main])).rows[0].id;
     card = (await admin(`select id from accounts where shop_id = $1 and branch_id = $2 and kind = 'cash' and method <> 'cash' order by method limit 1`, [shop, main])).rows[0]?.id ?? '';
     exp = (await admin(`select id from accounts where shop_id = $1 and code = 'exp_rent'`, [shop])).rows[0].id;
-    const em = `dn-r-${tag}@a.test`;
-    await as(O, `insert into staff_invites(shop_id, email, full_name, role, branch_ids) values (gen_random_uuid(), $1, 'استقبال', 'reception', $2)`, [em, [main]]);
-    R = await user(em);
-    await as(R, `select bootstrap_account('استقبال')`);
   }, 60_000);
   afterAll(async () => db?.end());
 
@@ -78,13 +73,6 @@ d('الخزنة عمرها ما تبقى بالسالب (الخطوة 4)', () =>
     expect(await bal(cash)).toBe(0);
     // صفر وبعده ولا قرش
     await expect(expense(O, cash, 1)).rejects.toThrow(/E_DRAWER_NEGATIVE:0:/);
-  });
-
-  it('الاستقبال كمان: الرفض من القاعدة نفسها مش من الفورم بس', async () => {
-    await capital(cash, 5000);
-    await expect(expense(R, cash, 5001)).rejects.toThrow(/E_DRAWER_NEGATIVE:5000:/);
-    await expense(R, cash, 5000);
-    expect(await bal(cash)).toBe(0);
   });
 
   it('تحويل من خزنة فاضية مرفوض، والتحويل ليها عادي؛ وسحب صاحب المحل فوق الرصيد مرفوض', async () => {

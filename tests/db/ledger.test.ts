@@ -309,7 +309,7 @@ d('المرحلة 3: الدفتر المحاسبي', () => {
     expect(p1.net_worth).toBe(p0.net_worth);
     expect(p1.cashboxes.find((c) => c.code === 'cash_wallet')!.balance).toBe(p0.cashboxes.find((c) => c.code === 'cash_wallet')!.balance + 12345);
     await expect(as(A.owner, `select transfer_cash($1, $2, $2, 100)`, [id(), cash])).rejects.toThrow(/E_SAME_CASHBOX/);
-    await expect(as(A.owner, `select transfer_cash($1, $2, $3, 999999999)`, [id(), cash, wallet])).rejects.toThrow(/E_INSUFFICIENT/);
+    await expect(as(A.owner, `select transfer_cash($1, $2, $3, 999999999)`, [id(), cash, wallet])).rejects.toThrow(/E_DRAWER_NEGATIVE/);
   });
 
   it('قبول 6: عملية فشلت في النص ما بيتسجلش منها أي حاجة', async () => {

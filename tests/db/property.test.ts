@@ -120,7 +120,7 @@ d('الحسابات: عمليات عشوائية، وبعد كل عملية كل
     const counts: Record<string, number> = {};
     // أخطاء متوقعة (رفض صح من قاعدة البيانات)، مش أخطاء في الحسابات
     // (E_UNBALANCED مش هنا عن قصد: لو حصل يبقى غلط)
-    const ok = /E_STOCK|E_ALREADY_REVERSED|E_INSUFFICIENT|E_COST_LOCKED|E_DELIVERED_LOCKED|E_BAD_AMOUNT|E_NETTING_LIMIT/;
+    const ok = /E_STOCK|E_ALREADY_REVERSED|E_INSUFFICIENT|E_DRAWER_NEGATIVE|E_COST_LOCKED|E_DELIVERED_LOCKED|E_BAD_AMOUNT|E_NETTING_LIMIT/;
     type Op = [string, () => Promise<unknown>];
     const ops: Op[] = [
       ['رأس مال', () => as(O, `select owner_capital($1, $2, $3)`, [randomUUID(), cash(), amt(2_000_000)])],

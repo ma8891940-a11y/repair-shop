@@ -82,6 +82,7 @@ d('C5: عمولات الفنيين', () => {
     part = randomUUID();
     await as(owner, `insert into suppliers(id, shop_id, name) values ($1, gen_random_uuid(), 'مورد')`, [sup]);
     await as(owner, `insert into items(id, shop_id, kind, name, sale_price) values ($1, gen_random_uuid(), 'part', 'شاشة Note 12', 50000)`, [part]);
+    await as(owner, `select owner_capital($1, $2, 100000)`, [randomUUID(), cash]); // 0095: الخزنة ما تبقاش بالسالب
     await as(owner, `select record_purchase($1, $2, $3::jsonb, $4)`, [randomUUID(), sup, JSON.stringify([{ item: part, qty: 5, unit_cost: 20000 }]), cash]);
   });
   afterAll(async () => db?.end());
