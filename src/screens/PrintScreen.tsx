@@ -381,8 +381,8 @@ export function PrintScreen() {
                       {row(x, t(rcFinal != null ? 'money.final' : 'print.estimate'), rcCost != null ? `${f.money(rcCost)} ${cur}` : t('print.awaitPricing'), { mono: rcCost != null, testid: 'receipt-estimate' })}
                       {data.money && row({ ...x, key: 'paid' }, t('print.paid'), `${f.money(rcPaid)} ${cur}`, { mono: true, testid: 'receipt-paid' })}
                       {data.money && row({ ...x, key: 'remaining' }, t('print.remaining'), rcDue != null ? `${f.money(rcDue)} ${cur}` : t('print.awaitPricing'), { mono: rcDue != null, testid: 'receipt-due' })}
-                      {/* shortcut: مفيش خانة "ميعاد الاستلام" في الجهاز لسه، فبيتطبع "يُحدد بعد الفحص" دايمًا؛ لما الخانة تتضاف تتقرا هنا */}
-                      {row({ ...x, key: 'pickup' as BlockKey, bold: false }, t('print.pickup'), t('print.pickupTbd'), { testid: 'receipt-pickup' })}
+                      {/* 0094: الميعاد من الاستلام أو صفحة الجهاز، وفاضي = "يُحدد بعد الفحص" */}
+                      {row({ ...x, key: 'pickup' as BlockKey, bold: false }, t('print.pickup'), data.d.pickup_on ? f.dateNum(data.d.pickup_on) : t('print.pickupTbd'), { testid: 'receipt-pickup' })}
                     </Fragment>
                   );
                 case 'parts':

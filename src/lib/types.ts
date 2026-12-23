@@ -67,6 +67,8 @@ export interface Device {
   priority?: 'urgent' | 'normal' | 'warranty';
   route_id?: string | null;
   est_minutes?: number | null;
+  /** 0094: ميعاد الاستلام المتوقع (yyyy-mm-dd) */
+  pickup_on?: string | null;
   return_of_tech?: string | null;
   /** تفصيل تحت الحالة الأساسية (من قوايم صاحب المحل) */
   sub_status?: string | null;
