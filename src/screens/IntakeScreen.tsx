@@ -677,11 +677,12 @@ export function IntakeScreen() {
                 <Textarea rows={2} value={condition} onChange={(e) => setCondition(e.target.value)} />
               </Field>
               </div>
-              <Field label={t('intake.estimate')} error={errors.estimate} hint={t('intake.estimateHint')}>
-                <Input dir="ltr" inputMode="decimal" mono value={estimate} onChange={(e) => setEstimate(e.target.value)} placeholder="0" suffix={cur} className="text-start text-md" />
-              </Field>
+              {/* الميعاد قبل التكلفة: Enter في آخر خانة (التكلفة) بيحفظ الاستلام */}
               <Field label={t('print.pickup')} hint={t('intake.pickupHint')} error={errors.pickup}>
                 <Input type="date" dir="ltr" min="2000-01-01" max="2099-12-31" value={pickup} onChange={(e) => setPickup(e.target.value)} className="text-start" data-testid="intake-pickup" />
+              </Field>
+              <Field label={t('intake.estimate')} error={errors.estimate} hint={t('intake.estimateHint')}>
+                <Input dir="ltr" inputMode="decimal" mono value={estimate} onChange={(e) => setEstimate(e.target.value)} placeholder="0" suffix={cur} className="text-start text-md" />
               </Field>
             </div>
           </Panel>
