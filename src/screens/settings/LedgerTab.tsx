@@ -9,6 +9,7 @@ import { errorMessage } from '../../lib/errors';
 import { Panel, PanelHeader } from '../../ui/Panel';
 import { Button } from '../../ui/Button';
 import { Field, Input, Select } from '../../ui/Field';
+import { Checkbox } from '../../ui/Checkbox';
 import { Alert, Skeleton } from '../../ui/Feedback';
 import { useToast } from '../../ui/Toast';
 import { PricingSettings } from './PricingSettings';
@@ -20,7 +21,7 @@ export function LedgerTab() {
   const toast = useToast();
   const accName = useAccountName();
   const { data, loading, reload } = useLoad(async () => {
-    const accs = must(await supabase.from('accounts').select('id, code, name, type, kind, method, holder_id, active').in('kind', ['cash', 'expense']).is('deleted_at', null).order('created_at')) as Account[];
+    const accs = must(await supabase.from('accounts').select('id, code, name, type, kind, method, holder_id, active, allow_negative').in('kind', ['cash', 'expense']).is('deleted_at', null).order('created_at')) as Account[];
     const staff = must(await supabase.from('profiles').select('id, full_name, role').is('deleted_at', null).neq('role', 'technician').order('full_name')) as { id: string; full_name: string }[];
     return { accs, staff };
   }, []);
@@ -56,7 +57,7 @@ export function LedgerTab() {
         <ul className="divide-y divide-glass-border">
           {cash.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm">
-              <span className="min-w-0 flex-1 truncate text-fg">
+              <span className="min-w-0 basis-full truncate text-fg sm:basis-0 sm:flex-1">
                 {accName(a)} <span className="text-2xs text-fg-3">· {t(`payments.${a.method}`, { defaultValue: a.method ?? '' })}</span>
               </span>
               <label className="flex items-center gap-2 text-xs text-fg-3">
@@ -75,6 +76,12 @@ export function LedgerTab() {
                   ))}
                 </Select>
               </label>
+              {/* 0097: بنك أو سحب على المكشوف: الخزنة تقدر تبقى بالسالب (الكاش والمحافظ لأ) */}
+              <Checkbox
+                checked={!!a.allow_negative}
+                onChange={(v) => void run(() => rpc('update_account', { p_id: a.id, p_allow_negative: v }))}
+                label={<span className="text-xs text-fg-3">{t('ledgerSettings.allowNegative')}</span>}
+              />
               <Button size="sm" variant="ghost" onClick={() => void run(() => rpc('update_account', { p_id: a.id, p_active: !a.active }))}>
                 {a.active ? t('ledgerSettings.disable') : t('ledgerSettings.enable')}
               </Button>

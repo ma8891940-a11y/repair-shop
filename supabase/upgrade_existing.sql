@@ -2,7 +2,7 @@
 -- شغّله في SQL Editor كله مرة واحدة. بيشوف إيه اللي موجود، وبيشغّل الناقص بس بالترتيب، كل ملف في transaction لوحده.
 -- آمن تشغّله أكتر من مرة: لو كله موجود، مش هيعمل حاجة. ولو ملف فشل، اللي قبله بيفضل، وصلّح السبب وشغّله تاني.
 -- لو لقى ملف أحدث موجود وملف أقدم منه ناقص، بيقف برسالة (E_UPGRADE_GAP) من غير ما يغيّر حاجة.
--- الملفات: 0001_phase1.sql, 0002_storage.sql, 0003_shop_profile_realtime.sql, 0004_error_codes.sql, 0005_device_passcode.sql, 0006_invite_name.sql, 0007_phase2_customer.sql, 0008_ledger.sql, 0009_tracking_guess_limit.sql, 0010_default_cashboxes.sql, 0011_finance_drilldown.sql, 0012_spec_completion.sql, 0013_tracking_ambiguous.sql, 0014_technicians.sql, 0015_offline_backup.sql, 0016_shop_identity.sql, 0017_growth.sql, 0018_account_state.sql, 0019_extras.sql, 0020_admin_paging.sql, 0021_spec_rules.sql, 0022_security_review.sql, 0023_restore.sql, 0024_signout.sql, 0025_integrity.sql, 0026_edit_delete.sql, 0027_inventory.sql, 0028_opening.sql, 0029_partners.sql, 0030_party_links.sql, 0031_partner_capital.sql, 0032_lists.sql, 0033_assistant.sql, 0034_branches.sql, 0035_lists_everywhere.sql, 0036_roles.sql, 0037_item_details.sql, 0038_roles_grant.sql, 0039_payment_plans.sql, 0040_branch_books.sql, 0041_analytics.sql, 0042_app_brand.sql, 0043_printing.sql, 0044_capture.sql, 0045_checklists.sql, 0046_master.sql, 0047_mfa.sql, 0048_used.sql, 0049_commissions.sql, 0050_insights.sql, 0051_demo.sql, 0052_catalog.sql, 0053_portal.sql, 0054_telegram.sql, 0055_eta_placeholder.sql, 0056_branch_features.sql, 0057_categories.sql, 0058_web_push.sql, 0059_counters_branch.sql, 0060_sale_lines.sql, 0061_attendance.sql, 0062_vat.sql, 0063_cheques.sql, 0064_day_report.sql, 0065_cheque_pending.sql, 0066_commission_net.sql, 0067_idem_lock.sql, 0068_stock_adjust.sql, 0069_sale_errors.sql, 0070_perm_matrix.sql, 0071_device_children.sql, 0072_sale_line_return.sql, 0073_shop_extras.sql, 0074_idem_cheque_plan.sql, 0075_delete_by_section.sql, 0076_debt_aging.sql, 0077_period_lock.sql, 0078_accountant_export.sql, 0079_purchase_orders.sql, 0080_stock_count.sql, 0081_repair_invoice.sql, 0082_order_prefix.sql, 0083_print_perm.sql, 0084_party_branch.sql, 0085_finance_branch.sql, 0086_finance_cards.sql, 0087_private_finance.sql, 0088_print_layout.sql, 0089_print_background.sql, 0090_print_versions.sql, 0091_print_sticker.sql, 0092_customer_debt.sql, 0093_customer_money.sql, 0094_pickup_date.sql, 0095_drawer_nonnegative.sql, 0096_bank_overdraft.sql
+-- الملفات: 0001_phase1.sql, 0002_storage.sql, 0003_shop_profile_realtime.sql, 0004_error_codes.sql, 0005_device_passcode.sql, 0006_invite_name.sql, 0007_phase2_customer.sql, 0008_ledger.sql, 0009_tracking_guess_limit.sql, 0010_default_cashboxes.sql, 0011_finance_drilldown.sql, 0012_spec_completion.sql, 0013_tracking_ambiguous.sql, 0014_technicians.sql, 0015_offline_backup.sql, 0016_shop_identity.sql, 0017_growth.sql, 0018_account_state.sql, 0019_extras.sql, 0020_admin_paging.sql, 0021_spec_rules.sql, 0022_security_review.sql, 0023_restore.sql, 0024_signout.sql, 0025_integrity.sql, 0026_edit_delete.sql, 0027_inventory.sql, 0028_opening.sql, 0029_partners.sql, 0030_party_links.sql, 0031_partner_capital.sql, 0032_lists.sql, 0033_assistant.sql, 0034_branches.sql, 0035_lists_everywhere.sql, 0036_roles.sql, 0037_item_details.sql, 0038_roles_grant.sql, 0039_payment_plans.sql, 0040_branch_books.sql, 0041_analytics.sql, 0042_app_brand.sql, 0043_printing.sql, 0044_capture.sql, 0045_checklists.sql, 0046_master.sql, 0047_mfa.sql, 0048_used.sql, 0049_commissions.sql, 0050_insights.sql, 0051_demo.sql, 0052_catalog.sql, 0053_portal.sql, 0054_telegram.sql, 0055_eta_placeholder.sql, 0056_branch_features.sql, 0057_categories.sql, 0058_web_push.sql, 0059_counters_branch.sql, 0060_sale_lines.sql, 0061_attendance.sql, 0062_vat.sql, 0063_cheques.sql, 0064_day_report.sql, 0065_cheque_pending.sql, 0066_commission_net.sql, 0067_idem_lock.sql, 0068_stock_adjust.sql, 0069_sale_errors.sql, 0070_perm_matrix.sql, 0071_device_children.sql, 0072_sale_line_return.sql, 0073_shop_extras.sql, 0074_idem_cheque_plan.sql, 0075_delete_by_section.sql, 0076_debt_aging.sql, 0077_period_lock.sql, 0078_accountant_export.sql, 0079_purchase_orders.sql, 0080_stock_count.sql, 0081_repair_invoice.sql, 0082_order_prefix.sql, 0083_print_perm.sql, 0084_party_branch.sql, 0085_finance_branch.sql, 0086_finance_cards.sql, 0087_private_finance.sql, 0088_print_layout.sql, 0089_print_background.sql, 0090_print_versions.sql, 0091_print_sticker.sql, 0092_customer_debt.sql, 0093_customer_money.sql, 0094_pickup_date.sql, 0095_drawer_nonnegative.sql, 0096_bank_overdraft.sql, 0097_allow_negative.sql
 
 -- سجل الترقية (للنظام بس، من غير أي بيانات محلات)
 create table if not exists public.app_migrations (version text primary key, applied_at timestamptz not null default now(), how text not null);
@@ -297,12 +297,12 @@ begin
   if not exists (select 1 from public.app_migrations where version = '0095_drawer_nonnegative.sql') and (exists (select 1 from pg_trigger where tgname = 'zz_cash_nonnegative' and tgrelid = to_regclass('public.journal_lines'))) then
     insert into public.app_migrations(version, how) values ('0095_drawer_nonnegative.sql', 'found: trigger zz_cash_nonnegative');
   end if;
-  if not exists (select 1 from public.app_migrations where version = '0096_bank_overdraft.sql') and (exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'tg_cash_nonnegative' and position('and method is distinct from ''bank_transfer'' for update;  -- 0096: البنك يقدر يبقى بالسالب' in p.prosrc) > 0)) then
-    insert into public.app_migrations(version, how) values ('0096_bank_overdraft.sql', 'found: function tg_cash_nonnegative');
+  if not exists (select 1 from public.app_migrations where version = '0097_allow_negative.sql') and (exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'accounts' and column_name = 'allow_negative')) then
+    insert into public.app_migrations(version, how) values ('0097_allow_negative.sql', 'found: column accounts.allow_negative');
   end if;
-  insert into public.app_migrations(version, how) select v, 'inferred' from unnest(array['0022_security_review.sql']::text[]) v
+  insert into public.app_migrations(version, how) select v, 'inferred' from unnest(array['0022_security_review.sql', '0096_bank_overdraft.sql']::text[]) v
     where v < (select max(version) from public.app_migrations) on conflict (version) do nothing;
-  select min(v) into first_missing from unnest(array['0001_phase1.sql', '0002_storage.sql', '0003_shop_profile_realtime.sql', '0004_error_codes.sql', '0005_device_passcode.sql', '0006_invite_name.sql', '0007_phase2_customer.sql', '0008_ledger.sql', '0009_tracking_guess_limit.sql', '0010_default_cashboxes.sql', '0011_finance_drilldown.sql', '0012_spec_completion.sql', '0013_tracking_ambiguous.sql', '0014_technicians.sql', '0015_offline_backup.sql', '0016_shop_identity.sql', '0017_growth.sql', '0018_account_state.sql', '0019_extras.sql', '0020_admin_paging.sql', '0021_spec_rules.sql', '0022_security_review.sql', '0023_restore.sql', '0024_signout.sql', '0025_integrity.sql', '0026_edit_delete.sql', '0027_inventory.sql', '0028_opening.sql', '0029_partners.sql', '0030_party_links.sql', '0031_partner_capital.sql', '0032_lists.sql', '0033_assistant.sql', '0034_branches.sql', '0035_lists_everywhere.sql', '0036_roles.sql', '0037_item_details.sql', '0038_roles_grant.sql', '0039_payment_plans.sql', '0040_branch_books.sql', '0041_analytics.sql', '0042_app_brand.sql', '0043_printing.sql', '0044_capture.sql', '0045_checklists.sql', '0046_master.sql', '0047_mfa.sql', '0048_used.sql', '0049_commissions.sql', '0050_insights.sql', '0051_demo.sql', '0052_catalog.sql', '0053_portal.sql', '0054_telegram.sql', '0055_eta_placeholder.sql', '0056_branch_features.sql', '0057_categories.sql', '0058_web_push.sql', '0059_counters_branch.sql', '0060_sale_lines.sql', '0061_attendance.sql', '0062_vat.sql', '0063_cheques.sql', '0064_day_report.sql', '0065_cheque_pending.sql', '0066_commission_net.sql', '0067_idem_lock.sql', '0068_stock_adjust.sql', '0069_sale_errors.sql', '0070_perm_matrix.sql', '0071_device_children.sql', '0072_sale_line_return.sql', '0073_shop_extras.sql', '0074_idem_cheque_plan.sql', '0075_delete_by_section.sql', '0076_debt_aging.sql', '0077_period_lock.sql', '0078_accountant_export.sql', '0079_purchase_orders.sql', '0080_stock_count.sql', '0081_repair_invoice.sql', '0082_order_prefix.sql', '0083_print_perm.sql', '0084_party_branch.sql', '0085_finance_branch.sql', '0086_finance_cards.sql', '0087_private_finance.sql', '0088_print_layout.sql', '0089_print_background.sql', '0090_print_versions.sql', '0091_print_sticker.sql', '0092_customer_debt.sql', '0093_customer_money.sql', '0094_pickup_date.sql', '0095_drawer_nonnegative.sql', '0096_bank_overdraft.sql']) v where v not in (select version from public.app_migrations);
+  select min(v) into first_missing from unnest(array['0001_phase1.sql', '0002_storage.sql', '0003_shop_profile_realtime.sql', '0004_error_codes.sql', '0005_device_passcode.sql', '0006_invite_name.sql', '0007_phase2_customer.sql', '0008_ledger.sql', '0009_tracking_guess_limit.sql', '0010_default_cashboxes.sql', '0011_finance_drilldown.sql', '0012_spec_completion.sql', '0013_tracking_ambiguous.sql', '0014_technicians.sql', '0015_offline_backup.sql', '0016_shop_identity.sql', '0017_growth.sql', '0018_account_state.sql', '0019_extras.sql', '0020_admin_paging.sql', '0021_spec_rules.sql', '0022_security_review.sql', '0023_restore.sql', '0024_signout.sql', '0025_integrity.sql', '0026_edit_delete.sql', '0027_inventory.sql', '0028_opening.sql', '0029_partners.sql', '0030_party_links.sql', '0031_partner_capital.sql', '0032_lists.sql', '0033_assistant.sql', '0034_branches.sql', '0035_lists_everywhere.sql', '0036_roles.sql', '0037_item_details.sql', '0038_roles_grant.sql', '0039_payment_plans.sql', '0040_branch_books.sql', '0041_analytics.sql', '0042_app_brand.sql', '0043_printing.sql', '0044_capture.sql', '0045_checklists.sql', '0046_master.sql', '0047_mfa.sql', '0048_used.sql', '0049_commissions.sql', '0050_insights.sql', '0051_demo.sql', '0052_catalog.sql', '0053_portal.sql', '0054_telegram.sql', '0055_eta_placeholder.sql', '0056_branch_features.sql', '0057_categories.sql', '0058_web_push.sql', '0059_counters_branch.sql', '0060_sale_lines.sql', '0061_attendance.sql', '0062_vat.sql', '0063_cheques.sql', '0064_day_report.sql', '0065_cheque_pending.sql', '0066_commission_net.sql', '0067_idem_lock.sql', '0068_stock_adjust.sql', '0069_sale_errors.sql', '0070_perm_matrix.sql', '0071_device_children.sql', '0072_sale_line_return.sql', '0073_shop_extras.sql', '0074_idem_cheque_plan.sql', '0075_delete_by_section.sql', '0076_debt_aging.sql', '0077_period_lock.sql', '0078_accountant_export.sql', '0079_purchase_orders.sql', '0080_stock_count.sql', '0081_repair_invoice.sql', '0082_order_prefix.sql', '0083_print_perm.sql', '0084_party_branch.sql', '0085_finance_branch.sql', '0086_finance_cards.sql', '0087_private_finance.sql', '0088_print_layout.sql', '0089_print_background.sql', '0090_print_versions.sql', '0091_print_sticker.sql', '0092_customer_debt.sql', '0093_customer_money.sql', '0094_pickup_date.sql', '0095_drawer_nonnegative.sql', '0096_bank_overdraft.sql', '0097_allow_negative.sql']) v where v not in (select version from public.app_migrations);
   select max(version) into later_present from public.app_migrations where first_missing is not null and version > first_missing;
   if later_present is not null then raise exception 'E_UPGRADE_GAP: % موجود، بس % ناقص قبله. ابعت الرسالة دي للمطوّر.', later_present, first_missing; end if;
 end $chk$;
@@ -22895,6 +22895,112 @@ end $$;
 $m0096$;
   insert into public.app_migrations(version, how) values ('0096_bank_overdraft.sql', 'applied');
   raise notice 'applied %', '0096_bank_overdraft.sql';
+end $run$;
+commit;
+
+-- ============================== 0097_allow_negative.sql ==============================
+begin;
+do $run$ begin
+  if exists (select 1 from public.app_migrations where version = '0097_allow_negative.sql') then return; end if;
+  execute $m0097$
+-- 0097: "تسمح بالسالب" علامة على الخزنة نفسها (accounts.allow_negative) بدل اسم طريقة الدفع (0096 كان bank_transfer بس).
+-- كده خزنة بنك تانية بطريقة دفع مختلفة يقدر صاحب المحل يسمح لها بالسالب من الإعدادات، بدل ما تترفض من غير سبب واضح.
+-- * العمود: boolean not null. لو اتساب فاضي في الإدخال (خزنة جديدة، أو استرجاع نسخة قديمة مفيهاش العمود)
+--   (أو تعديل بيكتب null زي استرجاع نسخة قديمة فوق صف موجود: بتفضل القيمة القديمة) بيتحدد لوحده: خزنة البنك (bank_transfer) = true، وأي حاجة تانية = false. ولو اتبعت صريح بيفضل زي ما هو.
+-- * خزن البنك الموجودة: true (نفس سلوك 0096 بالظبط). الباقي false.
+-- * التريجر (0095/0096) وclose_drawer بيقروا العلامة بس.
+-- * update_account: باراميتر جديد p_allow_negative (لصاحب المحل بس، وللخزن بس). سجل النشاط شغال على accounts من 0008.
+
+alter table public.accounts add column if not exists allow_negative boolean;
+update public.accounts set allow_negative = coalesce(kind = 'cash' and method = 'bank_transfer', false) where allow_negative is null;
+alter table public.accounts alter column allow_negative set not null;
+
+create or replace function public.tg_account_allow_negative() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.allow_negative is null then
+    -- تعديل من غير العمود (الاسترجاع بيكتب صفوف نسخة قديمة فوق الموجودة): القيمة القديمة تفضل
+    new.allow_negative := case when tg_op = 'UPDATE' then old.allow_negative else coalesce(new.kind = 'cash' and new.method = 'bank_transfer', false) end;
+  end if;
+  return new;
+end $$;
+revoke execute on function public.tg_account_allow_negative() from public, anon, authenticated;
+drop trigger if exists b_account_allow_negative on public.accounts;
+create trigger b_account_allow_negative before insert or update on public.accounts for each row execute function public.tg_account_allow_negative();
+
+create or replace function public.tg_cash_nonnegative() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare a public.accounts; bal bigint;
+begin
+  if coalesce(current_setting('warsha.restore', true), 'off') = 'on' then return null; end if;
+  select * into a from public.accounts where id = new.account_id and kind = 'cash'
+    and not allow_negative for update;  -- 0097: العلامة على الخزنة نفسها (مش اسم طريقة الدفع)
+  if not found then return null; end if;
+  select coalesce(sum(debit - credit), 0) into bal from public.journal_lines where account_id = a.id;
+  if bal < 0 then
+    raise exception 'E_DRAWER_NEGATIVE:%:%:%:%', bal + new.credit - new.debit, coalesce(a.code, ''), coalesce(a.method, ''), coalesce(a.name, '');
+  end if;
+  return null;
+end $$;
+
+create or replace function public.close_drawer(p_id uuid, p_cashbox uuid, p_counted bigint, p_note text default null)
+returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  cb public.accounts;
+  exp bigint;
+  d bigint;
+  e uuid;
+  r public.drawer_closings;
+begin
+  perform public.ledger_require(array['owner', 'reception']::public.app_role[]);
+  select * into r from public.drawer_closings where id = p_id and shop_id = public.current_shop_id();
+  if found then return jsonb_build_object('expected', r.expected, 'counted', r.counted, 'diff', r.diff); end if;
+  cb := public.ledger_cashbox(p_cashbox);
+  if public.current_app_role() <> 'owner' and cb.holder_id is distinct from auth.uid() then raise exception 'E_FORBIDDEN'; end if;
+  if p_counted is null or p_counted < 0 or p_counted > 100000000000 then raise exception 'E_BAD_AMOUNT'; end if;
+  perform 1 from public.accounts where id = cb.id for update;  -- ما يحصلش تقفيلين في نفس اللحظة
+  exp := public.ledger_balance(cb.id);
+  -- 0095: رصيد محسوب بالسالب = قيود غلط؛ لازم تتصلح قبل التقفيل
+  if exp < 0 and not cb.allow_negative then  -- 0097: الخزنة المسموح لها بالسالب بتتقفل عادي
+    raise exception 'E_DRAWER_CLOSE_NEGATIVE:%:%:%:%', exp, coalesce(cb.code, ''), coalesce(cb.method, ''), coalesce(cb.name, '');
+  end if;
+  d := p_counted - exp;
+  if d < 0 then
+    e := public.ledger_post('drawer_close', p_id, p_note, jsonb_build_array(public.ledger_line(public.ledger_acc('shortage'), -d, 0), public.ledger_line(cb.id, 0, -d)), null, p_id);
+  elsif d > 0 then
+    e := public.ledger_post('drawer_close', p_id, p_note, jsonb_build_array(public.ledger_line(cb.id, d, 0), public.ledger_line(public.ledger_acc('overage'), 0, d)), null, p_id);
+  end if;
+  insert into public.drawer_closings(id, shop_id, cashbox_id, expected, counted, diff, entry_id, note, closed_by)
+  values (p_id, cb.shop_id, cb.id, exp, p_counted, d, e, nullif(trim(p_note), ''), auth.uid());
+  return jsonb_build_object('expected', exp, 'counted', p_counted, 'diff', d);
+end $$;
+
+-- update_account: (src: 0008_ledger.sql) + p_allow_negative. التوقيع اتغيّر، فالقديمة بتتشال (غير كده تبقى نسختين)
+drop function if exists public.update_account(uuid, text, uuid, boolean, boolean);
+create or replace function public.update_account(p_id uuid, p_name text default null, p_holder uuid default null, p_active boolean default null, p_clear_holder boolean default false, p_allow_negative boolean default null)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare a public.accounts;
+begin
+  perform public.ledger_require(array['owner']::public.app_role[]);
+  select * into a from public.accounts where id = p_id and shop_id = public.current_shop_id() and deleted_at is null;
+  if not found or a.kind not in ('cash', 'expense') then raise exception 'E_BAD_ACCOUNT'; end if;
+  if p_holder is not null and not exists (select 1 from public.profiles where id = p_holder and shop_id = a.shop_id and deleted_at is null) then raise exception 'E_NOT_FOUND'; end if;
+  if p_active = false and a.kind = 'cash' and public.ledger_balance(a.id) <> 0 then raise exception 'E_CASHBOX_NOT_EMPTY'; end if;
+  update public.accounts set
+    name = coalesce(nullif(trim(p_name), ''), name),
+    holder_id = case when p_clear_holder then null when a.kind = 'cash' then coalesce(p_holder, holder_id) else null end,
+    active = coalesce(p_active, active),
+    -- 0097: السماح بالسالب للخزن بس (بنك أو سحب على المكشوف)
+    allow_negative = case when a.kind = 'cash' then coalesce(p_allow_negative, allow_negative) else allow_negative end
+  where id = a.id;
+end $$;
+revoke execute on function public.update_account(uuid, text, uuid, boolean, boolean, boolean) from public, anon;
+grant execute on function public.update_account(uuid, text, uuid, boolean, boolean, boolean) to authenticated;
+$m0097$;
+  insert into public.app_migrations(version, how) values ('0097_allow_negative.sql', 'applied');
+  raise notice 'applied %', '0097_allow_negative.sql';
 end $run$;
 commit;
 

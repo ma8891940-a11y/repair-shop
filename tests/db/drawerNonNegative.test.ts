@@ -119,6 +119,46 @@ d('الخزنة عمرها ما تبقى بالسالب (الخطوة 4)', () =>
     expect(r).toEqual({ expected: exp, counted: 0, diff: -exp });
   });
 
+  it('0097: السماح بالسالب علامة على الخزنة (allow_negative) مش اسم طريقة الدفع', async () => {
+    const flag = async (acc: string) => (await admin(`select allow_negative f from accounts where id = $1`, [acc])).rows[0].f as boolean;
+    const bank = (await admin(`select id from accounts where shop_id = $1 and kind = 'cash' and method = 'bank_transfer' limit 1`, [shop])).rows[0].id as string;
+    expect([await flag(bank), await flag(cash)]).toEqual([true, false]);
+    const add = async (name: string, method: string) => (await as(O, `select add_account($1, 'cash', $2, $3) a`, [id(), name, method])).rows[0].a as string;
+
+    // خزنة بنك تانية بطريقة دفع مختلفة (كارت): بتبدأ false (مرفوضة)، وصاحب المحل يعلّمها فتعدّي بالسالب وتتقفل بالسالب
+    const bank2 = await add(`بنك تاني ${tag}`, 'card');
+    expect(await flag(bank2)).toBe(false);
+    await expect(expense(O, bank2, 1)).rejects.toThrow(/E_DRAWER_NEGATIVE:0:/);
+    await as(O, `select update_account($1, p_allow_negative => true)`, [bank2]);
+    expect(await flag(bank2)).toBe(true);
+    await expense(O, bank2, 30000);
+    expect(await bal(bank2)).toBe(-30000);
+    const r = (await as(O, `select close_drawer($1, $2, 0) r`, [id(), bank2])).rows[0].r;
+    expect(r).toEqual({ expected: -30000, counted: 0, diff: 30000 });
+
+    // خزنة كاش جديدة false: ما تبقاش بالسالب
+    const box = await add(`درج جديد ${tag}`, 'cash');
+    expect(await flag(box)).toBe(false);
+    await expect(expense(O, box, 1)).rejects.toThrow(/E_DRAWER_NEGATIVE:0:/);
+    expect(await bal(box)).toBe(0);
+
+    // خزنة bank_transfer جديدة بتبدأ true لوحدها (زي 0096)
+    expect(await flag(await add(`بنك جديد ${tag}`, 'bank_transfer'))).toBe(true);
+    // نسخة احتياطية من قبل 0097 (مفيهاش العمود): الاسترجاع بيكتب null فوق الصف الموجود، والقيمة القديمة بتفضل
+    await admin(`update accounts set allow_negative = null where id = any($1)`, [[bank, cash]]);
+    expect([await flag(bank), await flag(cash)]).toEqual([true, false]);
+
+    // شيل العلامة من خزنة بالسالب: أي صرف تاني منها مرفوض، والتقفيل كمان (التقفيل اللي فات رجّعها صفر)
+    await expense(O, bank2, 10000);
+    await as(O, `select update_account($1, p_allow_negative => false)`, [bank2]);
+    await expect(expense(O, bank2, 1)).rejects.toThrow(/E_DRAWER_NEGATIVE:-10000:/);
+    await expect(as(O, `select close_drawer($1, $2, 0)`, [id(), bank2])).rejects.toThrow(/E_DRAWER_CLOSE_NEGATIVE/);
+
+    // بند مصروف: العلامة ما بتتغيّرش عليه (للخزن بس)
+    await as(O, `select update_account($1, p_allow_negative => true)`, [exp]);
+    expect(await flag(exp)).toBe(false);
+  });
+
   it('صرفين في نفس اللحظة على 1000: واحد بس بيعدّي، والتاني بيترفض (مفيش سباق)', async () => {
     const a = await freshCash();
     await capital(a, 100000);

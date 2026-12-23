@@ -26,6 +26,8 @@ export interface Account {
   method: string | null;
   holder_id: string | null;
   active: boolean;
+  /** 0097: الخزنة تقدر تبقى بالسالب (بنك أو سحب على المكشوف) */
+  allow_negative?: boolean;
 }
 export interface Position {
   cash: number;
