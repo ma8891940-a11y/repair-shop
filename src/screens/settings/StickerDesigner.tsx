@@ -193,7 +193,8 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
         {/* ستيكر طويل: المعاينة لحد نص الشاشة في الموبايل وبتتمرر، عشان الحقول تفضل باينة */}
         <div className="max-h-[30dvh] max-w-full overflow-auto p-3 lg:max-h-none" data-testid="tpl-preview">
           <div className="inline-block ring-1 ring-line">
-            <StickerCanvas paper={{ w: plan.w, h: plan.h ?? 30 }} zoom={zoom} fields={fields} sel={sel} onSelect={setSel} onBegin={record} onChange={(i, box) => move(i, box)} warn={overlapSet} label={(x) => t('printers.drag.box', { name: fieldName(x) })}>
+            {/* «تصميم كامل»: مفيش حقول بتتطبع، فمفيش مربعات تتسحب فوق التصميم */}
+            <StickerCanvas paper={{ w: plan.w, h: plan.h ?? 30 }} zoom={zoom} fields={plan.bg?.alone ? [] : fields} sel={sel} onSelect={setSel} onBegin={record} onChange={(i, box) => move(i, box)} warn={overlapSet} label={(x) => t('printers.drag.box', { name: fieldName(x) })}>
               <FreePage plan={plan} fields={fields} values={values} caps={fieldCaps('sticker', t)} bgUrl={bgUrl} testid="sticker-preview" />
             </StickerCanvas>
           </div>

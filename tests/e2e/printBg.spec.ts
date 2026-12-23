@@ -152,6 +152,8 @@ test('تصميم الستيكر: خلفية، وورق مطبوع جاهز، و�
   await d.getByTestId('tpl-bg-full').check();
   await expect(d.getByTestId('tpl-bg-full-warn')).toContainText('بيتطبع لوحده');
   await expect(d.getByTestId('tpl-preview').locator('[data-field]')).toHaveCount(0);
+  // ومفيش مربعات حقول تتسحب فوق التصميم
+  await expect(d.getByTestId('tpl-box')).toHaveCount(0);
   await d.getByTestId('tpl-bg-full-warn').scrollIntoViewIfNeeded();
   await page.screenshot({ path: `test-results/screens/${info.project.name}-bg-full-designer.png` });
   await save();
@@ -164,4 +166,5 @@ test('تصميم الستيكر: خلفية، وورق مطبوع جاهز، و�
   await expect(d.getByTestId('tpl-bg-full')).toBeChecked();
   await d.getByTestId('tpl-bg-blank').check();
   await expect(d.getByTestId('tpl-preview').locator('[data-field]').first()).toBeVisible();
+  await expect(d.getByTestId('tpl-box').first()).toBeVisible();
 });
