@@ -6,6 +6,9 @@
   },
   "common": {
     "close": "Close",
+    "pickDate": "Pick from calendar",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
     "cancel": "Cancel",
     "save": "Save",
     "next": "Next",
