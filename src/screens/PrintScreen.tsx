@@ -179,6 +179,11 @@ export function PrintScreen() {
         )
       : null;
   const cur = f.currency(shop.currency);
+  // الخطوة 3: أرقام الإيصال بنفس حساب كارت الجهاز (النهائية وإلا المتوقعة، والباقي = التكلفة − المدفوع)
+  const rcFinal = data?.money?.final != null ? Number(data.money.final) : null;
+  const rcCost = rcFinal ?? data?.k?.estimated_cost ?? null;
+  const rcPaid = Number(data?.money?.paid ?? 0);
+  const rcDue = ticketMoney(rcCost, rcPaid).remaining;
   const freeValues = (): Partial<Record<string, ReactNode>> => {
     if (!data) return {};
     const money = (n: number | null | undefined) => (n == null ? '' : <span className="num" dir="ltr">{f.money(Number(n))} {cur}</span>);
@@ -199,9 +204,9 @@ export function PrintScreen() {
       warranty: shop.warranty_days > 0 ? tl('print.warrantyDays', { n: shop.warranty_days }) : '',
       terms: terms.join(' - '),
       qr: qr ? <img src={qr} alt="" style={{ height: '100%', width: 'auto' }} /> : null,
-      price: isReceipt ? money(data.k?.estimated_cost) : money(total),
+      price: isReceipt ? (rcCost != null ? money(rcCost) : tl('print.awaitPricing')) : money(total),
       paid: money(data.money?.paid),
-      remaining: money(data.money ? (ticketMoney(data.money.final, Number(data.money.paid)).remaining ?? 0) : null),
+      remaining: !data.money ? '' : isReceipt ? (rcDue != null ? money(rcDue) : tl('print.awaitPricing')) : money(ticketMoney(data.money.final, Number(data.money.paid)).remaining ?? 0),
       parts: data.parts.map((x) => `${x.name} × ${Number(x.qty)}`).join(tl('common.sep')),
     };
   };
@@ -322,11 +327,6 @@ export function PrintScreen() {
             const t = tl;
             const doc = kind as TemplateDoc;
             const blocks = data.tpl ?? defaultBlocks(doc);
-            // الخطوة 3: أرقام الإيصال بنفس حساب كارت الجهاز (النهائية وإلا المتوقعة، والباقي = التكلفة − المدفوع)
-            const rcFinal = data.money?.final != null ? Number(data.money.final) : null;
-            const rcCost = rcFinal ?? data.k?.estimated_cost ?? null;
-            const rcPaid = Number(data.money?.paid ?? 0);
-            const rcDue = ticketMoney(rcCost, rcPaid).remaining;
             const fs: Record<Size, string> = thermal ? { sm: 'text-[10px]', md: 'text-[12px]', lg: 'text-[18px]' } : { sm: 'text-[12px]', md: 'text-[14px]', lg: 'text-[20px]' };
             const cls = (x: Block) => cn(fs[x.size], x.bold && 'font-bold', x.align === 'center' ? 'text-center' : x.align === 'end' ? 'text-end' : 'text-start');
             const row = (x: Block, label: ReactNode, value: ReactNode, extra?: { testid?: string; mono?: boolean; ltr?: boolean; pre?: boolean }) => (
@@ -378,7 +378,7 @@ export function PrintScreen() {
                   // الخطوة 3: المدفوع والباقي وميعاد الاستلام تحت التكلفة على طول (جزء من خانتها، فالقوالب المحفوظة بتطبعهم من غير تعديل)
                   return (
                     <Fragment key="estimate">
-                      {row(x, t(rcFinal != null ? 'print.total' : 'print.estimate'), rcCost != null ? `${f.money(rcCost)} ${cur}` : t('print.awaitPricing'), { mono: rcCost != null, testid: 'receipt-estimate' })}
+                      {row(x, t(rcFinal != null ? 'money.final' : 'print.estimate'), rcCost != null ? `${f.money(rcCost)} ${cur}` : t('print.awaitPricing'), { mono: rcCost != null, testid: 'receipt-estimate' })}
                       {data.money && row({ ...x, key: 'paid' }, t('print.paid'), `${f.money(rcPaid)} ${cur}`, { mono: true, testid: 'receipt-paid' })}
                       {data.money && row({ ...x, key: 'remaining' }, t('print.remaining'), rcDue != null ? `${f.money(rcDue)} ${cur}` : t('print.awaitPricing'), { mono: rcDue != null, testid: 'receipt-due' })}
                       {/* shortcut: مفيش خانة "ميعاد الاستلام" في الجهاز لسه، فبيتطبع "يُحدد بعد الفحص" دايمًا؛ لما الخانة تتضاف تتقرا هنا */}

@@ -9,12 +9,14 @@ test('إيصال الاستلام: من غير تسعير نصوص مش صفر،
   const url = await quickIntake(page, `010${String(Date.now()).slice(-8)}`, 'عميل الإيصال');
   const id = url.split('/').pop()!;
 
+  // الكارت كمان من غير صفر
+  await expect(page.getByTestId('device-due')).toHaveText('في انتظار الفحص والتسعير');
   // لسه من غير تسعير: "في انتظار الفحص والتسعير" بدل الصفر، والميعاد "يُحدد بعد الفحص"
   await page.goto(`/#/print/receipt/${id}`);
   const r = page.getByTestId('print-receipt');
   await expect(r).toBeVisible();
   await expect(r.getByTestId('receipt-estimate')).toHaveText('في انتظار الفحص والتسعير');
-  await expect(r.getByTestId('receipt-paid')).toContainText('0');
+  await expect(r.getByTestId('receipt-paid')).toHaveText(/^0\s/);
   await expect(r.getByTestId('receipt-due')).toHaveText('في انتظار الفحص والتسعير');
   await expect(r.getByTestId('receipt-pickup')).toHaveText('يُحدد بعد الفحص');
 
@@ -42,14 +44,14 @@ test('إيصال الاستلام: من غير تسعير نصوص مش صفر،
     // الترتيب: التكلفة ثم المدفوع ثم الباقي ثم الميعاد، والأرقام بأرقام ثابتة العرض
     const order = await doc.locator('[data-testid^=receipt-]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
     expect(order).toEqual(['receipt-estimate', 'receipt-paid', 'receipt-due', 'receipt-pickup']);
-    expect(await doc.getByTestId('receipt-due').evaluate((e) => getComputedStyle(e).fontVariantNumeric)).toContain('tabular-nums');
+    for (const k of ['receipt-estimate', 'receipt-paid', 'receipt-due']) expect(await doc.getByTestId(k).evaluate((e) => getComputedStyle(e).fontVariantNumeric)).toContain('tabular-nums');
     // مفيش تكلفة داخلية ولا قطع ولا مورد على ورقة العميل
     await expect(doc).not.toContainText('تكلفة القطع');
     await expect(doc).not.toContainText('المورد');
-    // الطباعة: صفحة واحدة (A4 أقل من 297مم، والحراري رول بطوله)
-    await page.emulateMedia({ media: 'print' });
-    if (kind === 'receipt-a4') expect(await doc.evaluate((e) => e.getBoundingClientRect().height)).toBeLessThan(1122);
-    await page.emulateMedia({ media: 'screen' });
+    // الطباعة الحقيقية (PDF بمقاس @page): A4 صفحة واحدة؛ والحراري بعرض 80مم وطول كبير = مفيش حاجة بتطلع برا العرض ولا بتتقسم
+    const pdf = (await page.pdf(kind === 'receipt-a4' ? { preferCSSPageSize: true } : { width: '80mm', height: '600mm' })).toString('latin1');
+    expect(pdf.match(/\/Type\s*\/Page[^s]/g)?.length).toBe(1);
+    if (kind === 'receipt') expect(await doc.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
     await page.screenshot({ path: `test-results/screens/${info.project.name}-${kind}.png`, fullPage: true });
   }
 });
