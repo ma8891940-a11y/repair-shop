@@ -16,7 +16,9 @@ export function errorMessage(e: unknown): string {
     const m = method ? t(`payments.${method}`, { defaultValue: method }) : '';
     const base = name || (code ? t(`ledger.acc.${code}`, { defaultValue: code }) : '');
     const label = base && m && !base.includes(m) ? `${base} · ${m}` : base || m;
-    return t(`errors.db.${c}`, { name: label, available: formatMinor(Number(avail), (i18n.language === 'en' ? 'en' : 'ar') as Lang) });
+    // خزنة بالسالب فعلًا: «عليها 1,500» بدل «فيها -1,500 بس»
+    const owes = c === 'E_DRAWER_NEGATIVE' && Number(avail) < 0;
+    return t(`errors.db.${owes ? 'E_DRAWER_NEGATIVE_OWES' : c}`, { name: label, available: formatMinor(owes ? -Number(avail) : Number(avail), (i18n.language === 'en' ? 'en' : 'ar') as Lang) });
   }
   // أكواد قاعدة البيانات (E_XXX) بتتترجم للغة الحالية
   const code = /\b(E_[A-Z_]+)\b/.exec(msg)?.[1];
