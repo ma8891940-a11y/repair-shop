@@ -24,6 +24,7 @@ test('الإيصال الحراري 80مم: مسافة قبل التليفون،
   }
   await page.setViewportSize({ width: 302, height: 1200 }); // 80مم = 302 بكسل
   await page.goto(`/#/print/receipt/${id}`);
+  await page.reload(); // بيانات المحل اتغيّرت في القاعدة بعد الدخول
   const r = page.getByTestId('print-receipt');
   await expect(r.getByTestId('receipt-pickup')).toContainText('15/01/2030');
   // (أ) مسافة حقيقية بين العنوان والتليفون
