@@ -24,7 +24,8 @@ export interface PagePlan {
   dx: number;
   dy: number;
   /** print = بتتطبع (ورق فاضي)، وإلا للشاشة بس (الورق مطبوع جاهز) */
-  bg: { file: string; print: boolean } | null;
+  /** alone: «تصميم كامل»، الصورة بتتطبع لوحدها ومفيش ولا حقل (ولا اللوجو) */
+  bg: { file: string; print: boolean; alone?: true } | null;
   lang: 'ar' | 'en';
 }
 
@@ -67,7 +68,7 @@ export function pagePlan(
   const w = paper?.w ?? printer?.width_mm ?? fallback.w;
   const h = paper ? paper.h : printer ? printer.height_mm : fallback.h;
   const margin = mode === 'free' ? 0 : (printer?.margin_mm ?? fallback.margin);
-  const bg = layout?.bg ? { file: layout.bg.file, print: layout.bg.stock === 'blank' } : null;
+  const bg = layout?.bg ? { file: layout.bg.file, print: layout.bg.stock !== 'preprinted', ...(layout.bg.stock === 'full' ? { alone: true as const } : {}) } : null;
   const lang = layout?.lang === 'ar' || layout?.lang === 'en' ? layout.lang : appLang.startsWith('en') ? 'en' : 'ar';
   return { w, h, margin, dx: off(printer?.offset_x), dy: off(printer?.offset_y), bg, lang };
 }

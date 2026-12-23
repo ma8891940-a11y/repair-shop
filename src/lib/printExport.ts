@@ -1,6 +1,6 @@
 /** 50.5: تصدير القالب لملف JSON واستيراده. من غير أي ids، والاستيراد بنفس فحص الحفظ، والصورة بنفس فحص 50.3 */
 import { BG_MAX_BYTES, sniffImage, type BgType } from './printBackground';
-import { templateError, type PrintDoc, type PrintLayout, type PrintMode } from './printLayout';
+import { templateError, type BgStock, type PrintDoc, type PrintLayout, type PrintMode } from './printLayout';
 import type { Block } from './printTemplate';
 
 export const EXPORT_FORMAT = 'gawalak-print-template';
@@ -24,7 +24,7 @@ export interface ImportedTemplate {
   template: TemplateContent;
   image: TemplateImage | null;
   /** طريقة الورق من هنا، والمقاس من prepareBackground بعد ما الصورة تترسم (مش من الملف) */
-  bg: { stock: 'preprinted' | 'blank'; w: number; h: number } | null;
+  bg: { stock: BgStock; w: number; h: number } | null;
 }
 
 function toBase64(bytes: Uint8Array): string {
@@ -76,7 +76,7 @@ export function parseTemplate(text: string): ImportedTemplate {
     const bytes = Uint8Array.from(raw, (c) => c.charCodeAt(0));
     if (bytes.length > BG_MAX_BYTES || sniffImage(bytes) !== b.type) return bad();
     image = { type: b.type, bytes };
-    bg = { stock: b.stock as 'blank', w: b.w as number, h: b.h as number };
+    bg = { stock: b.stock as BgStock, w: b.w as number, h: b.h as number };
   }
   const layout = bg && image ? { ...j.layout, bg: { file: DUMMY(image.type), ...bg } } : j.layout;
   if (templateError(j.doc, j.mode, j.blocks, layout)) return bad();

@@ -19,7 +19,7 @@ type Bg = NonNullable<PrintLayout['bg']>;
  * والسيرفر: المكان (print-backgrounds) بيقبل image/png وimage/jpeg بس ولحد 2 ميجا، وفحص القالب (0089) بيرفض صورة مش بنسبة الورقة.
  * "ورق مطبوع جاهز" = الصورة للمعاينة بس والطابعة بتطبع البيانات، و"ورق فاضي" = الصورة والبيانات مع بعض.
  */
-export function BackgroundPicker({ paper, bg, onChange }: { paper: { w: number; h: number } | null; bg: Bg | null | undefined; onChange: (bg: Bg | null) => void }) {
+export function BackgroundPicker({ paper, bg, onChange, full = false }: { paper: { w: number; h: number } | null; bg: Bg | null | undefined; onChange: (bg: Bg | null) => void; /** «تصميم كامل» (الستيكر بس) */ full?: boolean }) {
   const { t } = useTranslation();
   const { shop } = useMe();
   const url = useBgUrl(shop.id, bg?.file);
@@ -74,13 +74,18 @@ export function BackgroundPicker({ paper, bg, onChange }: { paper: { w: number; 
         <div className="flex flex-wrap items-center gap-3">
           {url ? <img src={url} alt="" className="h-16 w-auto rounded border border-line bg-white" data-testid="tpl-bg-thumb" /> : <span className="h-16 w-12 rounded border border-line" />}
           <div className="flex flex-col gap-1 text-sm" role="radiogroup" aria-label={t('printers.bg.stock')}>
-            {(['preprinted', 'blank'] as const).map((k) => (
+            {((full ? ['blank', 'preprinted', 'full'] : ['blank', 'preprinted']) as Bg['stock'][]).map((k) => (
               <label key={k} className={cn('flex cursor-pointer items-center gap-2', bg.stock === k ? 'text-fg' : 'text-fg-2')}>
                 <input type="radio" name="bg-stock" checked={bg.stock === k} onChange={() => onChange({ ...bg, stock: k })} data-testid={`tpl-bg-${k}`} />
                 {t(`printers.bg.${k}`)}
               </label>
             ))}
           </div>
+        </div>
+      )}
+      {bg?.stock === 'full' && (
+        <div data-testid="tpl-bg-full-warn">
+          <Alert tone="warn">{t('printers.bg.fullWarn')}</Alert>
         </div>
       )}
       {err && (

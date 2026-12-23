@@ -27,6 +27,8 @@ describe('محرّك الطباعة (50.6)', () => {
     const paper = { kind: '40x30' as const };
     expect(pagePlan('free', { paper, bg: { ...bg, stock: 'blank' } }, null, A4, 'ar').bg).toEqual({ file: bg.file, print: true });
     expect(pagePlan('free', { paper, bg: { ...bg, stock: 'preprinted' } }, null, A4, 'ar').bg).toEqual({ file: bg.file, print: false });
+    // 0098: تصميم كامل: الصورة بتتطبع ولوحدها
+    expect(pagePlan('free', { paper, bg: { ...bg, stock: 'full' } }, null, A4, 'ar').bg).toEqual({ file: bg.file, print: true, alone: true });
   });
   it('لغة القالب تكسب لغة البرنامج', () => {
     expect(pagePlan('flow', { lang: 'en' }, null, A4, 'ar').lang).toBe('en');

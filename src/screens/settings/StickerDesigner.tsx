@@ -245,6 +245,7 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
           </Field>
         </div>
         <BackgroundPicker
+          full
           paper={Number.isInteger(paper.w) && Number.isInteger(paper.h) ? { w: paper.w, h: paper.h as number } : null}
           bg={layout.bg}
           onChange={(b) => (record(), setLayout((l) => { const { bg: _x, ...r } = l; void _x; return b ? { ...r, bg: b } : r; }))}
