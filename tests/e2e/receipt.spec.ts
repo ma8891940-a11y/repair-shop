@@ -135,6 +135,8 @@ test('ميعاد الاستلام: من الاستلام للإيصال، وال
   await pk.fill('');
   await pk.pressSequentially('15012030');
   await expect(pk).toHaveValue('15/01/2030');
+  await pk.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, -160));
   await page.screenshot({ path: `test-results/screens/${info.project.name}-intake-pickup.png` });
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
