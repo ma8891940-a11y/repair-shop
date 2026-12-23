@@ -15,7 +15,7 @@ export function errorMessage(e: unknown): string {
     const [, c, avail, code, method, name] = cash;
     const m = method ? t(`payments.${method}`, { defaultValue: method }) : '';
     const base = name || (code ? t(`ledger.acc.${code}`, { defaultValue: code }) : '');
-    const label = base && m && base !== m ? `${base} · ${m}` : base || m;
+    const label = base && m && !base.includes(m) ? `${base} · ${m}` : base || m;
     return t(`errors.db.${c}`, { name: label, available: formatMinor(Number(avail), (i18n.language === 'en' ? 'en' : 'ar') as Lang) });
   }
   // أكواد قاعدة البيانات (E_XXX) بتتترجم للغة الحالية

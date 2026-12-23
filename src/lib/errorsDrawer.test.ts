@@ -19,3 +19,10 @@ describe('رسالة الخزنة بالسالب', () => {
     expect(errorMessage({ message: 'E_DRAWER_NEGATIVE:0::cash:' })).toContain('فيها 0 بس');
   });
 });
+
+describe('اسم الخزنة الأساسية', () => {
+  it('كاش الدرج (من الكود) من غير تكرار "كاش"', async () => {
+    await i18n.changeLanguage('ar');
+    expect(errorMessage({ message: 'E_DRAWER_NEGATIVE:5000:cash_cash:cash:' })).toContain('«كاش الدرج»');
+  });
+});
