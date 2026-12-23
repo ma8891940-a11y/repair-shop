@@ -84,8 +84,10 @@ export function ThermalHeader({ shop, b }: { shop: Shop; b: Branding | null }) {
       {b?.logo_thermal && <div className="text-[14px] font-bold">{shop.name}</div>}
       {b?.tagline && <div className="text-[11px]">{b.tagline}</div>}
       {(shop.address || phones.length > 0) && (
-        <div className="text-[11px]">
+        <div className="text-[11px]" data-testid="shop-address-line">
           {shop.address}
+          {/* مسافة حقيقية في النص (مش هامش CSS بس): الطابعة الحرارية كانت بتطبعهم لازقين */}
+          {shop.address && phones.length > 0 && ' '}
           {phones.length > 0 && (
             <span dir="ltr" className="ms-1 font-mono">
               {phones.join(' / ')}
@@ -117,6 +119,7 @@ export function ColorHeader({ shop, b, title, sub }: { shop: Shop; b: Branding |
           {b?.tagline && <div className="text-[12px] text-neutral-700">{b.tagline}</div>}
           <div className="mt-1 text-[11px] text-neutral-700">
             {shop.address}
+            {shop.address && phones.length > 0 && ' '}
             {phones.length > 0 && (
               <span dir="ltr" className="ms-2 font-mono">
                 {phones.join(' / ')}

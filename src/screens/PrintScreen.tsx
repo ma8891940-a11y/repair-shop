@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import QRCode from 'qrcode';
 import { useBackground } from '../app/stage';
 import { trackingUrl, waLink } from '../lib/messages';
@@ -124,6 +124,8 @@ export function PrintScreen() {
   // الستيكر من غير ملف طابعة: الإزاحة من الإعدادات ← الطباعة (زي StickerLabel)
   const plan = isSticker && !tmpl?.printer ? { ...docPlan.plan, dx: st.dx, dy: st.dy } : docPlan.plan;
   const caps = fieldCaps(kind, tl);
+  // الحراري (flow): الصفحة من غير هامش، والهامش padding جوه الإيصال نفسه (مفيش حاجة تتقص لو الطابعة تجاهلت هامش @page)
+  const pagePlan = thermal && !free ? { ...plan, margin: 0 } : plan;
   const shopPage = readShopPage(shop.extras);
   const needQr = isLabel || isReceipt || fields.some((x) => x.key === 'qr') || (isOut && !!shopPage);
   // الـ QR بيفتح صفحة تتبع العميل بالرمز السري بتاع الجهاز (الإيصال وملصق الـ QR بس، الاستيكر من غيره)
@@ -245,7 +247,8 @@ export function PrintScreen() {
   return (
     <div className="flow-root min-h-dvh bg-white text-black">
       {/* الاستيكر: الصفحة بالمقاس بالظبط والهوامش صفر، وكل نسخة في صفحة لوحدها */}
-      {isDoc || (isSticker && free) ? <PageStyle plan={plan} /> : <style>{`@page { size: ${pageSize(isTest || isOut ? 'sticker' : (kind as PrintDoc), st)}; margin: ${isSticker || isTest || isOut ? '0' : isLabel ? '1mm' : thermal ? '3mm' : '14mm'}; }${isSticker || isTest || isOut ? ' @media print { html, body { margin: 0 !important; padding: 0 !important; } .sticker-page { break-after: page; page-break-after: always; } .sticker-page:last-child { break-after: auto; page-break-after: auto; } }' : ''}`}</style>}
+
+      {isDoc || (isSticker && free) ? <PageStyle plan={pagePlan} /> : <style>{`@page { size: ${pageSize(isTest || isOut ? 'sticker' : (kind as PrintDoc), st)}; margin: ${isSticker || isTest || isOut ? '0' : isLabel ? '1mm' : thermal ? '3mm' : '14mm'}; }${isSticker || isTest || isOut ? ' @media print { html, body { margin: 0 !important; padding: 0 !important; } .sticker-page { break-after: page; page-break-after: always; } .sticker-page:last-child { break-after: auto; page-break-after: auto; } }' : ''}`}</style>}
       <div className={`flex flex-wrap items-center gap-3 border-b border-neutral-200 bg-neutral-50 px-4 py-3 print:hidden${embed ? ' hidden' : ''}`}>
         <button type="button" onClick={() => void printWhenLoaded()} disabled={!ready} aria-busy={!ready || undefined} className="h-9 rounded-md bg-accent px-4 text-sm font-semibold text-on-accent disabled:opacity-50" data-testid="print-go">
           {t('print.print')}
@@ -319,8 +322,8 @@ export function PrintScreen() {
       ) : (
         <Offset plan={plan}>
         <div style={{ position: 'relative' }}>
-        <FlowBg plan={plan} bgUrl={bgUrl} />
-        <article dir={plan.lang === 'en' ? 'ltr' : 'rtl'} lang={plan.lang} style={{ position: 'relative' }} className={thermal ? 'mx-auto w-[76mm] p-[2mm] text-[12px] print:w-full print:p-0' : 'mx-auto max-w-[190mm] p-[10mm] text-[14px] print:max-w-none print:p-0'} data-testid={`print-${kind}`}>
+        <FlowBg plan={pagePlan} bgUrl={bgUrl} />
+        <article dir={plan.lang === 'en' ? 'ltr' : 'rtl'} lang={plan.lang} style={{ position: 'relative', ...(thermal ? ({ '--paper-margin': `${plan.margin}mm` } as CSSProperties) : {}) }} className={thermal ? 'mx-auto w-[76mm] p-[2mm] text-[12px] print:w-full print:px-[var(--paper-margin)] print:py-0' : 'mx-auto max-w-[190mm] p-[10mm] text-[14px] print:max-w-none print:p-0'} data-testid={`print-${kind}`}>
           {/* U5: الخانات بترتيب القالب (المبالغ والبيانات دايمًا من البرنامج، والقالب بيتحكم في الشكل بس) */}
           {(() => {
             // نصوص المستند بلغة القالب (الشريط اللي فوق بلغة البرنامج)
@@ -329,9 +332,10 @@ export function PrintScreen() {
             const blocks = data.tpl ?? defaultBlocks(doc);
             const fs: Record<Size, string> = thermal ? { sm: 'text-[10px]', md: 'text-[12px]', lg: 'text-[18px]' } : { sm: 'text-[12px]', md: 'text-[14px]', lg: 'text-[20px]' };
             const cls = (x: Block) => cn(fs[x.size], x.bold && 'font-bold', x.align === 'center' ? 'text-center' : x.align === 'end' ? 'text-end' : 'text-start');
-            const row = (x: Block, label: ReactNode, value: ReactNode, extra?: { testid?: string; mono?: boolean; ltr?: boolean; pre?: boolean }) => (
-              <div key={x.key} className={cn('flex gap-2 border-b border-dotted border-neutral-400 px-1 py-1', fs[x.size], x.bold && 'font-bold', x.align === 'center' && 'justify-center', x.align === 'end' && 'justify-end')} style={blockStyle(x)} data-block={x.key}>
-                <span className="w-[36%] shrink-0 font-semibold">{label}</span>
+            // stack: العنوان فوق والقيمة تحته (عنوان طويل على 80مم كان بيتكسر سطرين والقيمة جنب أوله)
+            const row = (x: Block, label: ReactNode, value: ReactNode, extra?: { testid?: string; mono?: boolean; ltr?: boolean; pre?: boolean; stack?: boolean }) => (
+              <div key={x.key} className={cn('flex border-b border-dotted border-neutral-400 px-1 py-1', extra?.stack ? 'flex-col' : 'gap-2', fs[x.size], x.bold && 'font-bold', x.align === 'center' && 'justify-center', x.align === 'end' && 'justify-end')} style={blockStyle(x)} data-block={x.key}>
+                <span className={cn('font-semibold', !extra?.stack && 'w-[36%] shrink-0')}>{label}</span>
                 <span className={cn('min-w-0', extra?.mono && 'num', extra?.pre && 'whitespace-pre-wrap')} dir={extra?.ltr ? 'ltr' : undefined} data-testid={extra?.testid}>
                   {value}
                 </span>
@@ -382,7 +386,7 @@ export function PrintScreen() {
                       {data.money && row({ ...x, key: 'paid' }, t('print.paid'), `${f.money(rcPaid)} ${cur}`, { mono: true, testid: 'receipt-paid' })}
                       {data.money && row({ ...x, key: 'remaining' }, t('print.remaining'), rcDue != null ? `${f.money(rcDue)} ${cur}` : t('print.awaitPricing'), { mono: rcDue != null, testid: 'receipt-due' })}
                       {/* 0094: الميعاد من الاستلام أو صفحة الجهاز، وفاضي = "يُحدد بعد الفحص" */}
-                      {row({ ...x, key: 'pickup' as BlockKey, bold: false }, t('print.pickup'), data.d.pickup_on ? f.dateNum(data.d.pickup_on) : t('print.pickupTbd'), { testid: 'receipt-pickup' })}
+                      {row({ ...x, key: 'pickup' as BlockKey, bold: false }, t('print.pickup'), data.d.pickup_on ? f.dateNum(data.d.pickup_on) : t('print.pickupTbd'), { testid: 'receipt-pickup', stack: thermal })}
                     </Fragment>
                   );
                 case 'parts':
