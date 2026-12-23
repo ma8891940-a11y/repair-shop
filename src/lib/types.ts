@@ -41,6 +41,9 @@ export interface Customer {
   area: string | null;
 }
 
+/** 0094: ميعاد استلام سليم (سنة 20xx)، عشان سنة ناقصة وانت بتكتب ما تتحفظش */
+export const PICKUP_OK = /^20\d\d-\d\d-\d\d$/;
+
 export interface Device {
   id: string;
   shop_id: string;
@@ -67,6 +70,8 @@ export interface Device {
   priority?: 'urgent' | 'normal' | 'warranty';
   route_id?: string | null;
   est_minutes?: number | null;
+  /** 0094: ميعاد الاستلام المتوقع (yyyy-mm-dd، سنة 20xx: PICKUP_OK) */
+  pickup_on?: string | null;
   return_of_tech?: string | null;
   /** تفصيل تحت الحالة الأساسية (من قوايم صاحب المحل) */
   sub_status?: string | null;

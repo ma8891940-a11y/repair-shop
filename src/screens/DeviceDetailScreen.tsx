@@ -27,7 +27,7 @@ import { withMasterResult } from '../app/masterAsk';
 import { useDeviceTemplate } from '../app/checkTemplates';
 import { formatPounds, parsePounds } from '../lib/money';
 import { MAX_PHOTOS, signedPhotoUrls, uploadDevicePhoto } from '../lib/photos';
-import type { Customer, Device, DeviceCost } from '../lib/types';
+import { PICKUP_OK, type Customer, type Device, type DeviceCost } from '../lib/types';
 import { useFormat } from '../i18n/format';
 import { Panel, PanelHeader } from '../ui/Panel';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -372,7 +372,7 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
                 </div>
               </Panel>
 
-              {front && <CostPanel deviceId={id} shopId={profile.shop_id} cost={data.cost} currency={f.currency(shop.currency)} onSaved={reload} />}
+              {front && <CostPanel deviceId={id} shopId={profile.shop_id} cost={data.cost} pickup={d.pickup_on ?? null} currency={f.currency(shop.currency)} onSaved={reload} />}
               {front && (
                 <DeviceMoneyPanel
                   deviceId={id}
@@ -521,7 +521,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function CostPanel({ deviceId, shopId, cost, currency, onSaved }: { deviceId: string; shopId: string; cost: DeviceCost | null; currency: string; onSaved: () => void }) {
+function CostPanel({ deviceId, shopId, cost, pickup, currency, onSaved }: { deviceId: string; shopId: string; cost: DeviceCost | null; pickup: string | null; currency: string; onSaved: () => void }) {
   const { t } = useTranslation();
   const toast = useToast();
   const sync = useSync();
@@ -534,6 +534,18 @@ function CostPanel({ deviceId, shopId, cost, currency, onSaved }: { deviceId: st
     setEst(plain(cost?.estimated_cost));
     setFin(plain(cost?.final_cost));
   }, [cost?.estimated_cost, cost?.final_cost]);
+
+  // بيتحفظ لما تسيب الخانة بس (مش مع كل رقم)، ولو اتغيّر وسليم؛ ومن غير نت بيقول غلط زي المدة المتوقعة (مش بيتطابر)
+  const [pk, setPk] = useState(pickup ?? '');
+  useEffect(() => setPk(pickup ?? ''), [pickup]);
+  async function savePickup() {
+    if (pk === (pickup ?? '')) return;
+    if (pk && !PICKUP_OK.test(pk)) return toast({ tone: 'danger', title: t('intake.pickupBad') });
+    const r = await supabase.from('devices').update({ pickup_on: pk || null }).eq('id', deviceId);
+    if (r.error) return toast({ tone: 'danger', title: errorMessage(r.error) });
+    toast({ tone: 'ok', title: t('detail.pickupSaved') });
+    onSaved();
+  }
 
   async function save() {
     const e: { est?: string; fin?: string } = {};
@@ -571,6 +583,10 @@ function CostPanel({ deviceId, shopId, cost, currency, onSaved }: { deviceId: st
           <Input dir="ltr" mono inputMode="decimal" value={fin} onChange={(e) => setFin(e.target.value)} suffix={currency} className="text-start" />
         </Field>
         <p className="text-xs text-fg-3 sm:col-span-2">{t('detail.costHint')}</p>
+        {/* 0094: ميعاد الاستلام بيتحفظ لوحده أول ما يتغيّر (زي المدة المتوقعة)، وبيتطبع على الإيصال */}
+        <Field label={t('print.pickup')} hint={t('intake.pickupHint')}>
+          <Input type="date" dir="ltr" min="2000-01-01" max="2099-12-31" value={pk} onChange={(e) => setPk(e.target.value)} onBlur={() => void savePickup()} className="text-start" data-testid="device-pickup" />
+        </Field>
         <div className="sm:col-span-2">
           <Button loading={busy} onClick={() => void save()}>
             {t('detail.saveCosts')}
