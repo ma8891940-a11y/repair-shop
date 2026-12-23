@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
-import { afterSplash, fillAmount, prefs, registerShop, uniq } from './helpers';
+import { afterSplash, fillAmount, fillField, prefs, registerShop, uniq } from './helpers';
 
 const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 
@@ -73,7 +73,7 @@ test('الخزنة: رصيد محسوب بالسالب = تقفيل ممنوع �
   await expect(card.getByTestId('drawer-negative')).toHaveCount(0);
   await card.getByRole('button', { name: 'تقفيل الدرج' }).click();
   const dlg = page.getByRole('dialog');
-  await fillAmount(dlg, '200');
+  await fillField(dlg.getByLabel('المعدود فعلًا'), '200');
   await dlg.getByRole('button', { name: 'قفّل الدرج' }).click();
   await expect(page.getByTestId('drawer-result')).toContainText('200');
 });
