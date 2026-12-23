@@ -17,6 +17,11 @@ describe('رسالة الخزنة بالسالب', () => {
     expect(c).toContain('صلّح القيود');
     // صفر متاح
     expect(errorMessage({ message: 'E_DRAWER_NEGATIVE:0::cash:' })).toContain('فيها 0 بس');
+    // خزنة بالسالب فعلًا: «عليها 1,500» (من غير سالب ولا «بس»)
+    const owes = errorMessage({ message: 'E_DRAWER_NEGATIVE:-150000:cash_cash:cash:' });
+    expect(owes).toContain('عليها 1,500');
+    expect(owes).not.toContain('-');
+    expect(owes).not.toContain('بس');
   });
 });
 
