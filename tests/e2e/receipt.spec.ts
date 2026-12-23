@@ -25,7 +25,8 @@ test('إيصال الاستلام: من غير تسعير نصوص مش صفر،
   await page.getByLabel('التكلفة التقديرية').fill('500');
   await page.getByRole('button', { name: 'حفظ التكلفة' }).click();
   await expect(page.getByText('اتحفظت التكلفة')).toBeVisible();
-  await page.getByRole('button', { name: 'تسجيل دفعة' }).click();
+  // من غير تكلفة نهائية الزرار اسمه "عربون"
+  await page.getByRole('button', { name: 'عربون', exact: true }).click();
   const dlg = page.getByRole('dialog');
   await fillAmount(dlg, '200');
   await dlg.getByRole('button', { name: 'سجّل' }).click();
