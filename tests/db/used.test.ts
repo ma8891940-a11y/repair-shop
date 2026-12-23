@@ -72,7 +72,7 @@ d('C4: الأجهزة المستعملة', () => {
     rec = await staff(`ru-${tag}@t.test`, 'reception');
     tech = await staff(`tu-${tag}@t.test`, 'technician');
     cash = (await as(owner, `select id from accounts where code = 'cash_cash'`)).rows[0].id;
-    await as(owner, `select owner_capital($1, $2, 5000000)`, [randomUUID(), cash]);
+    await as(owner, `select owner_capital($1, $2, 5000000, 'سبب اختبار')`, [randomUUID(), cash]);
   });
   afterAll(async () => db?.end());
 

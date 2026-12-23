@@ -129,8 +129,8 @@ d('المرحلة 3: الدفتر المحاسبي', () => {
   it('قبول 3: يوم كامل فيه 22 عملية، وكل أرقام الوضع المالي مطابقة لحساب يدوي، والمعادلة متوازنة', async () => {
     const O = A.owner;
     // 1-2) رأس مال
-    await as(O, `select owner_capital($1, $2, 1000000)`, [id(), cash]);
-    await as(O, `select owner_capital($1, $2, 500000)`, [id(), wallet]);
+    await as(O, `select owner_capital($1, $2, 1000000, 'سبب اختبار')`, [id(), cash]);
+    await as(O, `select owner_capital($1, $2, 500000, 'سبب اختبار')`, [id(), wallet]);
     // 3) شراء آجل: 4 شاشات × 250 + 10 جراب × 30
     await as(O, `select record_purchase($1, $2, $3::jsonb)`, [id(), s1, JSON.stringify([{ item: part, qty: 4, unit_cost: 25000 }, { item: accessory, qty: 10, unit_cost: 3000 }])]);
     // 4) شراء نقدي: 2 شاشة × 310 ← المتوسط المرجّح يبقى (100000 + 62000) / 6 = 27000
@@ -170,7 +170,7 @@ d('المرحلة 3: الدفتر المحاسبي', () => {
     await as(O, `select settle_advance($1, $2, 50000)`, [id(), tech]);
     await as(O, `select pay_salary($1, $2, $3, 200000)`, [id(), tech, cash]);
     // 20) سحب صاحب المحل
-    await as(O, `select owner_drawing($1, $2, 100000)`, [id(), wallet]);
+    await as(O, `select owner_drawing($1, $2, 100000, 'سبب اختبار')`, [id(), wallet]);
     // 21) دفعة من العميل التاني من غير جهاز
     await as(rec, `select record_payment($1, $2, $3, 30000)`, [id(), c2, cash]);
     // 22) تقفيل الدرج: المتوقع 5105 والمعدود 5100 ← عجز 5 جنيه باسم الموظفة
@@ -341,7 +341,7 @@ d('المرحلة 3: الدفتر المحاسبي', () => {
     const B = await newShop('محل الملايين');
     const cb = await acc(B.owner, 'cash_cash');
     const big = 1234567891; // 12,345,678.91
-    for (let i = 0; i < 3; i++) await as(B.owner, `select owner_capital($1, $2, $3)`, [id(), cb, big]);
+    for (let i = 0; i < 3; i++) await as(B.owner, `select owner_capital($1, $2, $3, 'سبب اختبار')`, [id(), cb, big]);
     await as(B.owner, `select record_expense($1, $2, $3, 1)`, [id(), await acc(B.owner, 'exp_rent'), cb]);
     const p = await pos(B.owner);
     expect(p.cash).toBe(3 * big - 1);
@@ -403,7 +403,7 @@ d('المرحلة 3: الدفتر المحاسبي', () => {
     await expect(
       asSuper(C.owner, `select ledger_post('expense', null, null, $1::jsonb)`, [JSON.stringify([{ account: cb, debit: 100 }, { account: cb, credit: 99 }])]),
     ).rejects.toThrow(/E_UNBALANCED/);
-    await as(C.owner, `select owner_capital($1, $2, 1000)`, [id(), cb]);
+    await as(C.owner, `select owner_capital($1, $2, 1000, 'سبب اختبار')`, [id(), cb]);
     expect((await pos(C.owner)).balanced).toBe(true);
     // كسر متعمد: بنقفل الحماية ونزوّد سطر (ده بيحاكي عطل أو تلاعب في قاعدة البيانات)
     const e = (await admin(`select id from journal_entries where shop_id = $1`, [C.shop])).rows[0].id;

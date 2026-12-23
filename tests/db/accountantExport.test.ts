@@ -101,7 +101,7 @@ d('تصدير للمحاسب', () => {
     cust = id();
     await as(O, `insert into customers(id, shop_id, name, phone) values ($1, gen_random_uuid(), '=عميل "التصدير"', '01012340000')`, [cust]);
     await as(O, `insert into items(id, shop_id, kind, name) values ($1, gen_random_uuid(), 'service', 'خدمة، بفاصلة')`, [srv]);
-    E.cap = await at((await as(O, `select owner_capital($1, $2, 900000) e`, [id(), cash])).rows[0].e, `${DAY} 09:00`);
+    E.cap = await at((await as(O, `select owner_capital($1, $2, 900000, 'سبب اختبار') e`, [id(), cash])).rows[0].e, `${DAY} 09:00`);
     E.sale = await at((await as(O, `select record_sale($1, $2::jsonb, $3, $4) e`, [id(), JSON.stringify([{ item: srv, qty: 3, price: 15025 }]), cash, cust])).rows[0].e, `${DAY} 10:00`);
     saleNo = Number((await admin(`select entry_no from journal_entries where id = $1`, [E.sale])).rows[0].entry_no);
     const line = (await admin(`select id from sale_lines where entry_id = $1`, [E.sale])).rows[0].id;

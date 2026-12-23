@@ -122,7 +122,7 @@ d('المخزون بحساباته: هالك، ومرتجع مورد، ومرت�
   });
 
   it('ربط المخزون بالصيانة مقفول: قطعة يدوية بتكلفتها على الجهاز من غير ما المخزون يتأثر، والفني ما يسجلش تكلفة', async () => {
-    await as(O, `select owner_capital($1, $2, 15000)`, [id(), acc.cash_cash]); // 0095: الخزنة ما تبقاش بالسالب
+    await as(O, `select owner_capital($1, $2, 15000, 'سبب اختبار')`, [id(), acc.cash_cash]); // 0095: الخزنة ما تبقاش بالسالب
     const st0 = await stock(glass);
     await expect(as(T, `select device_manual_part($1, $2, 'فلاتة', 15000, $3)`, [id(), dev, acc.cash_cash])).rejects.toThrow(/E_FORBIDDEN/);
     await expect(as(R, `select device_manual_part($1, $2, 'فلاتة', 15000)`, [id(), dev])).rejects.toThrow(/E_BAD_INPUT/);

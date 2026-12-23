@@ -4,11 +4,12 @@ import { afterSplash, fillAmount, fillField, prefs, registerShop, uniq } from '.
 
 const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 
-async function op(page: Page, name: string, amount: string, selects: Record<string, string>) {
+async function op(page: Page, name: string, amount: string, selects: Record<string, string>, reason?: string) {
   await page.getByRole('button', { name, exact: true }).click();
   const dlg = page.getByRole('dialog');
   for (const [label, value] of Object.entries(selects)) await dlg.getByLabel(label).selectOption({ label: value });
   await fillAmount(dlg, amount);
+  if (reason) await fillField(dlg.getByLabel('السبب'), reason);
   await dlg.getByRole('button', { name: 'سجّل' }).click();
   return dlg;
 }
@@ -20,7 +21,7 @@ test('الخزنة: مصروف أكبر من الرصيد مرفوض برسال�
   await registerShop(page, uniq('drawer1'));
   await page.goto('/#/finance');
   await afterSplash(page);
-  const cap = await op(page, 'إضافة رأس مال', '1000', { الخزنة: 'كاش الدرج' });
+  const cap = await op(page, 'إضافة رأس مال', '1000', { الخزنة: 'كاش الدرج' }, 'رصيد الافتتاح');
   await expect(cap).toHaveCount(0);
 
   const dlg = await op(page, 'مصروف', '1500', { 'بند المصروف': 'إيجار', الخزنة: 'كاش الدرج' });
@@ -68,7 +69,7 @@ test('الخزنة: رصيد محسوب بالسالب = تقفيل ممنوع �
   // التصليح: الفلوس اللي دخلت ومتسجلتش (رأس مال 500) ← الرصيد 200 والتقفيل عادي
   await page.goto('/#/finance');
   await afterSplash(page);
-  await expect(await op(page, 'إضافة رأس مال', '500', { الخزنة: 'كاش الدرج' })).toHaveCount(0);
+  await expect(await op(page, 'إضافة رأس مال', '500', { الخزنة: 'كاش الدرج' }, 'فلوس دخلت ومتسجلتش')).toHaveCount(0);
   await page.goto('/#/drawer');
   await expect(card.getByTestId('drawer-negative')).toHaveCount(0);
   await card.getByRole('button', { name: 'تقفيل الدرج' }).click();

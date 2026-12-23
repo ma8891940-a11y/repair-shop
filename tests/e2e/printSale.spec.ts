@@ -32,7 +32,7 @@ async function seedSale(email: string) {
     await as(`insert into suppliers(id, shop_id, name) values ($1, gen_random_uuid(), 'مورد الفاتورة')`, [sup]);
     // سعر الصنف المسجل غير سعر البيع: الفاتورة لازم تطلع بسعر البيع الفعلي
     await as(`insert into items(id, shop_id, kind, name, sale_price) values ($1, gen_random_uuid(), 'part', 'شاشة الفاتورة', 99900), ($2, gen_random_uuid(), 'accessory', 'جراب الفاتورة', 11100), ($3, gen_random_uuid(), 'service', 'تنظيف الفاتورة', 22200)`, [part, acc, srv]);
-    await as(`select owner_capital($1, $2, 1000000)`, [randomUUID(), cash]);
+    await as(`select owner_capital($1, $2, 1000000, 'سبب اختبار')`, [randomUUID(), cash]);
     await as(`select record_purchase($1, $2, $3::jsonb, $4)`, [randomUUID(), sup, JSON.stringify([{ item: part, qty: 3, unit_cost: 60000 }, { item: acc, qty: 5, unit_cost: 3000 }]), cash]);
     const lines = [
       { item: part, qty: 2, price: 150000 },

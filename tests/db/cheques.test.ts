@@ -132,7 +132,7 @@ d('الشيكات', () => {
     expect((await pos()).cheques_out).toBe(500000);
     // 0095: البنك فيه 300 بس والشيك 500 ← الصرف مرفوض لحد ما يتحط 200 في البنك
     await expect(as(O, `select cheque_clear($1, $2, $3)`, [id(), c, bank], main)).rejects.toThrow(/E_DRAWER_NEGATIVE:300000:/);
-    await as(O, `select owner_capital($1, $2, 200000)`, [id(), bank], main);
+    await as(O, `select owner_capital($1, $2, 200000, 'سبب اختبار')`, [id(), bank], main);
     await as(O, `select cheque_clear($1, $2, $3)`, [id(), c, bank], main);
     expect(await accBal('cheques_out')).toBe(0);
     expect((await pos()).cashboxes.find((x: { id: string }) => x.id === bank).balance).toBe(0);

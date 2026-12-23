@@ -278,7 +278,7 @@ d('أعمار المديونية', () => {
   it('(0086) الموظف: من غير صافي القيمة ولا حقوق الملكية، و"ليّا" و"عليّا" من غير المرتبات والسلف ومطابقين لتفاصيلهم', async () => {
     const pos = async (u: string, b: string | null) => (await as(u, `select financial_position('2000-01-01', '2999-01-01', $1) v`, [b])).rows[0].v;
     await as(O, `select set_staff_override($1, 'finance', 'view', true)`, [R]);
-    await as(O, `select owner_capital($1, $2, 5000000)`, [id(), cash], main);
+    await as(O, `select owner_capital($1, $2, 5000000, 'سبب اختبار')`, [id(), cash], main);
     const r0 = await pos(R, main);
     const o0 = await pos(O, main);
     // مرتب مستحق 3000 ج، وسلفة 1000 ج لموظف

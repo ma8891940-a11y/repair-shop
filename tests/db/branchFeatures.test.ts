@@ -69,8 +69,8 @@ d('الميزات الجديدة بالفروع', () => {
     await as(O, `insert into staff_invites(shop_id, email, full_name, role, branch_ids) values (gen_random_uuid(), $1, 'فني', 'technician', $2)`, [et, [main, B2]]);
     T = await user(et);
     await as(T, `select bootstrap_account('فني')`);
-    await as(O, `select owner_capital($1, $2, 1000000)`, [id(), cash1]);
-    await as(O, `select owner_capital($1, $2, 1000000)`, [id(), cash2]);
+    await as(O, `select owner_capital($1, $2, 1000000, 'سبب اختبار')`, [id(), cash1]);
+    await as(O, `select owner_capital($1, $2, 1000000, 'سبب اختبار')`, [id(), cash2]);
   }, 60_000);
   afterAll(async () => db?.end());
 

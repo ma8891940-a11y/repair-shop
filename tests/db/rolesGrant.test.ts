@@ -64,7 +64,7 @@ d('الأدوار: فتح صلاحيات جديدة للموظف', () => {
     T = await invite(`rg-t-${tag}@r.test`, 'technician');
     item = id();
     await as(O, `insert into items(id, shop_id, kind, name) values ($1, gen_random_uuid(), 'accessory', 'جراب')`, [item]);
-    await as(O, `select owner_capital($1, $2, 1000000)`, [id(), acc.cash_cash]);
+    await as(O, `select owner_capital($1, $2, 1000000, 'سبب اختبار')`, [id(), acc.cash_cash]);
     sup = id();
     await as(O, `insert into suppliers(id, shop_id, name) values ($1, gen_random_uuid(), 'مورد')`, [sup]);
     await as(O, `select record_purchase($1, $2, $3::jsonb, $4)`, [id(), sup, JSON.stringify([{ item, qty: 10, unit_cost: 2000 }]), acc.cash_cash]);

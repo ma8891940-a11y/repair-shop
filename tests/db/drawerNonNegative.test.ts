@@ -43,7 +43,7 @@ d('الخزنة عمرها ما تبقى بالسالب (الخطوة 4)', () =>
   let card = '';
   let exp = '';
   const bal = async (acc: string) => Number((await admin(`select coalesce(sum(debit - credit), 0) b from journal_lines where account_id = $1`, [acc])).rows[0].b);
-  const capital = (acc: string, amount: number) => as(O, `select owner_capital($1, $2, $3)`, [id(), acc, amount]);
+  const capital = (acc: string, amount: number) => as(O, `select owner_capital($1, $2, $3, 'سبب اختبار')`, [id(), acc, amount]);
   const expense = (u: string, acc: string, amount: number) => as(u, `select record_expense($1, $2, $3, $4)`, [id(), exp, acc, amount]);
   // خزنة فاضية جديدة (عشان كل اختبار يبدأ من صفر)
   let nb = 0;
@@ -82,14 +82,14 @@ d('الخزنة عمرها ما تبقى بالسالب (الخطوة 4)', () =>
     await capital(b, 30000);
     await as(O, `select transfer_cash($1, $2, $3, $4)`, [id(), b, a, 10000]);
     expect([await bal(a), await bal(b)]).toEqual([10000, 20000]);
-    await expect(as(O, `select owner_drawing($1, $2, $3)`, [id(), a, 10001])).rejects.toThrow(/E_DRAWER_NEGATIVE:10000:/);
-    await as(O, `select owner_drawing($1, $2, $3)`, [id(), a, 10000]);
+    await expect(as(O, `select owner_drawing($1, $2, $3, 'سبب اختبار')`, [id(), a, 10001])).rejects.toThrow(/E_DRAWER_NEGATIVE:10000:/);
+    await as(O, `select owner_drawing($1, $2, $3, 'سبب اختبار')`, [id(), a, 10000]);
     expect(await bal(a)).toBe(0);
   });
 
   it('إلغاء دفعة دخلت الخزنة بعد ما الفلوس اتصرفت مرفوض (القيد العكسي كمان بيطلّع فلوس)', async () => {
     const a = await freshCash();
-    const e = (await as(O, `select owner_capital($1, $2, $3) e`, [id(), a, 20000])).rows[0].e as string;
+    const e = (await as(O, `select owner_capital($1, $2, $3, 'سبب اختبار') e`, [id(), a, 20000])).rows[0].e as string;
     await expense(O, a, 15000);
     await expect(as(O, `select reverse_entry($1, 'غلط')`, [e])).rejects.toThrow(/E_DRAWER_NEGATIVE:5000:/);
     expect(await bal(a)).toBe(5000);
@@ -148,5 +148,21 @@ d('الخزنة عمرها ما تبقى بالسالب (الخطوة 4)', () =>
     await expense(O, a, 15000);
     const r = (await as(O, `select close_drawer($1, $2, 25000) r`, [id(), a])).rows[0].r;
     expect(r).toEqual({ expected: 25000, counted: 25000, diff: 0 });
+  });
+
+  it('رأس المال والسحب من غير سبب مرفوضين (E_REASON_REQUIRED) ومفيش قيد اتسجل؛ وبالسبب بيتسجلوا', async () => {
+    const a = await freshCash();
+    const count = async () => Number((await admin(`select count(*) n from journal_lines where account_id = $1`, [a])).rows[0].n);
+    for (const fn of ['owner_capital', 'owner_drawing']) {
+      for (const note of [null, '', '   ']) {
+        await expect(as(O, `select ${fn}($1, $2, 1000, $3)`, [id(), a, note])).rejects.toThrow(/E_REASON_REQUIRED/);
+      }
+      // من غير البارامتر خالص
+      await expect(as(O, `select ${fn}($1, $2, 1000)`, [id(), a])).rejects.toThrow(/E_REASON_REQUIRED/);
+    }
+    expect(await count()).toBe(0);
+    await as(O, `select owner_capital($1, $2, 1000, 'رصيد الافتتاح')`, [id(), a]);
+    await as(O, `select owner_drawing($1, $2, 400, 'مصاريف البيت')`, [id(), a]);
+    expect(await bal(a)).toBe(600);
   });
 });

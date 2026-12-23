@@ -97,7 +97,7 @@ d('تكامل مالي (بند 2)', () => {
     const sup = id();
     await as(O, `insert into suppliers(id, shop_id, name) values ($1, gen_random_uuid(), 'مورد')`, [sup]);
     await as(O, `insert into items(id, shop_id, kind, name, sale_price) values ($1, gen_random_uuid(), 'accessory', 'جراب', 15025), ($2, gen_random_uuid(), 'accessory', 'سماعة', 30000), ($3, gen_random_uuid(), 'service', 'تنظيف', 5000)`, [acc, acc2, srv]);
-    await as(O, `select owner_capital($1, $2, 1000000)`, [id(), cash], main);
+    await as(O, `select owner_capital($1, $2, 1000000, 'سبب اختبار')`, [id(), cash], main);
     // 18 جراب × 50 جنيه، و5 سماعات × 120
     await as(O, `select record_purchase($1, $2, $3::jsonb, $4)`, [id(), sup, JSON.stringify([{ item: acc, qty: 18, unit_cost: 5000 }, { item: acc2, qty: 5, unit_cost: 12000 }]), cash], main);
   }, 60_000);

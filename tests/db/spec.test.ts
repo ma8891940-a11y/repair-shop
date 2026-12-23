@@ -75,7 +75,7 @@ d('استكمال المواصفات', () => {
     await as(owner, `insert into device_costs(id, shop_id, device_id) values ($1, gen_random_uuid(), $2)`, [id(), dev]);
     await as(owner, `insert into suppliers(id, shop_id, name) values ($1, gen_random_uuid(), 'مورد أ'), ($2, gen_random_uuid(), 'مورد ب')`, [sup1, sup2]);
     await as(owner, `insert into items(id, shop_id, kind, name, min_qty) values ($1, gen_random_uuid(), 'part', 'شاشة A54', 2)`, [part]);
-    await as(owner, `select owner_capital($1, $2, 1000000)`, [id(), cash]);
+    await as(owner, `select owner_capital($1, $2, 1000000, 'سبب اختبار')`, [id(), cash]);
   });
   afterAll(async () => db?.end());
 

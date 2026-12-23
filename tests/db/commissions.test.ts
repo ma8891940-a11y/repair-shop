@@ -82,7 +82,7 @@ d('C5: عمولات الفنيين', () => {
     part = randomUUID();
     await as(owner, `insert into suppliers(id, shop_id, name) values ($1, gen_random_uuid(), 'مورد')`, [sup]);
     await as(owner, `insert into items(id, shop_id, kind, name, sale_price) values ($1, gen_random_uuid(), 'part', 'شاشة Note 12', 50000)`, [part]);
-    await as(owner, `select owner_capital($1, $2, 100000)`, [randomUUID(), cash]); // 0095: الخزنة ما تبقاش بالسالب
+    await as(owner, `select owner_capital($1, $2, 100000, 'سبب اختبار')`, [randomUUID(), cash]); // 0095: الخزنة ما تبقاش بالسالب
     await as(owner, `select record_purchase($1, $2, $3::jsonb, $4)`, [randomUUID(), sup, JSON.stringify([{ item: part, qty: 5, unit_cost: 20000 }]), cash]);
   });
   afterAll(async () => db?.end());
@@ -137,7 +137,7 @@ d('C5: عمولات الفنيين', () => {
     await expect(as(owner, `select staff_penalty($1, $2, 2000)`, [randomUUID(), t1])).rejects.toThrow(/E_REASON_REQUIRED/);
     await as(owner, `select staff_penalty($1, $2, 2000, 'تأخير')`, [randomUUID(), t1]);
     expect(await owed(t1)).toBe(24000 + 5000 - 2000);
-    await as(owner, `select owner_capital($1, $2, 1000000)`, [randomUUID(), cash]);
+    await as(owner, `select owner_capital($1, $2, 1000000, 'سبب اختبار')`, [randomUUID(), cash]);
     await as(owner, `select pay_salary($1, $2, $3, 10000)`, [randomUUID(), t1, cash]);
     const r = (await report())[t1];
     expect(r).toMatchObject({ full_name: 'كريم', devices: '1', commission: '24000', bonus: '5000', penalty: '2000', paid: '10000', balance: String(24000 + 5000 - 2000 - 10000) });

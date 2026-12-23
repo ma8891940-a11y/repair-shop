@@ -89,8 +89,8 @@ d('(34) مصفوفة الصلاحيات', () => {
     tech2 = await user(em2);
     await as(tech2, `select bootstrap_account('فني تاني')`);
 
-    E.capital = (await as(O, `select owner_capital($1, $2, 5000000) e`, [capital, cash])).rows[0].e;
-    await as(O, `select owner_capital($1, $2, 1000000)`, [id(), cashB]);
+    E.capital = (await as(O, `select owner_capital($1, $2, 5000000, 'سبب اختبار') e`, [capital, cash])).rows[0].e;
+    await as(O, `select owner_capital($1, $2, 1000000, 'سبب اختبار')`, [id(), cashB]);
     await as(O, `insert into customers(id, shop_id, name, phone) values ($1, gen_random_uuid(), 'عميل المصفوفة', $2)`, [cust, `0109${String(Date.now()).slice(-7)}`]);
     await as(O, `insert into suppliers(id, shop_id, name) values ($1, gen_random_uuid(), 'مورد المصفوفة')`, [sup]);
     await as(O, `insert into items(id, shop_id, kind, name) values ($1, gen_random_uuid(), 'accessory', 'جراب')`, [item]);
@@ -199,7 +199,7 @@ d('(34) مصفوفة الصلاحيات', () => {
     ['marketing_due', `select * from marketing_due()`, [], [R, M]],
     // صاحب المحل بس
     ['export_backup', `select export_backup()`, [], []],
-    ['owner_capital', `select owner_capital($1, $2, 100)`, [id(), cash], []],
+    ['owner_capital', `select owner_capital($1, $2, 100, 'سبب اختبار')`, [id(), cash], []],
     ['give_advance', `select give_advance($1, $2, $3, 100)`, [id(), U.technician, cash], []],
     ['set_staff_override', `select set_staff_override($1, 'finance', 'view', true)`, [U.reception], []],
     ['set_can_correct', `select set_can_correct($1, true)`, [U.reception], []],

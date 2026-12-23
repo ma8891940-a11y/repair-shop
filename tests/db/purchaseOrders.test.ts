@@ -93,7 +93,7 @@ d('أوامر الشراء', () => {
     sup = id();
     await as(O, `insert into suppliers(id, shop_id, name) values ($1, gen_random_uuid(), 'مورد الأوامر')`, [sup]);
     await as(O, `insert into items(id, shop_id, kind, name) values ($1, gen_random_uuid(), 'part', 'شاشة'), ($2, gen_random_uuid(), 'accessory', 'جراب')`, [a, b]);
-    await as(O, `select owner_capital($1, $2, 90000000)`, [id(), cash]);
+    await as(O, `select owner_capital($1, $2, 90000000, 'سبب اختبار')`, [id(), cash]);
   }, 60_000);
   afterAll(async () => db?.end());
 

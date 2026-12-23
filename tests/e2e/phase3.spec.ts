@@ -10,7 +10,7 @@ async function op(page: Page, name: string, fill: { amount: string; selects?: Re
   const dlg = page.getByRole('dialog');
   for (const [label, value] of Object.entries(fill.selects ?? {})) await dlg.getByLabel(label).selectOption({ label: value });
   await fillAmount(dlg, fill.amount);
-  if (fill.note) await fillField(dlg.getByLabel('البيان (اختياري)'), fill.note);
+  if (fill.note) await fillField(dlg.getByLabel(/^(البيان \(اختياري\)|السبب)/), fill.note);
   await dlg.getByRole('button', { name: 'سجّل' }).click();
   await expect(page.getByText('اتسجلت العملية').first()).toBeVisible();
   await expect(dlg).toHaveCount(0);
@@ -28,7 +28,7 @@ test('المرحلة 3: رأس مال ← مصروف ← تحويل ← الوض
   await expect(page.getByTestId('cashbox-card')).toHaveCount(5); // الخزن الخمسة الأساسية
 
   // العمليات (بأرقام عربية ومبالغ فيها قروش)
-  await op(page, 'إضافة رأس مال', { amount: '١٠٠٠٠', selects: { الخزنة: 'كاش الدرج' } });
+  await op(page, 'إضافة رأس مال', { amount: '١٠٠٠٠', selects: { الخزنة: 'كاش الدرج' }, note: 'رصيد الافتتاح' });
   await op(page, 'مصروف', { amount: '1500.25', selects: { 'بند المصروف': 'إيجار', الخزنة: 'كاش الدرج' }, note: 'إيجار مارس' });
   await op(page, 'تحويل بين خزنتين', { amount: '2000', selects: { 'من خزنة': 'كاش الدرج', 'لخزنة': 'فودافون كاش' } });
 

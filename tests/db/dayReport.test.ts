@@ -82,7 +82,7 @@ d('التقرير اليومي (day_cash_report)', () => {
     await as(O, `insert into customers(id, shop_id, name, phone) values ($1, gen_random_uuid(), 'عميل التقرير', '01055557777')`, [cust]);
     await as(O, `insert into items(id, shop_id, kind, name, sale_price) values ($1, gen_random_uuid(), 'service', 'خدمة', 1000)`, [acc]);
     // رصيد أول اليوم: رأس مال 1000 جنيه (قبل الفترة اللي هنقيسها)
-    await as(O, `select owner_capital($1, $2, 100000)`, [id(), cash], main);
+    await as(O, `select owner_capital($1, $2, 100000, 'سبب اختبار')`, [id(), cash], main);
     const mid = (await admin(`select now() n`)).rows[0].n as Date;
     // افتتاحي = اللي قبل mid؛ نقيس من mid عشان رأس المال يبقى افتتاحي
     from = new Date(mid.getTime() + 1).toISOString();
@@ -137,7 +137,7 @@ d('التقرير اليومي (day_cash_report)', () => {
   });
 
   it('الفرع: بيع الفرع التاني ما يدخلش في تقرير الرئيسي، وموظف الفرع التاني يشوف فرعه بس', async () => {
-    await as(O, `select owner_capital($1, $2, 1000)`, [id(), cash2], B2);
+    await as(O, `select owner_capital($1, $2, 1000, 'سبب اختبار')`, [id(), cash2], B2);
     await as(R2, `select record_sale($1, $2::jsonb, $3)`, [id(), JSON.stringify([{ item: acc, qty: 1, price: 20000 }]), cash2], B2);
     expect(cashRow(await report(O, main))!.sales).toBe(75025);
     expect(cashRow(await report(O, B2))!.sales).toBe(20000);

@@ -21645,3 +21645,31 @@ begin
   if a.id = b.id then raise exception 'E_SAME_CASHBOX'; end if;
   return public.ledger_post('transfer', p_id, p_note, jsonb_build_array(public.ledger_line(b.id, p_amount, 0), public.ledger_line(a.id, 0, p_amount)), null, p_id);
 end $$;
+
+-- owner_capital / owner_drawing: (src: 0008_ledger.sql) + السبب مطلوب (قرار صاحب المشروع 23 ديسمبر): من غيره E_REASON_REQUIRED
+create or replace function public.owner_capital(p_id uuid, p_cashbox uuid, p_amount bigint, p_note text default null)
+returns uuid
+language plpgsql security definer set search_path = public as $$
+declare cb public.accounts; e uuid;
+begin
+  perform public.ledger_require(array['owner']::public.app_role[]);
+  e := public.ledger_idem(p_id);
+  if e is not null then return e; end if;
+  perform public.ledger_amount(p_amount);
+  if nullif(trim(p_note), '') is null then raise exception 'E_REASON_REQUIRED'; end if;
+  cb := public.ledger_cashbox(p_cashbox);
+  return public.ledger_post('capital', p_id, p_note, jsonb_build_array(public.ledger_line(cb.id, p_amount, 0), public.ledger_line(public.ledger_acc('capital'), 0, p_amount)), null, p_id);
+end $$;
+create or replace function public.owner_drawing(p_id uuid, p_cashbox uuid, p_amount bigint, p_note text default null)
+returns uuid
+language plpgsql security definer set search_path = public as $$
+declare cb public.accounts; e uuid;
+begin
+  perform public.ledger_require(array['owner']::public.app_role[]);
+  e := public.ledger_idem(p_id);
+  if e is not null then return e; end if;
+  perform public.ledger_amount(p_amount);
+  if nullif(trim(p_note), '') is null then raise exception 'E_REASON_REQUIRED'; end if;
+  cb := public.ledger_cashbox(p_cashbox);
+  return public.ledger_post('drawing', p_id, p_note, jsonb_build_array(public.ledger_line(public.ledger_acc('drawings'), p_amount, 0), public.ledger_line(cb.id, 0, p_amount)), null, p_id);
+end $$;

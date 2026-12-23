@@ -147,7 +147,7 @@ d('نسخ القالب الثابتة', () => {
     const a = await print(R, 'invoice', inv);
     expect(await print(O, 'invoice', inv)).toEqual(a);
     const pay = (await as(O, `select record_payment($1, $2, $3, 1000) e`, [id(), cust, cash])).rows[0].e as string;
-    const cap = (await as(O, `select owner_capital($1, $2, 1000) e`, [id(), cash])).rows[0].e as string;
+    const cap = (await as(O, `select owner_capital($1, $2, 1000, 'سبب اختبار') e`, [id(), cash])).rows[0].e as string;
     await expect(print(R, 'voucher', pay)).rejects.toThrow(/E_FORBIDDEN/);
     await as(O, `select set_staff_override($1, 'finance', 'view', true)`, [R]);
     expect(textOf(await print(R, 'voucher', pay))).toBe('أ');

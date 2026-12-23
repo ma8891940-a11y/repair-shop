@@ -1365,6 +1365,7 @@
     "expenseItem": "Expense item",
     "amount": "Amount",
     "note": "Description (optional)",
+    "reason": "Reason",
     "pick": "Choose...",
     "record": "Record",
     "done": "Recorded",

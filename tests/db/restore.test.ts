@@ -114,8 +114,8 @@ d('استرجاع النسخة الاحتياطية لمحل جديد فاضي',
     const [sup, screen, cases] = [id(), id(), id()];
     await as(A.o, `insert into suppliers(id, shop_id, name) values ($1, gen_random_uuid(), 'مورد الأصل')`, [sup]);
     await as(A.o, `insert into items(id, shop_id, kind, name, sale_price) values ($1, gen_random_uuid(), 'part', 'شاشة A54', 90000), ($2, gen_random_uuid(), 'accessory', 'جراب', 7500)`, [screen, cases]);
-    await as(A.o, `select owner_capital($1, $2, 3000000)`, [id(), cash]);
-    await as(A.o, `select owner_capital($1, $2, 1500000)`, [id(), bank]);
+    await as(A.o, `select owner_capital($1, $2, 3000000, 'سبب اختبار')`, [id(), cash]);
+    await as(A.o, `select owner_capital($1, $2, 1500000, 'سبب اختبار')`, [id(), bank]);
     await as(A.o, `select record_purchase($1, $2, $3::jsonb)`, [id(), sup, JSON.stringify([{ item: screen, qty: 5, unit_cost: 40000 }])]);
     await as(A.o, `select record_purchase($1, $2, $3::jsonb, $4)`, [id(), sup, JSON.stringify([{ item: cases, qty: 30, unit_cost: 2500 }]), cash]);
     await as(A.o, `select record_expense($1, $2, $3, 400000, 'إيجار')`, [id(), acc.exp_rent, cash]);

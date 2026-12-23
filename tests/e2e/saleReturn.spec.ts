@@ -28,7 +28,7 @@ test('مرتجع من عميل بفاتورة: السطر بسعره، وما ي
     const [sup, a, b] = [randomUUID(), randomUUID(), randomUUID()];
     await as(`insert into suppliers(id, shop_id, name) values ($1, gen_random_uuid(), 'مورد')`, [sup]);
     await as(`insert into items(id, shop_id, kind, name) values ($1, gen_random_uuid(), 'accessory', 'جراب المرتجع'), ($2, gen_random_uuid(), 'accessory', 'شاحن المرتجع')`, [a, b]);
-    await as(`select owner_capital($1, $2, 1000000)`, [randomUUID(), cash]);
+    await as(`select owner_capital($1, $2, 1000000, 'سبب اختبار')`, [randomUUID(), cash]);
     await as(`select record_purchase($1, $2, $3::jsonb, $4)`, [randomUUID(), sup, JSON.stringify([{ item: a, qty: 5, unit_cost: 3000 }, { item: b, qty: 5, unit_cost: 5000 }]), cash]);
     const e = (await as(`select record_sale($1, $2::jsonb, $3) e`, [randomUUID(), JSON.stringify([{ item: a, qty: 3, price: 8050 }, { item: b, qty: 1, price: 12000 }]), cash])).rows[0].e;
     no = Number((await db.query(`select entry_no from journal_entries where id = $1`, [e])).rows[0].entry_no);

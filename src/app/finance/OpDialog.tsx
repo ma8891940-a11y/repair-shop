@@ -124,6 +124,7 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
   // دفعة أكبر من الباقي: متتسجلش غير بتأكيد. القيد نفسه زي ما هو (الذمم بتاخد المبلغ كله)، فالزيادة بتبقى رصيد للعميل مرة واحدة
   const extra = op === 'payment' && fixed.due != null && amountMinor != null && amountMinor > fixed.due ? amountMinor - fixed.due : 0;
   const blockedOver = extra > 0 && !overOk;
+  const reasonNeeded = op === 'capital' || op === 'drawing';
   // الباقي اتغير وهي مفتوحة (دفعة من جهاز تاني مثلًا): التأكيد القديم ما يعديش زيادة أكبر
   useEffect(() => setOverOk(false), [fixed.due]);
 
@@ -138,6 +139,8 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
     if ((needs.includes('supplier') || needs.includes('employee') || needs.includes('customer')) && !partyId) return setErr(t('fin.errParty'));
     if (needs.includes('to') && (!to || to === cashbox)) return setErr(t('fin.errTo'));
     const n = note.trim() || null;
+    // رأس المال والسحب بيغيّروا فلوس صاحب المحل: لازم سبب (والقاعدة بترفض من غيره كمان)
+    if (reasonNeeded && !n) return setErr(t('errors.db.E_REASON_REQUIRED'));
     const base = { p_id: id, p_amount: amountMinor };
     const calls: Record<Op, () => Promise<unknown>> = {
       payment: () => rpc('record_payment', payArgs),
@@ -214,6 +217,7 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
       <form
         // جاهزة: القوايم وصلت والقيم الأولية اتحطت (الاختبارات بتستنى ده قبل ما تكتب)
         data-ready={lists.data ? 'true' : 'false'}
+        noValidate
         className="flex flex-col gap-3"
         onSubmit={(e) => {
           e.preventDefault();
@@ -312,7 +316,7 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
             </Alert>
           </div>
         )}
-        <Field label={t('fin.note')}>
+        <Field label={reasonNeeded ? t('fin.reason') : t('fin.note')} required={reasonNeeded}>
           <Textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
         {lists.error && <Alert tone="danger">{lists.error}</Alert>}
