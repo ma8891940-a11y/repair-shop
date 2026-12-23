@@ -89,3 +89,46 @@ test('الخزنة: شاشة الدرج مفيهاش تعديل رصيد يدو�
   await expect(page.locator('main').locator('input, textarea, [contenteditable="true"]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /تعديل الرصيد|عدّل الرصيد/ })).toHaveCount(0);
 });
+
+// 0097: «تسمح بالسالب» من الإعدادات ← الخزن والمصروفات: بتتحفظ وتفضل بعد إعادة التحميل، وبتغيّر القاعدة فعلًا
+test('الخزنة: علامة «تسمح بالسالب» من الإعدادات بتتحفظ، وبتسمح بالسالب، وشيلها بيرجّع الرفض', async ({ page }, info) => {
+  test.setTimeout(180_000);
+  await prefs(page, info);
+  await registerShop(page, uniq('drawer-neg'));
+  const row = () => page.getByRole('listitem').filter({ hasText: 'كاش الدرج' });
+  const box = () => row().getByRole('checkbox', { name: 'تسمح بالسالب (بنك)' });
+  await page.goto('/#/settings?tab=ledger');
+  await afterSplash(page);
+  await expect(box()).toHaveAttribute('aria-checked', 'false');
+  // البنك متعلّم من الأول
+  await expect(page.getByRole('listitem').filter({ hasText: 'تحويل بنكي' }).getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
+
+  await box().click();
+  await expect(page.getByText('اتحفظ').first()).toBeVisible();
+  await expect(box()).toHaveAttribute('aria-checked', 'true');
+  await row().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-allow-negative.png` });
+  await page.reload();
+  await afterSplash(page);
+  await expect(box()).toHaveAttribute('aria-checked', 'true');
+
+  // الدرج فاضي وبيقبل مصروف 1500 (بالسالب)
+  await page.goto('/#/finance');
+  await afterSplash(page);
+  await expect(await op(page, 'مصروف', '1500', { 'بند المصروف': 'إيجار', الخزنة: 'كاش الدرج' })).toHaveCount(0);
+
+  // شيل العلامة: أي مصروف تاني مرفوض، والرسالة بتقول فين تسمح بالسالب
+  await page.goto('/#/settings?tab=ledger');
+  await afterSplash(page);
+  await box().click();
+  await expect(box()).toHaveAttribute('aria-checked', 'false');
+  await page.reload();
+  await afterSplash(page);
+  await expect(box()).toHaveAttribute('aria-checked', 'false');
+  await page.goto('/#/finance');
+  await afterSplash(page);
+  const dlg = await op(page, 'مصروف', '1', { 'بند المصروف': 'إيجار', الخزنة: 'كاش الدرج' });
+  await expect(dlg.getByRole('alert')).toContainText('بالسالب');
+  await expect(dlg.getByRole('alert')).toContainText('تسمح بالسالب');
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-allow-negative-off.png` });
+});
