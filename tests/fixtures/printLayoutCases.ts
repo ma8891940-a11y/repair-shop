@@ -53,6 +53,7 @@ export const TEMPLATE_CASES: TemplateCase[] = [
   flow('خلفية رقم', block(), 'bg', { layout: { bg: 5 } }),
   flow('خلفية نص', block(), 'bg', { layout: { paper: { kind: 'a4' }, bg: `${BG}.png` } }),
   flow('ورق مطبوع جاهز', block(), null, { layout: { paper: { kind: 'a4' }, bg: bg({ stock: 'preprinted', file: `${BG}.jpg` }) } }),
+  flow('تصميم كامل (0098)', block(), null, { layout: { paper: { kind: 'a4' }, bg: bg({ stock: 'full' }) } }),
   flow('طريقة ورق مجهولة', block(), 'bg', { layout: { paper: { kind: 'a4' }, bg: bg({ stock: 'other' }) } }),
   flow('خلفية بمفتاح زيادة', block(), 'bg', { layout: { paper: { kind: 'a4' }, bg: bg({ url: 'x' }) } }),
   flow('خلفية من غير مقاس', block(), 'bg', { layout: { paper: { kind: 'a4' }, bg: bg({ w: undefined }) } }),

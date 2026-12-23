@@ -181,6 +181,7 @@ R7. Money truth on the ticket, receipt and sticker. [SENSITIVE: shows money]
 R8. Sticker templates and print flow. [FREE]
 - Board item 2: size presets 40x30, 50x30, 60x40 and the small template gallery; compact 40x30 label has no money fields; the 60x40 label can show cost/paid/remaining.
 - Board item 1 leftovers: minimum size/font check for 40x30, success modal fixes (empty "saved number" field, horizontal scroll, form cleared after save).
+- Uploaded sticker design, third mode (claude/sticker-full-design, PR open, migration 0098): «تصميم كامل» prints the image alone with no app fields and no logo, with a warning in the designer. «خلفية» (image + data) and «ورق مطبوع جاهز» (data only on pre-printed labels) are unchanged; the three are named plainly in Arabic.
 - Rename "printed" to "sent to print" and add "reprint" (audit bug 8).
 - Printing for two USB printers on Windows (one receipt, one device sticker) with browser printing only (direct QZ Tray printing was cancelled). [OWNER] Real test print on the actual printers and a photo of the result; Claude Code cannot print from the cloud.
 

@@ -94,3 +94,77 @@ test('تصميم من بره: الستيكر والفاتورة بصورة، و�
   await expect(page.getByTestId('sticker')).toBeVisible();
   await expect(page.getByTestId('print-bg')).toHaveCount(0);
 });
+
+// 0098: الأنواع التلاتة للتصميم المرفوع في الستيكر، كل واحد في المعاينة وفي صفحة الطباعة نفسها (شاشة وطباعة)
+test('تصميم الستيكر: خلفية، وورق مطبوع جاهز، وتصميم كامل (الصورة لوحدها من غير بيانات ولا لوجو)', async ({ page }, info) => {
+  test.setTimeout(240_000);
+  await prefs(page, info);
+  if (info.project.name.startsWith('mobile')) await page.setViewportSize({ width: 390, height: 844 });
+  await registerShop(page, uniq('bg3'), 'محل التصميم الكامل');
+  const d = page.getByTestId('print-designer');
+  const open = async () => {
+    await page.goto('/#/settings?tab=printers');
+    await afterSplash(page);
+    await d.getByTestId('tpl-doc').selectOption('sticker');
+  };
+  const save = async () => {
+    const saved = page.waitForResponse((r) => r.url().includes('/rest/v1/print_templates') && r.request().method() !== 'GET');
+    await d.getByTestId('tpl-save').click();
+    expect((await saved).ok()).toBe(true);
+  };
+  // صفحة الطباعة: الصورة بتتطبع ولا لأ، وكام حقل من التطبيق (على الشاشة وفي الطباعة)
+  const printed = async (bgPrints: boolean, fields: boolean) => {
+    await page.goto('/#/print/sticker/sample?preview=0');
+    const s = page.getByTestId('sticker');
+    await expect(s.getByTestId('print-bg')).toHaveAttribute('data-print', bgPrints ? 'yes' : 'no');
+    await page.emulateMedia({ media: 'print' });
+    await (bgPrints ? expect(s.getByTestId('print-bg')).toBeVisible() : expect(s.getByTestId('print-bg')).toBeHidden());
+    if (fields) await expect(s.locator('[data-field]').first()).toBeVisible();
+    else await expect(s.locator('[data-field]')).toHaveCount(0);
+    await page.emulateMedia({ media: 'screen' });
+  };
+
+  await open();
+  const bg = d.getByTestId('tpl-bg');
+  await bg.getByTestId('tpl-bg-file').setInputFiles(await png(page, 400, 300));
+  await expect(bg.getByTestId('tpl-bg-thumb')).toBeVisible();
+  // الأسامي التلاتة بالعربي، والافتراضي «خلفية»
+  await expect(bg.getByRole('radiogroup')).toContainText('خلفية: الصورة بتتطبع، وفوقها بيانات التطبيق');
+  await expect(bg.getByRole('radiogroup')).toContainText('ورق مطبوع جاهز');
+  await expect(bg.getByRole('radiogroup')).toContainText('تصميم كامل: الصورة بتتطبع لوحدها');
+  await expect(bg.getByTestId('tpl-bg-blank')).toBeChecked();
+  await expect(bg.getByTestId('tpl-bg-full-warn')).toHaveCount(0);
+
+  // 1) خلفية: الصورة والحقول
+  await expect(d.getByTestId('tpl-preview').locator('[data-field]').first()).toBeVisible();
+  await save();
+  await printed(true, true);
+
+  // 2) ورق مطبوع جاهز: الحقول بس في الطباعة
+  await open();
+  await d.getByTestId('tpl-bg-preprinted').check();
+  await expect(d.getByTestId('tpl-preview').locator('[data-field]').first()).toBeVisible();
+  await save();
+  await printed(false, true);
+
+  // 3) تصميم كامل: تحذير واضح، والمعاينة والطباعة الصورة لوحدها (ولا حقل ولا لوجو)
+  await open();
+  await d.getByTestId('tpl-bg-full').check();
+  await expect(d.getByTestId('tpl-bg-full-warn')).toContainText('بيتطبع لوحده');
+  await expect(d.getByTestId('tpl-preview').locator('[data-field]')).toHaveCount(0);
+  // ومفيش مربعات حقول تتسحب فوق التصميم
+  await expect(d.getByTestId('tpl-box')).toHaveCount(0);
+  await d.getByTestId('tpl-bg-full-warn').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-bg-full-designer.png` });
+  await save();
+  await printed(true, false);
+  await expect(page.getByTestId('sticker').locator('[data-field="logo"]')).toHaveCount(0);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-bg-full-print.png` });
+
+  // والرجوع لـ «خلفية» بيرجّع الحقول زي ما كانت (ما اتمسحتش)
+  await open();
+  await expect(d.getByTestId('tpl-bg-full')).toBeChecked();
+  await d.getByTestId('tpl-bg-blank').check();
+  await expect(d.getByTestId('tpl-preview').locator('[data-field]').first()).toBeVisible();
+  await expect(d.getByTestId('tpl-box').first()).toBeVisible();
+});

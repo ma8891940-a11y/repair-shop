@@ -141,7 +141,8 @@ export function FreePage({ plan, fields, values, caps, bgUrl, guides, testid = '
       <article dir={plan.lang === 'en' ? 'ltr' : 'rtl'} lang={plan.lang} data-testid={testid} style={{ position: 'relative', width: `${plan.w}mm`, height: `${h}mm`, overflow: 'hidden', background: '#fff', color: '#000', boxSizing: 'border-box' }}>
         {bgUrl && plan.bg && <img src={bgUrl} alt="" data-testid="print-bg" data-print={plan.bg.print ? 'yes' : 'no'} className={plan.bg.print ? undefined : 'print:hidden'} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />}
         {guides && <Guides plan={plan} height={h} />}
-        {fields.map((f, i) => (
+        {/* «تصميم كامل»: الصورة هي الستيكر، ومفيش حقول فوقها (ولا اللوجو، هو حقل) */}
+        {!plan.bg?.alone && fields.map((f, i) => (
           <div key={`${f.key}-${i}`} data-field={f.key} dir="auto" style={{ ...freeStyle(f, plan.lang === 'en' ? 'ltr' : 'rtl'), ...(guides ? { outline: '0.2mm dotted #000' } : {}) }}>
             {/* اسم الحقل: في خانة في النص بسطرين فوق القيمة (مربع الفلوس)، وإلا قبلها في نفس السطر زي الأول */}
             {f.cap && caps?.[f.key] ? f.align === 'center' && multiLine(f) ? <span style={{ display: 'block', fontWeight: 400 }}>{caps[f.key]}</span> : `${caps[f.key]}: ` : null}

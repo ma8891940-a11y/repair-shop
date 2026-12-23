@@ -4,6 +4,9 @@
  */
 import { BG_MAX_PX, bgFits } from './printBackground';
 
+export const BG_STOCKS = ['preprinted', 'blank', 'full'] as const;
+export type BgStock = (typeof BG_STOCKS)[number];
+
 export const PRINT_DOCS = ['receipt', 'receipt-a4', 'invoice', 'statement', 'voucher', 'sale', 'barcode', 'sticker', 'label'] as const;
 export type PrintDoc = (typeof PRINT_DOCS)[number];
 export type PrintMode = 'flow' | 'free';
@@ -64,7 +67,8 @@ export interface PrintLayout {
   lang?: (typeof LANGS)[number];
   paper?: { kind: keyof typeof PAPERS } | { kind: 'custom'; w: number; h: number | null };
   /** 50.3: ملف الخلفية، وطريقة الورق، ومقاس الصورة بالبكسل */
-  bg?: { file: string; stock: 'preprinted' | 'blank'; w: number; h: number } | null;
+  /** preprinted: البيانات بس على ورق مطبوع جاهز. blank: الصورة وفوقها البيانات. full (0098): الصورة لوحدها من غير ولا حقل */
+  bg?: { file: string; stock: BgStock; w: number; h: number } | null;
   fields?: FreeField[];
 }
 
@@ -83,7 +87,7 @@ const bytes = (v: unknown) => new TextEncoder().encode(JSON.stringify(v)).length
 
 const bgOk = (v: unknown): boolean =>
   isObj(v) && onlyKeys(v, ['file', 'stock', 'w', 'h']) && typeof v.file === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(png|jpg)$/.test(v.file)
-  && (v.stock === 'preprinted' || v.stock === 'blank') && isInt(v.w, 1, BG_MAX_PX) && isInt(v.h, 1, BG_MAX_PX);
+  && BG_STOCKS.includes(v.stock as BgStock) && isInt(v.w, 1, BG_MAX_PX) && isInt(v.h, 1, BG_MAX_PX);
 
 /** مقاس الورقة بالمللي، أو null لو الكائن غلط */
 export function paperSize(paper: unknown): { w: number; h: number | null } | null {
