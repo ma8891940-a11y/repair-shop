@@ -5,7 +5,7 @@ This board tracks work for the Gawalak app. The owner reviews changes through pu
 The owner's instruction file of 22 Dec 2026 is the source of the order. Where it disagrees with the lists below, the instruction file wins. One step = one branch = one PR; the owner merges.
 1. Board back in line with reality (docs only).
 2. Overpayment and one money definition. Customer balance split (point 4, owner decision 22 Dec): migration 0093 customer_money (read only) + statement, balances and dashboard alert; claude/customer-balance, PR open, waiting for owner review.
-3. The paper the customer takes (receipt: paid, remaining, pickup date).
+3. The paper the customer takes (receipt: paid, remaining, pickup date). claude/intake-receipt, PR open, waiting for owner review.
 4. The drawer can never go below zero.
 5. Today's revenue comes from the ledger.
 6. Remove the AI assistant, the videos and the community.
@@ -264,6 +264,7 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
 11. Overpayment: block a payment above the remaining unless it is confirmed as customer credit, recorded once (step 2).
     - Status: done in claude/money-overpayment (PR open, waiting for owner review). One helper ticketMoney (src/lib/money.ts) for total/paid/remaining/credit, used by the device money panel, the payment dialog, the printed papers and the sticker data. A payment above the remaining shows "المبلغ أكبر من الباقي" and needs "تسجيل الزيادة كرصيد للعميل". The ledger entry is unchanged (the full amount goes to receivables once), so the excess is customer credit with no second liability. Open: item 4 (customer balance split into debt / deposits on open devices / real credit) needs a read-only SQL function, because receivables only get the ticket cost at delivery; waiting for an Advisor decision in the PR. POS has no typed amount and intake has no deposit field, so nothing to guard there.
 12. Paper receipt money: the intake receipt shows paid, remaining and the expected pickup date (step 3).
+    - Status: done in claude/intake-receipt (PR open, waiting for owner review). The 80mm and A4 intake receipts print cost, paid, remaining and expected pickup right under the cost line, with the same numbers as the device card (final cost if set, else the estimate; remaining from ticketMoney). No price yet prints "في انتظار الفحص والتسعير" (the card too, not 0). Money in tabular figures. No SQL. Open (Advisor): there is no pickup-date field on the device, so pickup always prints "يُحدد بعد الفحص" until the owner decides to add one.
 13. Negative drawer guard: no spend or close below zero, enforced on the server too (step 4).
 14. Ledger revenue: "today's revenue" and profit from the ledger, the same as the daily report (step 5).
 15. Removals: the AI assistant, the videos and the community, with no data dropped (step 6).
