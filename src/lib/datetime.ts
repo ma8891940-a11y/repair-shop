@@ -9,6 +9,7 @@
  * - plain: من غير علامات العزل (للتصدير CSV وأسماء الملفات).
  */
 import { SHOP_TZ } from './dates';
+import { toLatinDigits } from './digits';
 
 export type DateLang = 'ar' | 'en';
 export type DateStyle = 'date' | 'dateLong' | 'numeric' | 'dateTime' | 'time';
@@ -83,3 +84,45 @@ export function formatDate(input: Date | string | number, lang: DateLang, style:
 
 /** نفس النص من غير علامات العزل (للمقارنة والاختبار) */
 export const plainText = strip;
+
+/**
+ * خانة التاريخ dd/mm/yyyy (زي المطبوع): ترتيب الكتابة حرف حرف. الأرقام العربية بتتحول، واليوم والشهر رقمين بالكتير
+ * والشرطة بتتحط لوحدها لما الجزء يتملى، و"/" المكتوبة بتقفل الجزء بدري (5/1/2030)، والسنة 4 أرقام.
+ */
+export function typeDmy(raw: string): string {
+  const max = [2, 2, 4];
+  const out: string[] = [];
+  let cur = '';
+  for (const ch of toLatinDigits(raw).replace(/[^\d/]/g, '')) {
+    if (ch === '/') {
+      if (cur && out.length < 2) {
+        out.push(cur);
+        cur = '';
+      }
+      continue;
+    }
+    if (cur.length === max[out.length]) {
+      if (out.length === 2) break;
+      out.push(cur);
+      cur = '';
+    }
+    cur += ch;
+  }
+  return [...out, cur].join('/');
+}
+
+/** dd/mm/yyyy ← yyyy-mm-dd لو تاريخ حقيقي (31/02 لأ)، وإلا null */
+export function dmyToIso(text: string): string | null {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text.trim());
+  if (!m) return null;
+  const [d, mo, y] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+/** yyyy-mm-dd ← dd/mm/yyyy للعرض في الخانة */
+export function isoToDmy(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : '';
+}

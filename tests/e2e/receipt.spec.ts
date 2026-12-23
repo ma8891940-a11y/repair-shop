@@ -124,30 +124,56 @@ test('ميعاد الاستلام: من الاستلام للإيصال، وال
   await page.getByRole('button', { name: 'Samsung', exact: true }).click();
   await page.getByLabel('الموديل').fill('A35');
   await page.getByLabel('العطل زي ما العميل وصفه').fill('شاشة مكسورة');
-  await page.getByTestId('intake-pickup').fill('2030-01-15');
+  // الخانة dd/mm/yyyy زي الإيصال: الشُرط لوحدها، والأرقام العربية بتتحول
+  const pk = page.getByTestId('intake-pickup');
+  await expect(pk).toHaveAttribute('placeholder', 'dd/mm/yyyy');
+  await pk.pressSequentially('٣١٠٢٢٠٣٠');
+  await expect(pk).toHaveValue('31/02/2030');
+  // 31 فبراير مش تاريخ: الحفظ بيترفض برسالة الخانة
+  await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
+  await expect(page.getByText('التاريخ مش سليم').first()).toBeVisible();
+  await pk.fill('');
+  await pk.pressSequentially('15012030');
+  await expect(pk).toHaveValue('15/01/2030');
+  // النتيجة: بتفتح على شهر التاريخ المكتوب (يناير 2030 و15 متعلّم)، والشهر الجاي، واختيار يوم بيملا الخانة dd/mm/yyyy
+  await page.getByTestId('intake-pickup-cal').click();
+  const cal = page.getByTestId('date-picker');
+  await expect(cal).toBeVisible();
+  await expect(page.getByTestId('date-picker-day-2030-01-15')).toHaveAttribute('aria-pressed', 'true');
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-date-picker.png` });
+  await page.getByTestId('date-picker-next').click();
+  await page.getByTestId('date-picker-day-2030-02-03').click();
+  await expect(cal).toHaveCount(0);
+  await expect(pk).toHaveValue('03/02/2030');
+  // غلط 31/02 القديم اختفى
+  await expect(page.getByText('التاريخ مش سليم')).toHaveCount(0);
+  await pk.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, -160));
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-intake-pickup.png` });
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
   await page.getByRole('button', { name: 'فتح الجهاز' }).click();
-  await expect(page.getByTestId('device-pickup')).toHaveValue('2030-01-15');
+  await expect(page.getByTestId('device-pickup')).toHaveValue('03/02/2030');
   const url = page.url().replace(/^.*#/, '/#');
   const id = url.split('/').pop()!;
 
   await page.goto(`/#/print/receipt/${id}`);
-  await expect(page.getByTestId('receipt-pickup')).toContainText('15/01/2030');
+  await expect(page.getByTestId('receipt-pickup')).toContainText('03/02/2030');
 
-  // التعديل من صفحة الجهاز، وبعدين المسح يرجّع "يُحدد بعد الفحص"
+  // التعديل من صفحة الجهاز بالنتيجة: بيتحفظ أول ما تختار (من غير ما تسيب الخانة)، وبعدين المسح يرجّع "يُحدد بعد الفحص"
   await page.goto(url);
-  // بيتحفظ لما تسيب الخانة: بنستنى طلب الحفظ نفسه (مش رسالة ممكن تكون قديمة)
+  // بنستنى طلب الحفظ نفسه (مش رسالة ممكن تكون قديمة)
   const saved = () => page.waitForResponse((r) => r.url().includes('/rest/v1/devices') && r.request().method() === 'PATCH');
   let s = saved();
-  await page.getByTestId('device-pickup').fill('2030-02-01');
-  await page.getByTestId('device-pickup').blur();
+  await page.getByTestId('device-pickup-cal').click();
+  await page.getByTestId('date-picker-day-2030-02-01').click();
   expect((await s).ok()).toBe(true);
+  await expect(page.getByTestId('device-pickup')).toHaveValue('01/02/2030');
   await page.goto(`/#/print/receipt-a4/${id}`);
   await expect(page.getByTestId('receipt-pickup')).toContainText('01/02/2030');
   await page.screenshot({ path: `test-results/screens/${info.project.name}-pickup-a4.png`, fullPage: true });
   await page.goto(url);
-  await expect(page.getByTestId('device-pickup')).toHaveValue('2030-02-01');
+  await expect(page.getByTestId('device-pickup')).toHaveValue('01/02/2030');
   s = saved();
   await page.getByTestId('device-pickup').fill('');
   await page.getByTestId('device-pickup').blur();
