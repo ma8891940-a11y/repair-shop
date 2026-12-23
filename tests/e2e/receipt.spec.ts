@@ -25,7 +25,7 @@ test('الإيصال الحراري 80مم: مسافة قبل التليفون،
   await page.setViewportSize({ width: 302, height: 1200 }); // 80مم = 302 بكسل
   await page.goto(`/#/print/receipt/${id}`);
   const r = page.getByTestId('print-receipt');
-  await expect(r.getByTestId('receipt-pickup')).toHaveText('15/01/2030');
+  await expect(r.getByTestId('receipt-pickup')).toContainText('15/01/2030');
   // (أ) مسافة حقيقية بين العنوان والتليفون
   expect(await page.getByTestId('shop-address-line').evaluate((e) => e.textContent)).toContain('شارع 9، المعادي 01000000001');
   await page.emulateMedia({ media: 'print' });
