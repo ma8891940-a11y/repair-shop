@@ -110,9 +110,10 @@ export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCos
               </>
             ) : (
               <>
-                <Cell label={t('money.final')} value={data.final != null ? f.money(data.final) : t('common.none')} />
+                {/* الخطوة 3: من غير أي تسعير نفس نص الإيصال، مش صفر */}
+                <Cell label={t('money.final')} value={data.final != null ? f.money(data.final) : t('print.awaitPricing')} />
                 <Cell label={t('money.paid')} value={f.money(paid)} tone="text-ok" />
-                <Cell label={t('money.due')} value={f.money(due)} tone={due > 0 ? 'text-warn' : 'text-fg'} testid="device-due" />
+                <Cell label={t('money.due')} value={data.final != null ? f.money(due) : t('print.awaitPricing')} tone={due > 0 ? 'text-warn' : 'text-fg'} testid="device-due" />
               </>
             )}
           </div>

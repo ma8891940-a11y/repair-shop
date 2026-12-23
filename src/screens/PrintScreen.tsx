@@ -83,7 +83,7 @@ export function PrintScreen() {
         ]);
     const parts = sample ? (kind === 'invoice' ? sample.parts : []) : kind === 'invoice' ? ((await supabase.rpc('device_parts', { p_device: id })).data ?? []) as { item_id: string; name: string; qty: number }[] : [];
     // المدفوع والفاضل (الاستيكر والفاتورة)
-    const money = sample ? sample.money : kind === 'sticker' || kind === 'sticker-out' || kind === 'invoice' || kind === 'receipt-a4' ? ((await supabase.rpc('device_money', { p_device: id })).data as { final: number | null; paid: number; due: number } | null) : null;
+    const money = sample ? sample.money : kind === 'sticker' || kind === 'sticker-out' || kind === 'invoice' || kind === 'receipt' || kind === 'receipt-a4' ? ((await supabase.rpc('device_money', { p_device: id })).data as { final: number | null; paid: number; due: number } | null) : null;
     // R5: الضريبة من قيد التسليم نفسه (لو المحل مسجّل والجهاز اتسلّم)
     const vat = !sample && kind === 'invoice' ? ((await supabase.rpc('device_vat', { p_device: id })).data as { vat: number; gross: number; net: number } | null) : null;
     // U5: قالب الفرع (أو المحل) الافتراضي لنوع الورقة ده، وملف الطابعة بتاعه
@@ -179,6 +179,11 @@ export function PrintScreen() {
         )
       : null;
   const cur = f.currency(shop.currency);
+  // الخطوة 3: أرقام الإيصال بنفس حساب كارت الجهاز (النهائية وإلا المتوقعة، والباقي = التكلفة − المدفوع)
+  const rcFinal = data?.money?.final != null ? Number(data.money.final) : null;
+  const rcCost = rcFinal ?? data?.k?.estimated_cost ?? null;
+  const rcPaid = Number(data?.money?.paid ?? 0);
+  const rcDue = ticketMoney(rcCost, rcPaid).remaining;
   const freeValues = (): Partial<Record<string, ReactNode>> => {
     if (!data) return {};
     const money = (n: number | null | undefined) => (n == null ? '' : <span className="num" dir="ltr">{f.money(Number(n))} {cur}</span>);
@@ -199,9 +204,9 @@ export function PrintScreen() {
       warranty: shop.warranty_days > 0 ? tl('print.warrantyDays', { n: shop.warranty_days }) : '',
       terms: terms.join(' - '),
       qr: qr ? <img src={qr} alt="" style={{ height: '100%', width: 'auto' }} /> : null,
-      price: isReceipt ? money(data.k?.estimated_cost) : money(total),
+      price: isReceipt ? (rcCost != null ? money(rcCost) : tl('print.awaitPricing')) : money(total),
       paid: money(data.money?.paid),
-      remaining: money(data.money ? (ticketMoney(data.money.final, Number(data.money.paid)).remaining ?? 0) : null),
+      remaining: !data.money ? '' : isReceipt ? (rcDue != null ? money(rcDue) : tl('print.awaitPricing')) : money(ticketMoney(data.money.final, Number(data.money.paid)).remaining ?? 0),
       parts: data.parts.map((x) => `${x.name} × ${Number(x.qty)}`).join(tl('common.sep')),
     };
   };
@@ -327,7 +332,7 @@ export function PrintScreen() {
             const row = (x: Block, label: ReactNode, value: ReactNode, extra?: { testid?: string; mono?: boolean; ltr?: boolean; pre?: boolean }) => (
               <div key={x.key} className={cn('flex gap-2 border-b border-dotted border-neutral-400 px-1 py-1', fs[x.size], x.bold && 'font-bold', x.align === 'center' && 'justify-center', x.align === 'end' && 'justify-end')} style={blockStyle(x)} data-block={x.key}>
                 <span className="w-[36%] shrink-0 font-semibold">{label}</span>
-                <span className={cn('min-w-0', extra?.mono && 'font-mono', extra?.pre && 'whitespace-pre-wrap')} dir={extra?.ltr ? 'ltr' : undefined} data-testid={extra?.testid}>
+                <span className={cn('min-w-0', extra?.mono && 'num', extra?.pre && 'whitespace-pre-wrap')} dir={extra?.ltr ? 'ltr' : undefined} data-testid={extra?.testid}>
                   {value}
                 </span>
               </div>
@@ -369,7 +374,17 @@ export function PrintScreen() {
                 case 'condition':
                   return isReceipt ? row(x, t('print.condition'), data.d.cosmetic_condition || t('common.none'), { pre: true }) : null;
                 case 'estimate':
-                  return isReceipt ? row(x, t('print.estimate'), data.k?.estimated_cost != null ? `${f.money(data.k.estimated_cost)} ${cur}` : t('print.afterCheck')) : null;
+                  if (!isReceipt) return null;
+                  // الخطوة 3: المدفوع والباقي وميعاد الاستلام تحت التكلفة على طول (جزء من خانتها، فالقوالب المحفوظة بتطبعهم من غير تعديل)
+                  return (
+                    <Fragment key="estimate">
+                      {row(x, t(rcFinal != null ? 'money.final' : 'print.estimate'), rcCost != null ? `${f.money(rcCost)} ${cur}` : t('print.awaitPricing'), { mono: rcCost != null, testid: 'receipt-estimate' })}
+                      {data.money && row({ ...x, key: 'paid' }, t('print.paid'), `${f.money(rcPaid)} ${cur}`, { mono: true, testid: 'receipt-paid' })}
+                      {data.money && row({ ...x, key: 'remaining' }, t('print.remaining'), rcDue != null ? `${f.money(rcDue)} ${cur}` : t('print.awaitPricing'), { mono: rcDue != null, testid: 'receipt-due' })}
+                      {/* shortcut: مفيش خانة "ميعاد الاستلام" في الجهاز لسه، فبيتطبع "يُحدد بعد الفحص" دايمًا؛ لما الخانة تتضاف تتقرا هنا */}
+                      {row({ ...x, key: 'pickup' as BlockKey, bold: false }, t('print.pickup'), t('print.pickupTbd'), { testid: 'receipt-pickup' })}
+                    </Fragment>
+                  );
                 case 'parts':
                   return !isReceipt && data.parts.length > 0 ? row(x, t('print.parts'), data.parts.map((p) => `${p.name} × ${Number(p.qty)}`).join(t('common.sep'))) : null;
                 case 'total':
@@ -388,7 +403,7 @@ export function PrintScreen() {
                   }
                   return row(x, t('print.total'), data.k?.final_cost != null ? `${f.money(data.k.final_cost)} ${cur}` : t('common.none'), { mono: true, testid: 'invoice-total' });
                 case 'paid':
-                  return !isReceipt && data.money ? row(x, t('print.paid'), `${f.money(Number(data.money.paid))} ${cur}`, { mono: true, testid: 'invoice-paid' }) : null;
+                  return !isReceipt && data.money ? row(x, t('print.paid'), `${f.money(rcPaid)} ${cur}`, { mono: true, testid: 'invoice-paid' }) : null;
                 case 'remaining':
                   return !isReceipt && data.money ? row(x, t('print.remaining'), `${f.money(ticketMoney(data.money.final, Number(data.money.paid)).remaining ?? 0)} ${cur}`, { mono: true, testid: 'invoice-due' }) : null;
                 case 'warranty':
