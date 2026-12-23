@@ -499,7 +499,7 @@
       "E_UNBALANCED": "The entry isn't balanced, so it wasn't recorded",
       "E_BAD_ACCOUNT": "This cashbox or account isn't available",
       "E_BAD_AMOUNT": "Invalid amount",
-      "E_DRAWER_NEGATIVE": "Cash box «{{name}}» only has {{available}}; this would take it below zero. Lower the amount or pick another cash box.",
+      "E_DRAWER_NEGATIVE": "Cash box «{{name}}» only has {{available}}; this would take it below zero. Lower the amount or pick another cash box. (If this is a bank account with an overdraft: Settings → Cashboxes & expenses → «Can go negative».)",
       "E_DRAWER_CLOSE_NEGATIVE": "Cash box «{{name}}» has a negative computed balance ({{available}}). Fix the entries first (for example record the money that came in), then close.",
       "E_STOCK": "Not enough stock",
       "E_ALREADY_REVERSED": "This entry was already corrected",
@@ -1645,7 +1645,8 @@
     "newCashbox": "Cashbox",
     "newExpense": "Expense item",
     "method": "Payment method",
-    "add": "Add"
+    "add": "Add",
+    "allowNegative": "Can go negative (bank)"
   },
   "money": {
     "estimate": "Estimated cost",
