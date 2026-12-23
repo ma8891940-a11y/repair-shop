@@ -1,5 +1,60 @@
 import { expect, test } from '@playwright/test';
+import pg from 'pg';
 import { fillAmount, prefs, quickIntake, registerShop, uniq } from './helpers';
+
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+
+// الإيصال الحراري بالمقاس الحقيقي (80مم في وضع الطباعة): التليفون مش لازق في العنوان، والميعاد سطر عنوان وتحته القيمة،
+// ومفيش حاجة أقرب من 3مم (هامش الطابعة) لحافة الورقة
+test('الإيصال الحراري 80مم: مسافة قبل التليفون، والميعاد متنظم، وهامش 3مم من الناحيتين', async ({ page }, info) => {
+  test.setTimeout(180_000);
+  await prefs(page, info);
+  const email = uniq('rcpt80');
+  await registerShop(page, email, 'محل الحراري');
+  const url = await quickIntake(page, `010${String(Date.now()).slice(-8)}`, 'عميل الحراري');
+  const id = url.split('/').pop()!;
+  const db = new pg.Client({ connectionString: DB });
+  await db.connect();
+  try {
+    const shop = (await db.query(`select shop_id from profiles where email = $1`, [email])).rows[0].shop_id;
+    await db.query(`update shops set address = 'شارع 9، المعادي', phone = '01000000001' where id = $1`, [shop]);
+    await db.query(`update devices set pickup_on = '2030-01-15' where id = $1`, [id]);
+  } finally {
+    await db.end();
+  }
+  await page.setViewportSize({ width: 302, height: 1200 }); // 80مم = 302 بكسل
+  await page.goto(`/#/print/receipt/${id}`);
+  const r = page.getByTestId('print-receipt');
+  await expect(r.getByTestId('receipt-pickup')).toHaveText('15/01/2030');
+  // (أ) مسافة حقيقية بين العنوان والتليفون
+  expect(await page.getByTestId('shop-address-line').evaluate((e) => e.textContent)).toContain('شارع 9، المعادي 01000000001');
+  await page.emulateMedia({ media: 'print' });
+  const m = await r.evaluate((art) => {
+    const mm = 96 / 25.4;
+    const box = art.getBoundingClientRect();
+    const pad = parseFloat(getComputedStyle(art).paddingLeft);
+    const padR = parseFloat(getComputedStyle(art).paddingRight);
+    let out = 0;
+    for (const el of art.querySelectorAll('*')) {
+      const b = el.getBoundingClientRect();
+      if (b.width === 0 || b.height === 0) continue;
+      if (b.left < box.left + 3 * mm - 0.5 || b.right > box.right - 3 * mm + 0.5) out++;
+    }
+    const row = art.querySelector('[data-block="pickup"]')!;
+    const [label, value] = [row.children[0] as HTMLElement, row.children[1] as HTMLElement];
+    const lh = parseFloat(getComputedStyle(label).lineHeight);
+    return { width: box.width / mm, pad: pad / mm, padR: padR / mm, out, labelLines: Math.round(label.getBoundingClientRect().height / lh), stacked: value.getBoundingClientRect().top >= label.getBoundingClientRect().bottom - 1 };
+  });
+  // (ج) الإيصال بعرض الورقة 80مم، والهامش 3مم جوه من الناحيتين، ومفيش عنصر داخل في الهامش
+  expect(Math.round(m.width)).toBe(80);
+  expect(m.pad).toBeCloseTo(3, 1);
+  expect(m.padR).toBeCloseTo(3, 1);
+  expect(m.out).toBe(0);
+  // (ب) "ميعاد الاستلام المتوقع" سطر واحد، والتاريخ تحته
+  expect(m.labelLines).toBe(1);
+  expect(m.stacked).toBe(true);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-receipt-80mm.png`, fullPage: true });
+});
 
 // الخطوة 3: إيصال الاستلام (80مم وA4) فيه المدفوع والباقي وميعاد الاستلام، وبنفس أرقام كارت الجهاز
 test('إيصال الاستلام: من غير تسعير نصوص مش صفر، وبعد التسعير والدفع نفس أرقام الكارت', async ({ page }, info) => {
