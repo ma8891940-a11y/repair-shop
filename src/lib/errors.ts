@@ -1,4 +1,6 @@
 import i18n from '../i18n';
+import { formatMinor } from '../i18n/format';
+import type { Lang } from '../i18n';
 
 const ARABIC = /[\u0600-\u06FF]/;
 
@@ -7,6 +9,15 @@ export function errorMessage(e: unknown): string {
   const t = i18n.t.bind(i18n);
   const msg =
     typeof e === 'string' ? e : e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : '';
+  // الخطوة 4 (0095): الخزنة هتبقى بالسالب: اسم الخزنة والمتاح من رسالة القاعدة نفسها
+  const cash = /\b(E_DRAWER(?:_CLOSE)?_NEGATIVE):(-?\d+):([^:]*):([^:]*):(.*)$/.exec(msg);
+  if (cash) {
+    const [, c, avail, code, method, name] = cash;
+    const m = method ? t(`payments.${method}`, { defaultValue: method }) : '';
+    const base = name || (code ? t(`ledger.acc.${code}`, { defaultValue: code }) : '');
+    const label = base && m && base !== m ? `${base} · ${m}` : base || m;
+    return t(`errors.db.${c}`, { name: label, available: formatMinor(Number(avail), (i18n.language === 'en' ? 'en' : 'ar') as Lang) });
+  }
   // أكواد قاعدة البيانات (E_XXX) بتتترجم للغة الحالية
   const code = /\b(E_[A-Z_]+)\b/.exec(msg)?.[1];
   if (code && i18n.exists(`errors.db.${code}`)) return t(`errors.db.${code}`);

@@ -63,12 +63,18 @@ export function DrawerScreen() {
                 <div className="truncate font-medium text-fg">{accName(d)}</div>
                 <div className="text-2xs text-fg-3">{t(`payments.${d.method}`, { defaultValue: d.method })}</div>
                 {owner && (
-                  <div className="num mt-1 text-md text-fg">
+                  <div className={cn('num mt-1 text-md', Number(d.expected) < 0 ? 'text-danger' : 'text-fg')} data-testid="drawer-expected">
                     {f.money(Number(d.expected))} <span className="font-sans text-2xs text-fg-3">{cur}</span>
                   </div>
                 )}
+                {/* الخطوة 4: رصيد بالسالب = قيود غلط، والتقفيل ممنوع لحد ما تتصلح (القاعدة بترفضه كمان) */}
+                {owner && Number(d.expected) < 0 && (
+                  <p className="mt-1 text-2xs text-danger" data-testid="drawer-negative">
+                    {t('drawer.negative')}
+                  </p>
+                )}
               </div>
-              <Button size="sm" variant="primary" icon={<Lock className="size-4" />} onClick={() => setClosing(d)}>
+              <Button size="sm" variant="primary" icon={<Lock className="size-4" />} onClick={() => setClosing(d)} disabled={owner && Number(d.expected) < 0}>
                 {t('fin.closeDrawer')}
               </Button>
             </Panel>
