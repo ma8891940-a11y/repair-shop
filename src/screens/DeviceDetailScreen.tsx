@@ -372,7 +372,7 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
                 </div>
               </Panel>
 
-              {front && <CostPanel deviceId={id} shopId={profile.shop_id} cost={data.cost} currency={f.currency(shop.currency)} onSaved={reload} />}
+              {front && <CostPanel deviceId={id} shopId={profile.shop_id} cost={data.cost} pickup={d.pickup_on ?? null} currency={f.currency(shop.currency)} onSaved={reload} />}
               {front && (
                 <DeviceMoneyPanel
                   deviceId={id}
@@ -521,7 +521,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function CostPanel({ deviceId, shopId, cost, currency, onSaved }: { deviceId: string; shopId: string; cost: DeviceCost | null; currency: string; onSaved: () => void }) {
+function CostPanel({ deviceId, shopId, cost, pickup, currency, onSaved }: { deviceId: string; shopId: string; cost: DeviceCost | null; pickup: string | null; currency: string; onSaved: () => void }) {
   const { t } = useTranslation();
   const toast = useToast();
   const sync = useSync();
@@ -534,6 +534,13 @@ function CostPanel({ deviceId, shopId, cost, currency, onSaved }: { deviceId: st
     setEst(plain(cost?.estimated_cost));
     setFin(plain(cost?.final_cost));
   }, [cost?.estimated_cost, cost?.final_cost]);
+
+  async function savePickup(v: string | null) {
+    const r = await supabase.from('devices').update({ pickup_on: v }).eq('id', deviceId);
+    if (r.error) return toast({ tone: 'danger', title: errorMessage(r.error) });
+    toast({ tone: 'ok', title: t('detail.pickupSaved') });
+    onSaved();
+  }
 
   async function save() {
     const e: { est?: string; fin?: string } = {};
@@ -571,6 +578,10 @@ function CostPanel({ deviceId, shopId, cost, currency, onSaved }: { deviceId: st
           <Input dir="ltr" mono inputMode="decimal" value={fin} onChange={(e) => setFin(e.target.value)} suffix={currency} className="text-start" />
         </Field>
         <p className="text-xs text-fg-3 sm:col-span-2">{t('detail.costHint')}</p>
+        {/* 0094: ميعاد الاستلام بيتحفظ لوحده أول ما يتغيّر (زي المدة المتوقعة)، وبيتطبع على الإيصال */}
+        <Field label={t('print.pickup')} hint={t('intake.pickupHint')}>
+          <Input type="date" dir="ltr" defaultValue={pickup ?? ''} key={pickup ?? ''} onChange={(e) => void savePickup(e.target.value || null)} className="text-start" data-testid="device-pickup" />
+        </Field>
         <div className="sm:col-span-2">
           <Button loading={busy} onClick={() => void save()}>
             {t('detail.saveCosts')}

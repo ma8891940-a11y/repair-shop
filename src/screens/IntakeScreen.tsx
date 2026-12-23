@@ -103,6 +103,8 @@ export function IntakeScreen() {
   const [issue, setIssue] = useState('');
   const [condition, setCondition] = useState('');
   const [estimate, setEstimate] = useState('');
+  // 0094: ميعاد الاستلام المتوقع (تاريخ بس، اختياري)
+  const [pickup, setPickup] = useState('');
   const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
   const [check, setCheck] = useState<CheckItems>({});
 
@@ -117,9 +119,9 @@ export function IntakeScreen() {
   const [presets, setPresets] = useState<Preset[]>([]);
   // البند 9: المسودة بتتحفظ على الجهاز وانت بتكتب، وفيه تنبيه قبل الخروج من غير حفظ.
   // كلمة سر الجهاز والصور والتوقيع ما بيتحفظوش في المسودة أبدًا.
-  const draftValue = { phone, custName, custArea, brand, model, color, imei, lockType, accessories, issue, condition, estimate, check, routing };
+  const draftValue = { phone, custName, custArea, brand, model, color, imei, lockType, accessories, issue, condition, estimate, pickup, check, routing };
   // اللي المستخدم كتبه فعلًا (من غير القيم الافتراضية: "من غير قفل"، والأولوية "عادية")
-  const typed = { phone, custName, custArea, brand, model, color, imei, accessories, issue, condition, estimate, check, route: routing.routeId ?? '', lock: lockType === 'none' ? '' : lockType, lockValue, photos: photos.length ? 'x' : '' };
+  const typed = { phone, custName, custArea, brand, model, color, imei, accessories, issue, condition, estimate, pickup, check, route: routing.routeId ?? '', lock: lockType === 'none' ? '' : lockType, lockValue, photos: photos.length ? 'x' : '' };
   const draft = useDraft(`intake:${profile.id}`, draftValue, !saved, hasContent({ ...typed, lockValue: '', photos: '' }));
   useLeaveGuard(!saved && hasContent(typed));
   function restoreDraft() {
@@ -137,6 +139,7 @@ export function IntakeScreen() {
     setIssue(d.issue ?? '');
     setCondition(d.condition ?? '');
     setEstimate(d.estimate ?? '');
+    setPickup(d.pickup ?? '');
     setCheck(d.check ?? {});
     if (d.routing) setRouting(d.routing);
   }
@@ -239,7 +242,7 @@ export function IntakeScreen() {
     const customerIdPlanned = lookup.state === 'found' ? lookup.customer.id : newCustomer!.id;
     const payload = {
       customer: newCustomer,
-      device: { id, shop_id: profile.shop_id, customer_id: customerIdPlanned, brand: brand.trim(), model: model.trim(), imei: imeiClean || null, color: color.trim() || null, device_type: deviceType.trim() || null, accessories, issue: issue.trim(), cosmetic_condition: condition.trim() || null, intake_signature: signature, priority: routing.priority, est_minutes: routing.estMinutes },
+      device: { id, shop_id: profile.shop_id, customer_id: customerIdPlanned, brand: brand.trim(), model: model.trim(), imei: imeiClean || null, color: color.trim() || null, device_type: deviceType.trim() || null, accessories, issue: issue.trim(), cosmetic_condition: condition.trim() || null, intake_signature: signature, priority: routing.priority, est_minutes: routing.estMinutes, pickup_on: pickup || null },
       cost: { id: crypto.randomUUID(), shop_id: profile.shop_id, device_id: id, estimated_cost: estMinor },
       check: Object.keys(check).length > 0 ? { id: crypto.randomUUID(), shop_id: profile.shop_id, device_id: id, stage: 'intake', items: check, labels: labelsOf(checkTemplate) } : null,
       route: routeId,
@@ -329,6 +332,7 @@ export function IntakeScreen() {
     setIssue('');
     setCondition('');
     setEstimate('');
+    setPickup('');
     setPhotos([]);
     setCheck({});
     setSignature(null);
@@ -674,6 +678,9 @@ export function IntakeScreen() {
               </div>
               <Field label={t('intake.estimate')} error={errors.estimate} hint={t('intake.estimateHint')}>
                 <Input dir="ltr" inputMode="decimal" mono value={estimate} onChange={(e) => setEstimate(e.target.value)} placeholder="0" suffix={cur} className="text-start text-md" />
+              </Field>
+              <Field label={t('print.pickup')} hint={t('intake.pickupHint')}>
+                <Input type="date" dir="ltr" value={pickup} onChange={(e) => setPickup(e.target.value)} className="text-start" data-testid="intake-pickup" />
               </Field>
             </div>
           </Panel>
