@@ -13,6 +13,7 @@ export function DateInput({ value, onChange, ...rest }: Omit<ComponentProps<type
   useEffect(() => {
     if (value === '') setText('');
     else if (ISO.test(value)) setText((t) => (dmyToIso(t) === value ? t : isoToDmy(value)));
+    else setText(typeDmy(value)); // كتابة ناقصة راجعة من مسودة الاستلام
   }, [value]);
   return (
     <Input
