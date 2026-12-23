@@ -40,7 +40,6 @@ d('الخزنة عمرها ما تبقى بالسالب (الخطوة 4)', () =>
   let O = '';
   let shop = '';
   let cash = '';
-  let card = '';
   let exp = '';
   const bal = async (acc: string) => Number((await admin(`select coalesce(sum(debit - credit), 0) b from journal_lines where account_id = $1`, [acc])).rows[0].b);
   const capital = (acc: string, amount: number) => as(O, `select owner_capital($1, $2, $3, 'سبب اختبار')`, [id(), acc, amount]);
@@ -60,7 +59,6 @@ d('الخزنة عمرها ما تبقى بالسالب (الخطوة 4)', () =>
     shop = (await as(O, `select (bootstrap_account('صاحب', 'محل الخزنة')).shop_id s`)).rows[0].s;
     const main = (await admin(`select id from branches where shop_id = $1 and is_main`, [shop])).rows[0].id;
     cash = (await admin(`select id from accounts where shop_id = $1 and branch_id = $2 and method = 'cash'`, [shop, main])).rows[0].id;
-    card = (await admin(`select id from accounts where shop_id = $1 and branch_id = $2 and kind = 'cash' and method <> 'cash' order by method limit 1`, [shop, main])).rows[0]?.id ?? '';
     exp = (await admin(`select id from accounts where shop_id = $1 and code = 'exp_rent'`, [shop])).rows[0].id;
   }, 60_000);
   afterAll(async () => db?.end());
@@ -95,9 +93,30 @@ d('الخزنة عمرها ما تبقى بالسالب (الخطوة 4)', () =>
     expect(await bal(a)).toBe(5000);
   });
 
-  it('خزنة تانية (غير الكاش) ليها نفس القاعدة', async () => {
-    if (!card) return;
-    await expect(expense(O, card, 1)).rejects.toThrow(/E_DRAWER_NEGATIVE/);
+  it('المحافظ والكارت ليهم نفس القاعدة (من غير البنك)', async () => {
+    for (const m of ['wallet', 'instapay', 'card']) {
+      const acc = (await admin(`select id from accounts where shop_id = $1 and kind = 'cash' and method = $2 limit 1`, [shop, m])).rows[0]?.id;
+      if (acc) await expect(expense(O, acc, 1), m).rejects.toThrow(/E_DRAWER_NEGATIVE:0:/);
+    }
+  });
+
+  it('0096: حساب البنك يقدر يبقى بالسالب (مصروف وتحويل منه)، والدرج لسه لأ، وتقفيل البنك بالسالب مسموح', async () => {
+    const bank = (await admin(`select id from accounts where shop_id = $1 and kind = 'cash' and method = 'bank_transfer' limit 1`, [shop])).rows[0].id as string;
+    const b0 = await bal(bank);
+    await expense(O, bank, 50000);
+    expect(await bal(bank)).toBe(b0 - 50000);
+    const a = await freshCash();
+    await as(O, `select transfer_cash($1, $2, $3, 20000)`, [id(), bank, a]);
+    expect(await bal(bank)).toBe(b0 - 70000);
+    expect(await bal(a)).toBe(20000);
+    // الدرج: لسه ما يبقاش بالسالب
+    await expect(expense(O, a, 20001)).rejects.toThrow(/E_DRAWER_NEGATIVE:20000:/);
+    await expect(as(O, `select transfer_cash($1, $2, $3, 20001)`, [id(), a, bank])).rejects.toThrow(/E_DRAWER_NEGATIVE:20000:/);
+    expect(await bal(a)).toBe(20000);
+    // تقفيل البنك وهو بالسالب: عادي
+    const exp = b0 - 70000;
+    const r = (await as(O, `select close_drawer($1, $2, 0) r`, [id(), bank])).rows[0].r;
+    expect(r).toEqual({ expected: exp, counted: 0, diff: -exp });
   });
 
   it('صرفين في نفس اللحظة على 1000: واحد بس بيعدّي، والتاني بيترفض (مفيش سباق)', async () => {

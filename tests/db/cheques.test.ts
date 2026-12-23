@@ -130,12 +130,10 @@ d('الشيكات', () => {
     expect(await partyBal(sup, 'ap')).toBe(-300000);
     expect(await accBal('cheques_out')).toBe(-500000);
     expect((await pos()).cheques_out).toBe(500000);
-    // 0095: البنك فيه 300 بس والشيك 500 ← الصرف مرفوض لحد ما يتحط 200 في البنك
-    await expect(as(O, `select cheque_clear($1, $2, $3)`, [id(), c, bank], main)).rejects.toThrow(/E_DRAWER_NEGATIVE:300000:/);
-    await as(O, `select owner_capital($1, $2, 200000, 'سبب اختبار')`, [id(), bank], main);
+    // 0096: البنك فيه 300 بس والشيك 500: بيتصرف عادي والبنك يبقى -200 (على المكشوف)
     await as(O, `select cheque_clear($1, $2, $3)`, [id(), c, bank], main);
     expect(await accBal('cheques_out')).toBe(0);
-    expect((await pos()).cashboxes.find((x: { id: string }) => x.id === bank).balance).toBe(0);
+    expect((await pos()).cashboxes.find((x: { id: string }) => x.id === bank).balance).toBe(-200000);
     const c2 = id();
     await as(O, `select cheque_issue($1, $2, '778', null, $3, 100000)`, [c2, sup, DUE], main);
     await as(O, `select cheque_bounce($1, $2, 'اتلغى قبل الصرف')`, [id(), c2], main);
