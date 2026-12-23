@@ -405,7 +405,7 @@
     "conditionHint": "Scratches, cracks, bends...",
     "estimate": "Estimated cost",
     "estimateHint": "Optional. You can set it after inspection.",
-    "pickupHint": "Optional. Empty prints «Set after inspection».",
+    "pickupHint": "Optional, dd/mm/yyyy. Empty prints «Set after inspection».",
     "pickupBad": "Invalid date",
     "estimateBad": "Invalid amount. Example: 350 or 350.50",
     "photos": "Device photos",

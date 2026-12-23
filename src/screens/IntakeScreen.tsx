@@ -20,6 +20,7 @@ import { PICKUP_OK, type Customer } from '../lib/types';
 import { useFormat } from '../i18n/format';
 import { Button } from '../ui/Button';
 import { Field, Input, Textarea } from '../ui/Field';
+import { DateInput } from '../ui/DateInput';
 import { ChipToggle } from '../ui/Checkbox';
 import { Panel, PanelHeader } from '../ui/Panel';
 import { Alert, Skeleton } from '../ui/Feedback';
@@ -679,7 +680,7 @@ export function IntakeScreen() {
               </div>
               {/* الميعاد قبل التكلفة: Enter في آخر خانة (التكلفة) بيحفظ الاستلام */}
               <Field label={t('print.pickup')} hint={t('intake.pickupHint')} error={errors.pickup}>
-                <Input type="date" dir="ltr" min="2000-01-01" max="2099-12-31" value={pickup} onChange={(e) => setPickup(e.target.value)} className="text-start" data-testid="intake-pickup" />
+                <DateInput value={pickup} onChange={setPickup} className="text-start" data-testid="intake-pickup" />
               </Field>
               <Field label={t('intake.estimate')} error={errors.estimate} hint={t('intake.estimateHint')}>
                 <Input dir="ltr" inputMode="decimal" mono value={estimate} onChange={(e) => setEstimate(e.target.value)} placeholder="0" suffix={cur} className="text-start text-md" />
