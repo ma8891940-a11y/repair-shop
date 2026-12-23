@@ -680,7 +680,16 @@ export function IntakeScreen() {
               </div>
               {/* الميعاد قبل التكلفة: Enter في آخر خانة (التكلفة) بيحفظ الاستلام */}
               <Field label={t('print.pickup')} hint={t('intake.pickupHint')} error={errors.pickup}>
-                <DateInput value={pickup} onChange={setPickup} className="text-start" data-testid="intake-pickup" />
+                <DateInput
+                  value={pickup}
+                  onChange={(v) => {
+                    setPickup(v);
+                    // غلط الميعاد القديم يختفي أول ما التاريخ يتغيّر (من النتيجة بالذات كان بيفضل أحمر على تاريخ سليم)
+                    if (errors.pickup) setErrors(({ pickup: _old, ...rest }) => rest);
+                  }}
+                  className="text-start"
+                  data-testid="intake-pickup"
+                />
               </Field>
               <Field label={t('intake.estimate')} error={errors.estimate} hint={t('intake.estimateHint')}>
                 <Input dir="ltr" inputMode="decimal" mono value={estimate} onChange={(e) => setEstimate(e.target.value)} placeholder="0" suffix={cur} className="text-start text-md" />

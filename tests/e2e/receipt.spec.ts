@@ -145,6 +145,8 @@ test('ميعاد الاستلام: من الاستلام للإيصال، وال
   await page.getByTestId('date-picker-day-2030-02-03').click();
   await expect(cal).toHaveCount(0);
   await expect(pk).toHaveValue('03/02/2030');
+  // غلط 31/02 القديم اختفى
+  await expect(page.getByText('التاريخ مش سليم')).toHaveCount(0);
   await pk.scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollBy(0, -160));
   await page.screenshot({ path: `test-results/screens/${info.project.name}-intake-pickup.png` });
