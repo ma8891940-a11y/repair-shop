@@ -91,3 +91,5 @@ begin
     allow_negative = case when a.kind = 'cash' then coalesce(p_allow_negative, allow_negative) else allow_negative end
   where id = a.id;
 end $$;
+revoke execute on function public.update_account(uuid, text, uuid, boolean, boolean, boolean) from public, anon;
+grant execute on function public.update_account(uuid, text, uuid, boolean, boolean, boolean) to authenticated;
