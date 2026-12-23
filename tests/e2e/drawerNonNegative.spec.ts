@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
-import { afterSplash, fillAmount, fillField, prefs, registerShop, uniq } from './helpers';
+import { afterSplash, fillAmount, fillField, noHorizontalScroll, prefs, registerShop, uniq } from './helpers';
 
 const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 
@@ -106,11 +106,15 @@ test('الخزنة: علامة «تسمح بالسالب» من الإعدادا
   await box().click();
   await expect(page.getByText('اتحفظ').first()).toBeVisible();
   await expect(box()).toHaveAttribute('aria-checked', 'true');
-  await row().scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `test-results/screens/${info.project.name}-allow-negative.png` });
   await page.reload();
   await afterSplash(page);
   await expect(box()).toHaveAttribute('aria-checked', 'true');
+  // اسم الخزنة باين جنب العلامة (على الموبايل كان بيتقص لحرف)
+  await expect(row().getByText('كاش الدرج')).toBeVisible();
+  await noHorizontalScroll(page);
+  await row().scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-allow-negative.png` });
 
   // الدرج فاضي وبيقبل مصروف 1500 (بالسالب)
   await page.goto('/#/finance');

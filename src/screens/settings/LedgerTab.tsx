@@ -57,7 +57,7 @@ export function LedgerTab() {
         <ul className="divide-y divide-glass-border">
           {cash.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5 text-sm">
-              <span className="min-w-0 flex-1 truncate text-fg">
+              <span className="min-w-0 basis-full truncate text-fg sm:basis-0 sm:flex-1">
                 {accName(a)} <span className="text-2xs text-fg-3">· {t(`payments.${a.method}`, { defaultValue: a.method ?? '' })}</span>
               </span>
               <label className="flex items-center gap-2 text-xs text-fg-3">
