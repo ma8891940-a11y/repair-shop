@@ -85,12 +85,30 @@ export function formatDate(input: Date | string | number, lang: DateLang, style:
 /** نفس النص من غير علامات العزل (للمقارنة والاختبار) */
 export const plainText = strip;
 
-/** خانة التاريخ dd/mm/yyyy (زي المطبوع): ترتيب الكتابة. الأرقام العربية بتتحول، والشُرط بتتحط لوحدها لو مكتوبش */
+/**
+ * خانة التاريخ dd/mm/yyyy (زي المطبوع): ترتيب الكتابة حرف حرف. الأرقام العربية بتتحول، واليوم والشهر رقمين بالكتير
+ * والشرطة بتتحط لوحدها لما الجزء يتملى، و"/" المكتوبة بتقفل الجزء بدري (5/1/2030)، والسنة 4 أرقام.
+ */
 export function typeDmy(raw: string): string {
-  const s = toLatinDigits(raw).replace(/[^\d/]/g, '');
-  if (s.includes('/')) return s.slice(0, 10);
-  const d = s.slice(0, 8);
-  return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('/');
+  const max = [2, 2, 4];
+  const out: string[] = [];
+  let cur = '';
+  for (const ch of toLatinDigits(raw).replace(/[^\d/]/g, '')) {
+    if (ch === '/') {
+      if (cur && out.length < 2) {
+        out.push(cur);
+        cur = '';
+      }
+      continue;
+    }
+    if (cur.length === max[out.length]) {
+      if (out.length === 2) break;
+      out.push(cur);
+      cur = '';
+    }
+    cur += ch;
+  }
+  return [...out, cur].join('/');
 }
 
 /** dd/mm/yyyy ← yyyy-mm-dd لو تاريخ حقيقي (31/02 لأ)، وإلا null */
