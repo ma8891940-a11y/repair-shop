@@ -6,7 +6,7 @@ The owner's instruction file of 22 Dec 2026 is the source of the order. Where it
 1. Board back in line with reality (docs only).
 2. Overpayment and one money definition. Customer balance split (point 4, owner decision 22 Dec): migration 0093 customer_money (read only) + statement, balances and dashboard alert; claude/customer-balance, PR open, waiting for owner review.
 3. The paper the customer takes (receipt: paid, remaining, pickup date). claude/intake-receipt, PR open, waiting for owner review.
-4. The drawer can never go below zero.
+4. The drawer can never go below zero. claude/drawer-nonnegative, PR open, waiting for owner review.
 5. Today's revenue comes from the ledger.
 6. Remove the AI assistant, the videos and the community.
 7. Delivery proof, stage order, IMEI and early cheques.
@@ -266,6 +266,7 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
 12. Paper receipt money: the intake receipt shows paid, remaining and the expected pickup date (step 3).
     - Status: done in claude/intake-receipt (PR open, waiting for owner review). The 80mm and A4 intake receipts print cost, paid, remaining and expected pickup right under the cost line, with the same numbers as the device card (final cost if set, else the estimate; remaining from ticketMoney). No price yet prints "في انتظار الفحص والتسعير" (the card too, not 0). Money in tabular figures. No SQL. Pickup date: owner said yes (23 Dec); migration 0094 devices.pickup_on, entered at intake or on the device page, printed dd/mm/yyyy, empty = "يُحدد بعد الفحص" (claude/pickup-date, PR open, merge after step 3).
 13. Negative drawer guard: no spend or close below zero, enforced on the server too (step 4).
+    - Status: done in claude/drawer-nonnegative (PR open, waiting for owner review). Migration 0095: a trigger on every ledger line that takes money out of a cashbox (any method) refuses it if the cashbox would go below zero, whatever the operation (expense, transfer, purchase, salary, supplier, cheque, return, reversal). The message names the cashbox and the available balance. Closing a drawer whose computed balance is negative is refused until the entries are fixed; the drawer screen shows it in red and disables the close button. Restore imports old data as-is. There is no shift and no manual balance edit in the app, so rule 3 holds already (e2e checks it); whether to build open/close shifts is an Advisor question in the PR.
 14. Ledger revenue: "today's revenue" and profit from the ledger, the same as the daily report (step 5).
 15. Removals: the AI assistant, the videos and the community, with no data dropped (step 6).
 16. Tracking-page token: a long random token per ticket and no money on the public page by default (step 13).
