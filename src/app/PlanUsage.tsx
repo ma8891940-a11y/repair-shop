@@ -10,12 +10,8 @@ interface Usage {
   plan: string;
   max_devices_month: number | null;
   max_staff: number | null;
-  ai_daily: number;
-  max_videos: number | null;
   devices_month: number;
   staff: number;
-  ai_today: number;
-  videos: number;
 }
 
 /** الخطة والاستخدام لصاحب المحل: كل حد بيتطبق في قاعدة البيانات، والشاشة دي بتوريه بس */
@@ -28,8 +24,6 @@ export function PlanUsage() {
   const rows: [string, number, number | null][] = [
     ['devices', data.devices_month, data.max_devices_month],
     ['staff', data.staff, data.max_staff],
-    ['ai', data.ai_today, data.ai_daily],
-    ['videos', data.videos, data.max_videos],
   ];
   return (
     <Panel data-testid="plan-usage">

@@ -4,12 +4,12 @@ import { activateInvite, prefs, quickIntake, registerShop, uniq, fillAmount } fr
 // المراجعة الشاملة: اللغتين، ومفيش أخطاء في الـ console، ومفيش نصوص مش مترجمة، والحالات الغلط
 
 /** الشاشات الأساسية لصاحب المحل (كل اللي في القائمة) */
-const SCREENS = ['/#/', '/#/devices', '/#/intake', '/#/customers', '/#/finance', '/#/finance/pl', '/#/inventory', '/#/reports', '/#/drawer', '/#/users', '/#/audit', '/#/settings', '/#/videos', '/#/community', '/#/used', '/#/categories', '/#/analytics'];
-// أسماء مواقع حقيقية ظاهرة بقصد (زي aistudio.google.com في إعدادات المساعد)، مش مفاتيح ترجمة
+const SCREENS = ['/#/', '/#/devices', '/#/intake', '/#/customers', '/#/finance', '/#/finance/pl', '/#/inventory', '/#/reports', '/#/drawer', '/#/users', '/#/audit', '/#/settings', '/#/used', '/#/categories', '/#/analytics'];
+// أسماء مواقع حقيقية ظاهرة بقصد، مش مفاتيح ترجمة
 const SITE = /\.(com|co|app|org|net|io|dev)$/i;
 // U6: كل تبويبات الإعدادات (ومنها الجديدة: التنبيهات، وقوايم الفحص، والكتالوج، والأمان، والطابعات)
-const SETTINGS_TABS_AR = ['هوية المحل', 'تطبيقي', 'الفروع', 'الأدوار والصلاحيات', 'طرق الدفع', 'الفنيين والمسارات', 'الخزن والمصروفات', 'المخزون', 'التنبيهات', 'القوائم', 'الطباعة', 'الطابعات ومصمم الطباعة', 'قوايم الفحص', 'الكتالوج', 'الأمان', 'المساعد', 'الرسائل', 'إضافات', 'النسخ الاحتياطي', 'المظهر'];
-const SETTINGS_TABS_EN = ['Shop identity', 'My app', 'Branches', 'Roles & permissions', 'Payment methods', 'Technicians & routes', 'Cashboxes & expenses', 'Inventory', 'Alerts', 'Lists', 'Printing', 'Printers & print designer', 'Check lists', 'Catalog', 'Security', 'Assistant', 'Messages', 'Extras', 'Backup', 'Appearance'];
+const SETTINGS_TABS_AR = ['هوية المحل', 'تطبيقي', 'الفروع', 'الأدوار والصلاحيات', 'طرق الدفع', 'الفنيين والمسارات', 'الخزن والمصروفات', 'المخزون', 'التنبيهات', 'القوائم', 'الطباعة', 'الطابعات ومصمم الطباعة', 'قوايم الفحص', 'الكتالوج', 'الأمان', 'الرسائل', 'إضافات', 'النسخ الاحتياطي', 'المظهر'];
+const SETTINGS_TABS_EN = ['Shop identity', 'My app', 'Branches', 'Roles & permissions', 'Payment methods', 'Technicians & routes', 'Cashboxes & expenses', 'Inventory', 'Alerts', 'Lists', 'Printing', 'Printers & print designer', 'Check lists', 'Catalog', 'Security', 'Messages', 'Extras', 'Backup', 'Appearance'];
 
 function consoleErrors(page: Page) {
   const errors: string[] = [];
@@ -21,13 +21,6 @@ function consoleErrors(page: Page) {
 async function visibleText(page: Page, userData: string[]) {
   // اسم كل لغة بيتكتب بلغتها (زي "العربية" في اختيار اللغة): ده مقصود
   let txt = (await page.locator('body').innerText()).split('العربية').join(' ');
-  // منشورات المجتمع والفيديوهات كلام كتبه المستخدمين (من محلات تانية كمان)، فما بتتترجمش
-  // (أزرار المنشور نفسها بتفضل متراجعة)
-  const ugc = page.locator('[data-testid="community-post"], [data-testid="video-item"]');
-  const buttons = new Set((await ugc.locator('button, a').allInnerTexts()).map((b) => b.trim()));
-  for (const c of await ugc.allInnerTexts()) {
-    for (const line of c.split('\n').map((l) => l.trim()).filter((l) => l.length > 1 && !buttons.has(l))) txt = txt.split(line).join(' ');
-  }
   for (const u of userData) txt = txt.split(u).join(' ');
   // الإيميلات بيانات مستخدم كمان (زي x@test.local)
   txt = txt.replace(/[\w.+-]+@[\w.-]+/g, ' ');
@@ -188,38 +181,6 @@ test('الدفعة: "سجّل" على طول بعد فتح الفورم ما ب�
   await page.getByRole('dialog').getByRole('button', { name: 'سجّل' }).click();
   await expect(page.getByText('اتسجلت العملية')).toBeVisible();
   await expect(page.getByTestId('device-due')).toHaveText('0');
-});
-
-test('المساعد متفعّل (رد السيرفر متمثّل): الإجابة بتظهر، واللي بيخرج من المتصفح الموديل ووصف العطل بس من غير بيانات العميل', async ({ page }, info) => {
-  test.setTimeout(180_000);
-  await prefs(page, info);
-  const sent: unknown[] = [];
-  await page.route('**/functions/v1/assistant', async (route) => {
-    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
-    const body = route.request().postDataJSON();
-    sent.push(body);
-    const json = body?.status ? { enabled: true } : { answer: '1) سوكت الشحن\n2) IC الشحن', left: 9 };
-    await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(json) });
-  });
-  await registerShop(page, uniq('ai'));
-  await page.goto('/#/intake');
-  await page.locator('#intake-phone').fill('01038383838');
-  await page.getByLabel('اسم العميل').fill('سامح عبد الله');
-  await page.getByRole('button', { name: 'Samsung', exact: true }).click();
-  await page.getByLabel('الموديل').fill('A54');
-  await page.getByLabel('العطل زي ما العميل وصفه').fill('مش بيشحن، سامح قال كلموني على 01038383838');
-  await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
-  await page.getByRole('button', { name: 'فتح الجهاز' }).click();
-  await expect(page.getByTestId('assistant-disabled')).toHaveCount(0);
-  await page.getByRole('button', { name: 'اقترح الأسباب وخطوات الفحص' }).click();
-  await expect(page.getByTestId('assistant-answer')).toContainText('IC الشحن');
-  const ask = sent.find((b) => !(b as { status?: boolean }).status) as Record<string, string>;
-  expect(Object.keys(ask).sort()).toEqual(['device', 'issue', 'kind']);
-  expect(ask.kind).toBe('diagnose');
-  expect(ask.device).toContain('A54');
-  expect(ask.issue).toContain('مش بيشحن');
-  expect(JSON.stringify(ask)).not.toContain('01038383838');
-  expect(JSON.stringify(ask)).not.toContain('سامح');
 });
 
 test('تقسيم البرنامج: الشاشات الأساسية بتتحمّل في الخلفية بعد الافتتاحية، فبتفتح من غير أي لحظة تحميل', async ({ page }, info) => {

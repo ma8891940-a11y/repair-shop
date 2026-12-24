@@ -10,7 +10,7 @@ State (24 Dec 2026): no open pull requests, before the item 5 PR and this board 
 3. The paper the customer takes (receipt: paid, remaining, pickup date). claude/intake-receipt. Done in #101 (41df923), with #103 (7289cc8), #107 (af745e0) and #108 (dea8340) on top.
 4. The drawer can never go below zero. claude/drawer-nonnegative. Done in #104 (fc0e4d9), with #106 (083ac44) and #109 (af50345) on top.
 5. Today's revenue comes from the ledger. In progress in its own PR (claude/revenue-from-ledger).
-6. Remove the AI assistant, the videos and the community. Not started.
+6. Remove the AI assistant, the videos and the community. In progress in its own PR (claude/remove-assistant). Tables and data stay; dropping them is the owner's decision.
 7. Delivery proof, stage order, IMEI and early cheques.
 8. Sticker designer: the new default, the reset, and the update prompt.
 9. Phone screens, Arabic text, dates, and the demo checkbox.
@@ -53,6 +53,7 @@ R1. Security review. [FREE] [SENSITIVE]
 - Output: a report in the PR comment (table by table). Fixes that change RLS go in a migration file for the owner to read; the owner runs SQL on production.
 
 R2. AI assistant: stop showing server/terminal steps to users. [FREE] (audit bug 9, board item 9)
+- Superseded (24 Dec 2026): the assistant is removed from the app (step 6). Kept below as history.
 - Hide the assistant until it is configured; show "coming soon" to non-owners. Remove the "open Terminal / npx supabase functions deploy / GEMINI_API_KEY" text from the assistant page and from device pages.
 - [OWNER] Deploying the assistant Edge Function and adding the Gemini key as a Supabase secret is done by the owner in his own Supabase dashboard (or his own CLI). Claude Code must not ask for the key or store it. [PAID?] Gemini usage may be billed depending on the plan and volume; the owner checks the current Google AI pricing before turning it on. Until then the assistant stays hidden.
 - Status: done in #91. The model instructions forbid commands, code, SQL and developer steps; a UI filter replaces any code block or command/SQL/Terminal line with "contact support"; the "not enabled" note has no technical steps (owner: contact support, staff: coming soon); two more developer texts removed (Settings > assistant setup, motion tips). The instruction change reaches users only after the owner redeploys the assistant Edge Function; the UI filter works as soon as Vercel deploys.
@@ -221,7 +222,6 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
 - ETA e-invoicing: paid/compliance track, owner decision (see "Later").
 
 ### Items that cost money or need the owner's keys (summary)
-- Gemini API key for the assistant (R2): owner's key, may be billed. Claude Code never sees it.
 - Supabase Pro for automatic backups (R3): paid; owner decides.
 - Supabase Auth settings and test users (R5, R12): owner.
 - Running SQL on production data (R1, R11, F1-F4 migrations): owner.
@@ -262,7 +262,7 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
 6. Warranty lookup: a screen where staff enter a phone number, IMEI or ticket number and immediately see whether the device is in warranty, the end date, and the fault it covers. Today this needs Ctrl+K and opening the device page.
 7. WhatsApp on status change: today a status change shows a one-tap "ابعت للعميل" wa.me message. Fully automatic sending needs the paid WhatsApp Business API (owner decision: paid subscription). Improve the free path meanwhile: send the right template per status with one tap from the devices list too, and record "sent" only when the shop confirms.
 8. Loading polish: lists and dashboard cards show zeros for seconds before filling, and first load sits on a splash ~15-25 s. Add skeletons and cut the splash.
-9. AI assistant in intake shows "assistant needs a server key" to all users. Show it only to the owner, or hide it until configured.
+9. AI assistant in intake shows "assistant needs a server key" to all users. Closed: the assistant is removed (step 6).
 10. Mobile (390px): settings selects truncate text (e.g. "صال الاستلام (حراري)"). Fix truncation; layout itself fits.
 11. Overpayment: block a payment above the remaining unless it is confirmed as customer credit, recorded once (step 2).
     - Status: done in claude/money-overpayment (merged in #99 (c910a8e)). One helper ticketMoney (src/lib/money.ts) for total/paid/remaining/credit, used by the device money panel, the payment dialog, the printed papers and the sticker data. A payment above the remaining shows "المبلغ أكبر من الباقي" and needs "تسجيل الزيادة كرصيد للعميل". The ledger entry is unchanged (the full amount goes to receivables once), so the excess is customer credit with no second liability. Item 4 (customer balance split into debt / deposits on open devices / real credit) needed a read-only SQL function, because receivables only get the ticket cost at delivery; done since in #100 (555cdb9), migration 0093. POS has no typed amount and intake has no deposit field, so nothing to guard there.
@@ -275,6 +275,9 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
     - Follow-up (claude/allow-negative, merged in #109 (af50345)): migration 0097 adds accounts.allow_negative (default false; true for the existing bank_transfer boxes, and a new bank_transfer box starts true). The trigger and close_drawer read the flag instead of the method name (0096). The owner sets it per cashbox in Settings → «الخزن والمصروفات» → «تسمح بالسالب (بنك)»; the negative-balance message points there.
 14. Ledger revenue: "today's revenue" and profit from the ledger, the same as the daily report (step 5).
 15. Removals: the AI assistant, the videos and the community, with no data dropped (step 6).
+    - Status: done in claude/remove-assistant. Sidebar entries, routes, screens, the assistant settings tab, the assistant panels and the edge function source are gone. Old links open the dashboard (the marketing role has no dashboard, so it opens Settings). Kept because they are local and use no AI: the "?" screen help, intake suggestions from shop history, purchase suggestions, the built-in fault guide.
+    - No SQL. Unused now, waiting for the owner's decision: tables ai_usage, community_posts, community_reports; the repair-videos bucket; functions ai_take, ai_take_area, assistant_info, add_video, review_video, community_post, community_report, community_feed, admin_reports, admin_moderate. Not free to drop as they are: repair_videos is read by tech_report, plan_usage and the backup, and ai_usage by plan_usage.
+    - Owner: delete the deployed "assistant" edge function and its secrets in the Supabase dashboard; decide whether the marketing role stays.
 16. Tracking-page token: a long random token per ticket and no money on the public page by default (step 13).
 17. Deal partner: a partner share per device, from the final cost and price only (step 15).
 18. Themes: labni and ramadi, see R6b (step 16).

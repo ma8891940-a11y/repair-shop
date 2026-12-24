@@ -42,8 +42,7 @@ import { StepsPanel } from '../app/tech/StepsPanel';
 import { shouldQueue, useSync } from '../offline/sync';
 import { StaleNote } from '../ui/StaleNote';
 import { cn } from '../ui/cn';
-import { AssistantPanel } from '../app/AssistantPanel';
-import { useSensitiveNames } from '../app/assist';
+import { FaultGuidePanel } from '../app/FaultGuidePanel';
 import { clearDraft, loadDraft, saveDraft } from '../lib/draft';
 import { useLeaveGuard } from '../app/leaveGuard';
 
@@ -140,7 +139,6 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
     };
   }, [id, front], { cacheKey: `device:${id}:${profile.id}` });
   useLiveRefresh(reload);
-  useSensitiveNames([data?.customer?.name]);
 
   const close = () => (overlay ? navigate(-1) : navigate('/devices'));
   useEffect(() => {
@@ -440,9 +438,7 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
 
               <StepsPanel deviceId={id} routeId={d.route_id ?? null} priority={d.priority ?? 'normal'} estMinutes={d.est_minutes ?? null} onChanged={reload} />
 
-              {(profile.role === 'technician' || profile.role === 'owner') && (
-                <AssistantPanel brand={d.brand} model={d.model} issue={d.issue ?? ''} names={data.customer ? [data.customer.name] : []} />
-              )}
+              {(profile.role === 'technician' || profile.role === 'owner') && <FaultGuidePanel issue={d.issue ?? ''} />}
 
               <ChecksPanel deviceId={id} shopId={profile.shop_id} status={d.status} brand={d.brand} branch={(d as { branch_id?: string | null }).branch_id ?? null} checks={data.checks} onSaved={reload} />
 

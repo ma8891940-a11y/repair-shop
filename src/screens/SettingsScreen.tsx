@@ -37,7 +37,6 @@ import { ListsTab } from './settings/ListsTab';
 import { PrintTab } from './settings/PrintTab';
 import { BranchesTab } from './settings/BranchesTab';
 import { RolesTab } from './settings/RolesTab';
-import { AssistantTab } from './settings/AssistantTab';
 import { PublicUrlPanel } from './settings/PublicUrlPanel';
 import { ShopPagePanel } from './settings/ShopPagePanel';
 import { useOnline } from '../ui/useOnline';
@@ -53,12 +52,14 @@ export function SettingsScreen() {
   const [params] = useSearchParams();
   const [tab, setTab] = useState(owner ? 'shop' : 'appearance');
   const wanted = params.get('tab');
-  useEffect(() => {
-    if (wanted) setTab(wanted);
-  }, [wanted]);
   // البند 14: الإعدادات بتتحفظ على السيرفر، فمن غير نت بتتقفل بهدوء (إلا المظهر، ده على الجهاز) وبتتفتح لوحدها
   const online = useOnline();
-  const tabs = (owner ? ['shop', 'app', 'branches', 'roles', 'payments', 'tech', 'ledger', 'inventory', 'alerts', 'lists', 'print', 'printers', 'checks', 'catalog', 'security', 'assistant', 'messages', 'extras', 'backup', 'appearance'] : [...(printEdit ? ['printers'] : []), 'alerts', 'appearance']) as string[];
+  const tabs = (owner ? ['shop', 'app', 'branches', 'roles', 'payments', 'tech', 'ledger', 'inventory', 'alerts', 'lists', 'print', 'printers', 'checks', 'catalog', 'security', 'messages', 'extras', 'backup', 'appearance'] : [...(printEdit ? ['printers'] : []), 'alerts', 'appearance']) as string[];
+  // تبويب مش موجود (رابط قديم متحفوظ): يفضل على الافتراضي بدل صفحة فاضية
+  const known = !!wanted && tabs.includes(wanted);
+  useEffect(() => {
+    if (known) setTab(wanted);
+  }, [known, wanted]);
   return (
     <div className="max-w-4xl">
       <PageHeader title={t('settings.title')} />
@@ -101,12 +102,6 @@ export function SettingsScreen() {
           <Tabs.Content value="print">
             <fieldset disabled={!online} className="m-0 min-w-0 border-0 p-0">
             <PrintTab />            </fieldset>
-          </Tabs.Content>
-        )}
-        {owner && (
-          <Tabs.Content value="assistant">
-            <fieldset disabled={!online} className="m-0 min-w-0 border-0 p-0">
-            <AssistantTab />            </fieldset>
           </Tabs.Content>
         )}
         {owner && (

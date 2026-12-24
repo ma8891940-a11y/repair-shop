@@ -48,7 +48,6 @@ const UsedDevicesScreen = lazyScreen(() => import('./screens/UsedDevicesScreen')
 const ChecklistPrint = lazyScreen(() => import('./screens/ChecklistPrint').then((m) => m.ChecklistPrint));
 const CustomersScreen = lazyScreen(() => import('./screens/CustomersScreen').then((m) => m.CustomersScreen));
 const CustomerProfileScreen = lazyScreen(() => import('./screens/CustomersScreen').then((m) => m.CustomerProfileScreen));
-const AssistantScreen = lazyScreen(() => import('./screens/AssistantScreen').then((m) => m.AssistantScreen));
 const PartnersScreen = lazyScreen(() => import('./screens/finance/PartnersScreen').then((m) => m.PartnersScreen));
 const OpeningScreen = lazyScreen(() => import('./screens/finance/OpeningScreen').then((m) => m.OpeningScreen));
 const BarcodePrint = lazyScreen(() => import('./screens/finance/BarcodePrint').then((m) => m.BarcodePrint));
@@ -68,14 +67,12 @@ const StatementPrint = lazyScreen(() => import('./screens/finance/FinancePrint')
 const VoucherPrint = lazyScreen(() => import('./screens/finance/FinancePrint').then((m) => m.VoucherPrint));
 const SaleInvoicePrint = lazyScreen(() => import('./screens/finance/FinancePrint').then((m) => m.SaleInvoicePrint));
 const TablePrint = lazyScreen(() => import('./screens/TablePrint').then((m) => m.TablePrint));
-const VideosScreen = lazyScreen(() => import('./screens/VideosScreen').then((m) => m.VideosScreen));
 const AttendanceScreen = lazyScreen(() => import('./screens/AttendanceScreen').then((m) => m.AttendanceScreen));
-const CommunityScreen = lazyScreen(() => import('./screens/CommunityScreen').then((m) => m.CommunityScreen));
 const AdminScreen = lazyScreen(() => import('./screens/AdminScreen').then((m) => m.AdminScreen));
 
 /** الأساسية: لوحة التحكم، والأجهزة وتفاصيل الجهاز، والاستلام، والخزنة (الوضع المالي والدرج)، وشاشة الفني */
 const CORE = [AppShell, DashboardScreen, DevicesScreen, DeviceDetailScreen, IntakeScreen, FinanceScreen, DrawerScreen, WorkScreen];
-const REST = [CustomersScreen, CustomerProfileScreen, InventoryScreen, SettingsScreen, PrintScreen, TestPrint, StatementScreen, EntryScreen, BarcodePrint, OpeningScreen, PartnersScreen, AssistantScreen, BalancesScreen, ProfitScreen, VatReportScreen, ChequesScreen, TrialBalanceScreen, AnalyticsScreen, ReportsScreen, TeamScreen, AuditScreen, DayReportPrint, StatementPrint, VoucherPrint, SaleInvoicePrint, TablePrint, VideosScreen, CommunityScreen, AttendanceScreen, AdminScreen];
+const REST = [CustomersScreen, CustomerProfileScreen, InventoryScreen, SettingsScreen, PrintScreen, TestPrint, StatementScreen, EntryScreen, BarcodePrint, OpeningScreen, PartnersScreen, BalancesScreen, ProfitScreen, VatReportScreen, ChequesScreen, TrialBalanceScreen, AnalyticsScreen, ReportsScreen, TeamScreen, AuditScreen, DayReportPrint, StatementPrint, VoucherPrint, SaleInvoicePrint, TablePrint, AttendanceScreen, AdminScreen];
 let preloaded = false;
 /** بعد الافتتاحية على طول: الأساسية مع بعض، وبعدها الباقي واحدة واحدة لما الجهاز يفضى (عشان كله يشتغل من غير نت كمان) */
 function preloadAll() {
@@ -194,14 +191,13 @@ function PreloadAfterSplash({ enabled }: { enabled: boolean }) {
   return null;
 }
 
-/** مدير التسويق: الفيديوهات والمظهر بس */
+/** مدير التسويق: الإعدادات (المظهر والتنبيهات) بس، ومفيش لوحة تحكم لدوره. أي رابط تاني بيرجّعه لها */
 function MarketingRoutes() {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        <Route path="videos" element={<VideosScreen />} />
         <Route path="settings" element={<SettingsScreen />} />
-        <Route path="*" element={<Navigate to="/videos" replace />} />
+        <Route path="*" element={<Navigate to="/settings" replace />} />
       </Route>
     </Routes>
   );
@@ -243,7 +239,6 @@ function AppRoutes({ role, admin }: { role: Role; admin: boolean }) {
           {grant('finance') && <Route path="finance/balances/:kind" element={<BalancesScreen />} />}
           {owner && <Route path="opening" element={<OpeningScreen />} />}
           {owner && <Route path="partners" element={<PartnersScreen />} />}
-          {(owner || role === 'technician') && <Route path="assistant" element={<AssistantScreen />} />}
           {grant('finance') && <Route path="finance/entry/:id" element={<EntryScreen />} />}
           {grant('finance') && <Route path="finance/:kind/:id" element={<StatementScreen />} />}
           {(may('inventory') || may('sales')) && <Route path="inventory" element={<InventoryScreen />} />}
@@ -256,8 +251,6 @@ function AppRoutes({ role, admin }: { role: Role; admin: boolean }) {
           {owner && <Route path="users" element={<TeamScreen />} />}
           {grant('audit') && <Route path="audit" element={<AuditScreen />} />}
           <Route path="settings" element={<SettingsScreen />} />
-          {role !== 'reception' && <Route path="videos" element={<VideosScreen />} />}
-          <Route path="community" element={<CommunityScreen />} />
           <Route path="attendance" element={<AttendanceScreen />} />
           {admin && <Route path="admin" element={<AdminScreen />} />}
           {/* لحد ما الصلاحيات توصل: الرابط ما يترجعش للرئيسية (ممكن يكون لشاشة متاحة بصلاحية زيادة) */}

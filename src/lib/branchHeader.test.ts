@@ -16,7 +16,7 @@ describe('هيدر الفرع الشغال', () => {
     await f('https://x.supabase.co/rest/v1/devices?select=*', { headers: { apikey: 'k' } });
     await f('https://x.supabase.co/auth/v1/token');
     await f('https://x.supabase.co/storage/v1/object/a.png');
-    await f('https://x.supabase.co/functions/v1/assist');
+    await f('https://x.supabase.co/functions/v1/push');
     expect(seen.map((s) => s.h)).toEqual(['b-2', null, null, null]);
   });
   it('من غير فرع (محل بفرع واحد) مفيش هيدر، والطلب اللي فيه فرعه (من الطابور) بيفضل زي ما هو', async () => {
