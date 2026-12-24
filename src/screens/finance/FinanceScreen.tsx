@@ -412,11 +412,12 @@ function EquityPanel({ p, money, cur }: { p: Position; money: (n: number) => str
 /** جملة النتيجة بالفصحى، ومقارنة بالفترة اللي قبلها */
 function ResultLine({ r, money, cur }: { r: ReturnType<typeof resultSentence>; money: (n: number) => string; cur: string }) {
   const { t } = useTranslation();
-  const v = (n: number) => `${money(Math.abs(n))} ${cur}`;
+  // السالب بإشارته، ومعزول عشان الإشارة ما تتنقلش في الكلام العربي
+  const v = (n: number) => `${n < 0 ? `\u2066${money(n)}\u2069` : money(n)} ${cur}`;
   return (
     <p className={cn('mb-4 text-sm leading-relaxed', r.main === 'loss' ? 'text-danger' : 'text-fg-2')} data-testid="result-sentence" data-cmp={r.cmp}>
-      {t(`result.main.${r.main}`, { v: v(r.profit), rev: v(r.revenue), exp: v(r.expenses) })}
-      {r.cmp !== 'none' && t(`result.cmp.${r.cmp}`, { p: r.pct ?? 0, prev: r.prevProfit != null ? `${r.prevProfit < 0 ? '-' : ''}${v(r.prevProfit)}` : '' })}
+      {t(`result.main.${r.main}`, { v: v(Math.abs(r.profit)), rev: v(r.revenue), exp: v(r.expenses) })}
+      {r.cmp !== 'none' && t(`result.cmp.${r.cmp}`, { p: r.pct ?? 0, prev: r.prevProfit != null ? v(r.prevProfit) : '' })}
     </p>
   );
 }
