@@ -31,6 +31,7 @@ for (const branches of [2, 1]) {
       });
       console.log('HEADER', what, JSON.stringify(m));
       expect.soft(m.scroll, `${what}: عرض الصفحة`).toBe(m.client);
+    expect.soft(m.client, `${what}: عرض الشاشة`).toBe(page.viewportSize()!.width);
       expect.soft(m.bad, `${what}: أزرار بره الشاشة أو متغطية`).toEqual([]);
     };
 
@@ -55,6 +56,38 @@ for (const branches of [2, 1]) {
             await check(`${lang} ${w} ${name} ${o === 'all' ? 'كل الفروع' : 'فرع باسم طويل'}`);
           }
         }
+      }
+    }
+    // مؤشر الاتصال بيعرض أكتر وهو مش "متصل": عملية مرفوضة، وبعدها النت فاصل
+    if (phone) {
+      await page.evaluate(
+        () =>
+          new Promise<void>((ok, no) => {
+            const r = indexedDB.open('warsha');
+            r.onerror = () => no(r.error);
+            r.onsuccess = () => {
+              const tx = r.result.transaction('outbox', 'readwrite');
+              tx.objectStore('outbox').add({ id: 'hdr-test', seq: 1, kind: 'note', payload: {}, createdAt: Date.now(), tries: 1, status: 'failed', lastError: 'test' });
+              tx.oncomplete = () => (r.result.close(), ok());
+              tx.onerror = () => no(tx.error);
+            };
+          }),
+      );
+      for (const lang of ['en', 'ar']) {
+        await page.evaluate((l) => localStorage.setItem('lang', l), lang);
+        await page.reload();
+        await afterSplash(page);
+        for (const state of ['failed', 'offline']) {
+          await page.context().setOffline(state === 'offline');
+          await expect(page.getByTestId('connection')).toHaveAttribute('data-state', state);
+          for (const w of [360, 390]) {
+            await page.setViewportSize({ width: w, height: 844 });
+            await page.waitForTimeout(400);
+            await check(`${lang} ${w} ${state} (فروع ${branches})`);
+            if (w === 390 && lang === 'ar' && branches === 2) await page.locator('header').screenshot({ path: `test-results/screens/${info.project.name}-header-bar-${state}-390.png`, animations: 'disabled' });
+          }
+        }
+        await page.context().setOffline(false);
       }
     }
     if (branches === 1) return;
