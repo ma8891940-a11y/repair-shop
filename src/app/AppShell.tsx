@@ -221,17 +221,17 @@ export function AppShell() {
         </aside>
 
         <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-glass-border bg-[color-mix(in_srgb,var(--bg)_72%,transparent)] px-4 backdrop-blur-xl md:px-6">
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-glass-border bg-[color-mix(in_srgb,var(--bg)_72%,transparent)] px-4 backdrop-blur-xl md:gap-3 md:px-6">
             <div className="flex shrink-0 items-center gap-2 md:hidden">
               <AppLogo height={26} shared />
             </div>
             <button
               type="button"
               onClick={() => setPalette(true)}
-              className="glass group flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-md px-3 text-sm text-fg-3 transition-[border-color] hover:border-glass-border-strong md:max-w-md"
+              className="glass group flex h-9 min-w-9 flex-1 items-center gap-2.5 rounded-md px-2.5 text-sm text-fg-3 transition-[border-color] hover:border-glass-border-strong md:max-w-md md:px-3"
               aria-label={t('nav.search')}
             >
-              <Search className="size-4" aria-hidden />
+              <Search className="size-4 shrink-0" aria-hidden />
               <span className="flex-1 truncate text-start">{front ? t('shell.searchPlaceholder') : t('shell.searchPlaceholderTech')}</span>
               <span className="hidden items-center gap-1 sm:flex">
                 {(comboOf('palette') ?? 'Ctrl+K').split('+').map((k) => (
@@ -239,15 +239,23 @@ export function AppShell() {
                 ))}
               </span>
             </button>
-            <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
-              <BranchSwitcher />
-              {profile.role !== 'marketing' && <AttendanceButton compact />}
-              {profile.role !== 'marketing' && <NotificationsBell />}
-              <ConnectionBadge live={live} />
-              <div className="flex items-center md:hidden">
-                {profile.role !== 'marketing' && <ScreenAssist placement="header" />}
-                <LangToggle />
-                <ThemeToggle />
+            <div className="ms-auto flex min-w-0 items-center gap-1 sm:gap-2">
+              {/* الأزرار بتفضل بحجمها، واسم الفرع بياخد كل الباقي */}
+              <BranchSwitcher className="min-w-0" />
+              <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+                {profile.role !== 'marketing' && <AttendanceButton compact />}
+                {profile.role !== 'marketing' && <NotificationsBell />}
+                <ConnectionBadge live={live} />
+                <div className="flex items-center md:hidden">
+                  {profile.role !== 'marketing' && <ScreenAssist placement="header" />}
+                  {/* بأكتر من فرع: مكانهم في "المزيد"، عشان اسم الفرع يبان كله */}
+                  {!br.multi && (
+                    <>
+                      <LangToggle />
+                      <ThemeToggle />
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           </header>
@@ -283,6 +291,12 @@ export function AppShell() {
         <Dialog open={more} onOpenChange={setMore} title={t('nav.more')}>
           <nav aria-label={t('nav.more')} className="flex flex-col gap-3">
             <MoreNav groups={groups} onPick={() => setMore(false)} />
+            {br.multi && (
+              <div className="flex items-center justify-center gap-2">
+                <LangToggle />
+                <ThemeToggle />
+              </div>
+            )}
             <button type="button" onClick={() => void signOut()} className="flex items-center justify-center gap-2 rounded-md border border-glass-border p-3 text-xs text-fg-2 hover:text-danger">
               <LogOut className="size-4 rtl:-scale-x-100" aria-hidden />
               {t('common.signOut')}
