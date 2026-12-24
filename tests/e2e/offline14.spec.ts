@@ -70,7 +70,7 @@ test('من غير نت: التكلفة والملاحظة والفحص والد�
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.goto('/#/settings');
   await expect(page.getByTestId('settings-offline')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'حفظ الرابط' })).toBeDisabled();
+  await expect(page.getByTestId('public-url-save')).toBeDisabled();
 
   // ---- النت رجع: الإعدادات بتتفتح لوحدها، والطابور بيتبعت بالترتيب ----
   await context.setOffline(false);
