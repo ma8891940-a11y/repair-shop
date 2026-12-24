@@ -1614,7 +1614,7 @@
     "defaultSupplier": "Main supplier",
     "errMin": "Minimum must be a whole number",
     "barcode": "Barcode",
-    "barcodeHint": "Scan the barcode or type the code and press Enter",
+    "barcodeHint": "Scan the barcode with the camera, or type it and press Enter",
     "codeNotFound": "No item with code {{c}}",
     "supplierPrices": "Supplier prices",
     "noPurchases": "Never purchased",
@@ -2362,8 +2362,11 @@
   "scan": {
     "title": "Scan barcode",
     "hint": "Point the camera at the barcode.",
-    "unsupported": "This device can’t scan with the camera. Use a barcode scanner: it types the code into the search box.",
-    "denied": "Camera access is blocked. Allow it in browser settings, or use a barcode scanner."
+    "open": "Scan the barcode with the camera",
+    "unsupported": "This browser can’t use the camera. Close this window and type the code, or use a barcode scanner.",
+    "denied": "Camera access is blocked. Allow it in browser settings, or close this window and type the code.",
+    "noCamera": "This device has no camera. Close this window and type the code, or use a barcode scanner.",
+    "failed": "The camera won’t open. Another app may be using it. Close it and try again, or type the code."
   },
   "moves": {
     "title": "Item movement",

@@ -398,55 +398,114 @@ export function ImportDialog({ open, onOpenChange, existing, onDone }: { open: b
   );
 }
 
-/**
- * مسح باركود بالكاميرا (لو الجهاز بيدعمه: BarcodeDetector في Chrome/Android). على أي جهاز تاني قارئ الباركود
- * بيكتب الرقم في خانة البحث ويدوس Enter، وده شغال في كل مكان.
- */
-export function ScanDialog({ open, onOpenChange, onCode }: { open: boolean; onOpenChange: (v: boolean) => void; onCode: (code: string) => void }) {
+type Detect = (v: HTMLVideoElement) => Promise<string | undefined>;
+interface NativeDetector {
+  new (o: { formats: string[] }): { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
+  getSupportedFormats: () => Promise<string[]>;
+}
+const FORMATS = ['ean_13', 'ean_8', 'code_128', 'qr_code'];
+
+/** قارئ المتصفح نفسه لو بيدعم كل الأنواع، وإلا المكتبة (جوه ملفات البرنامج، فبتشتغل من غير نت) */
+async function loadDetector(): Promise<Detect> {
+  const Native = (window as unknown as { BarcodeDetector?: NativeDetector }).BarcodeDetector;
+  const has = Native ? await Native.getSupportedFormats().catch(() => []) : [];
+  if (Native && FORMATS.every((x) => has.includes(x))) {
+    // upc_a: أكواد 12 رقم، كانت شغالة قبل كده في المخزون
+    const det = new Native({ formats: [...FORMATS, 'upc_a'].filter((x) => has.includes(x)) });
+    return async (v) => (await det.detect(v).catch(() => []))[0]?.rawValue;
+  }
+  const { BarcodeFormat: F, BrowserMultiFormatReader } = await import('@zxing/browser');
+  const reader = new BrowserMultiFormatReader();
+  reader.possibleFormats = [F.EAN_13, F.EAN_8, F.CODE_128, F.QR_CODE, F.UPC_A];
+  // لوحة واحدة لكل الصور: reader.decode بيعمل لوحة جديدة كل مرة، وذاكرة اللوحات على iPhone محدودة
+  const canvas = document.createElement('canvas');
+  return async (v) => {
+    try {
+      canvas.width = v.videoWidth;
+      canvas.height = v.videoHeight;
+      canvas.getContext('2d')!.drawImage(v, 0, 0);
+      return reader.decodeFromCanvas(canvas).getText();
+    } catch {
+      return undefined; // المكتبة بترمي خطأ مع كل صورة مفيهاش باركود
+    }
+  };
+}
+
+/** فيه كاميرا على الجهاز؟ لو المتصفح مش بيقول: أيوه، والنافذة نفسها بتشرح المشكلة */
+export function useHasCamera(): boolean {
+  const [has, setHas] = useState(false);
+  useEffect(() => {
+    if (!navigator.mediaDevices?.enumerateDevices) return setHas(true);
+    navigator.mediaDevices.enumerateDevices().then(
+      (d) => setHas(d.some((x) => x.kind === 'videoinput')),
+      () => setHas(true),
+    );
+  }, []);
+  return has;
+}
+
+/** قراءة الباركود بالكاميرا (شاشة كاملة). الكاميرا بتقف أول ما النافذة تتقفل، حتى لو لسه بتفتح */
+export function ScanDialog({ open, onOpenChange, onCode, onCloseAutoFocus }: { open: boolean; onOpenChange: (v: boolean) => void; onCode: (code: string) => void; onCloseAutoFocus?: (e: Event) => void }) {
   const { t } = useTranslation();
   const video = useRef<HTMLVideoElement | null>(null);
-  const [state, setState] = useState<'starting' | 'on' | 'unsupported' | 'denied'>('starting');
+  const [state, setState] = useState<'starting' | 'on' | 'unsupported' | 'denied' | 'noCamera' | 'failed'>('starting');
+  // آخر نسخة من الدالة: من غير ما الكاميرا تقفل وتفتح مع كل تحديث للشاشة
+  const done = useRef(onCode);
+  done.current = (code) => {
+    onOpenChange(false);
+    onCode(code);
+  };
   useEffect(() => {
     if (!open) return;
-    const W = window as unknown as { BarcodeDetector?: new (o: { formats: string[] }) => { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> } };
-    if (!W.BarcodeDetector || !navigator.mediaDevices?.getUserMedia) {
-      setState('unsupported');
-      return;
-    }
+    setState('starting');
+    if (!navigator.mediaDevices?.getUserMedia) return setState('unsupported');
     let stream: MediaStream | null = null;
     let stop = false;
-    const det = new W.BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'upc_a'] });
-    void navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: 'environment' } })
-      .then(async (s) => {
-        stream = s;
-        if (!video.current) return;
-        video.current.srcObject = s;
-        await video.current.play();
-        setState('on');
-        while (!stop) {
-          const found = await det.detect(video.current).catch(() => []);
-          if (found[0]?.rawValue) {
-            onCode(found[0].rawValue);
-            onOpenChange(false);
-            return;
-          }
-          await new Promise((r) => setTimeout(r, 200));
-        }
-      })
-      .catch(() => setState('denied'));
-    return () => {
+    const off = () => {
       stop = true;
       stream?.getTracks().forEach((x) => x.stop());
     };
-  }, [open, onCode, onOpenChange]);
+    void (async () => {
+      let code: string | undefined;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } });
+        const v = video.current;
+        if (stop || !v) return off();
+        v.srcObject = stream;
+        await v.play();
+        const detect = await loadDetector();
+        if (stop) return;
+        setState('on');
+        while (!stop && !code) {
+          code = await detect(v);
+          if (!code) await new Promise((r) => setTimeout(r, 200));
+        }
+      } catch (e) {
+        if (stop) return;
+        off();
+        const name = (e as Error).name;
+        return setState(name === 'NotAllowedError' || name === 'SecurityError' ? 'denied' : name === 'NotFoundError' ? 'noCamera' : 'failed');
+      }
+      if (stop || !code) return;
+      off();
+      done.current(code);
+    })();
+    return off;
+  }, [open]);
+  const live = state === 'starting' || state === 'on';
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title={t('scan.title')} description={t('scan.hint')}>
-      {state === 'unsupported' || state === 'denied' ? (
-        <Alert tone="info">{t(`scan.${state}`)}</Alert>
-      ) : (
-        <video ref={video} className="aspect-video w-full rounded-md bg-sunken object-cover" muted playsInline />
-      )}
+    <Dialog open={open} onOpenChange={onOpenChange} title={t('scan.title')} description={t('scan.hint')} onCloseAutoFocus={onCloseAutoFocus} className="!h-dvh !max-h-none !w-screen !rounded-none">
+      <div className="relative h-full overflow-hidden rounded-md" data-testid="scanner">
+        {live ? (
+          <>
+            {state === 'starting' && <Skeleton className="absolute inset-0" />}
+            <video ref={video} className="size-full object-cover" muted playsInline />
+            <div className="absolute inset-x-8 top-1/2 mx-auto h-44 max-w-md -translate-y-1/2 rounded-xl border-2 border-accent shadow-[0_0_0_100vmax_var(--scrim)]" aria-hidden />
+          </>
+        ) : (
+          <Alert tone="info">{t(`scan.${state}`)}</Alert>
+        )}
+      </div>
     </Dialog>
   );
 }
