@@ -17,6 +17,7 @@ export function ConnectionBadge({ live }: { live: boolean }) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<OutboxItem[]>([]);
   const state = !online ? 'offline' : failed > 0 ? 'failed' : pending > 0 ? 'pending' : 'online';
+  const count = state === 'failed' ? failed : pending;
   const Icon = state === 'offline' ? CloudOff : state === 'failed' ? TriangleAlert : state === 'pending' ? RefreshCw : Wifi;
   const label =
     state === 'offline' ? t('sync.offline', { n: pending }) : state === 'failed' ? t('sync.failed', { n: failed }) : state === 'pending' ? t('sync.pending', { n: pending }) : live ? t('common.live') : t('sync.online');
@@ -29,7 +30,8 @@ export function ConnectionBadge({ live }: { live: boolean }) {
           setOpen(true);
         }}
         className={cn(
-          'inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-2xs',
+          'inline-flex h-7 items-center gap-1 rounded-full border text-2xs sm:gap-1.5 sm:px-2.5',
+          state === 'online' ? 'px-2.5' : 'px-1.5',
           state === 'offline' ? 'border-[color-mix(in_srgb,var(--warn)_50%,transparent)] text-warn' : state === 'failed' ? 'border-[color-mix(in_srgb,var(--danger)_50%,transparent)] text-danger' : state === 'pending' ? 'border-accent text-accent' : live ? 'border-[color-mix(in_srgb,var(--ok)_35%,transparent)] text-ok' : 'border-glass-border text-fg-3',
         )}
         data-testid="connection"
@@ -45,7 +47,13 @@ export function ConnectionBadge({ live }: { live: boolean }) {
         ) : (
           <Icon className={cn('size-3.5', syncing && 'animate-spin')} aria-hidden />
         )}
-        <span className={state === 'online' ? 'hidden sm:inline' : undefined}>{label}</span>
+        {/* الموبايل: الأيقونة والعدد بس، والكلام لقارئ الشاشة، عشان الشريط اللي فوق ما يعرضش */}
+        <span className={state === 'online' ? 'hidden sm:inline' : 'sr-only sm:not-sr-only'}>{label}</span>
+        {state !== 'online' && count > 0 && (
+          <span className="num sm:hidden" aria-hidden>
+            {count}
+          </span>
+        )}
       </button>
       <Dialog
         open={open}
