@@ -43,8 +43,10 @@ export function CountUp({ value, format = (n) => String(n), className }: { value
 
 /** الرقم بمقاس السطر العادي، وبيصغر لوحده لو أعرض من الكارت (الأب لازم `@container`). حرف الـ mono عرضه 0.6em */
 export function FitNumber({ value, format }: { value: number; format: (n: number) => string }) {
+  // +1: المبلغ الصحيح (12,000) بيعدّي على كسور وهو بيعدّ (11,999.37)
+  const chars = Math.max(format(value).length, format(value + 1).length);
   return (
-    <span style={{ fontSize: `min(1em, ${(100 / (format(value).length * 0.62)).toFixed(2)}cqi)` }}>
+    <span style={{ fontSize: `min(1em, ${(100 / (chars * 0.62)).toFixed(2)}cqi)` }}>
       <CountUp value={value} format={format} />
     </span>
   );

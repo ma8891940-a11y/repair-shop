@@ -274,13 +274,13 @@ function Kpi({
           <Icon className="size-3.5" aria-hidden />
         </span>
       </div>
-      <div className={cn('num @container mt-2 flex flex-wrap items-baseline gap-x-1.5 text-2xl font-medium', toneText, tone === 'accent' && 'text-glow')}>
+      <div className={cn('num @container mt-2 text-2xl font-medium', toneText, tone === 'accent' && 'text-glow')}>
         {loading || value === undefined ? (
           <Skeleton className="h-9 w-16" />
         ) : (
           <>
             <FitNumber value={value} format={format ?? ((n) => f.number(n))} />
-            {unit && <span className="font-sans text-sm text-fg-3">{unit}</span>}
+            {unit && <span className="block font-sans text-sm text-fg-3">{unit}</span>}
           </>
         )}
       </div>
