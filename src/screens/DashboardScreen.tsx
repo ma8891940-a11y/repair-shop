@@ -26,7 +26,7 @@ import { OwnerAlerts } from '../app/OwnerAlerts';
 import { IntegrityAlert } from '../app/IntegrityAlert';
 import { OpeningCard } from '../app/OpeningCard';
 import { StatusBadge } from '../ui/StatusBadge';
-import { CountUp, Ring, Sparkline } from '../ui/viz';
+import { FitNumber, Ring, Sparkline } from '../ui/viz';
 import { EmptyState, ErrorState, Skeleton } from '../ui/Feedback';
 import { cn } from '../ui/cn';
 
@@ -273,13 +273,13 @@ function Kpi({
           <Icon className="size-3.5" aria-hidden />
         </span>
       </div>
-      <div className={cn('num mt-2 flex items-baseline gap-1.5 text-2xl font-medium', toneText, tone === 'accent' && 'text-glow')}>
+      <div className={cn('num @container mt-2 text-2xl font-medium', toneText, tone === 'accent' && 'text-glow')}>
         {loading || value === undefined ? (
           <Skeleton className="h-9 w-16" />
         ) : (
           <>
-            <CountUp value={value} format={format ?? ((n) => f.number(n))} />
-            {unit && <span className="font-sans text-sm text-fg-3">{unit}</span>}
+            <FitNumber value={value} format={format ?? ((n) => f.number(n))} />
+            {unit && <span className="block font-sans text-sm text-fg-3">{unit}</span>}
           </>
         )}
       </div>
