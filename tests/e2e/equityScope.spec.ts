@@ -63,15 +63,23 @@ test('الوضع المالي: حقوق الملكية للمحل كله في أ
   // نفس الإجمالي والمعادلة خضرا في كل فرع، والفترة ما بتغيّرش القسم
   await open('/#/finance');
   const panel = page.getByTestId('equity-panel');
+  const cairo = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+  /** رد الفترة المطلوبة نفسها، مش رد الفرع ولا الفترة السابقة */
+  const answer = (from: string) =>
+    page.waitForResponse((r) => {
+      if (!r.url().includes('/rpc/financial_position')) return false;
+      const q = r.request().postDataJSON() as { p_from: string; p_to: string };
+      return cairo(new Date(q.p_from)) === from && new Date(q.p_to) > new Date();
+    });
+  const today = cairo(new Date());
   for (const [label, key] of [['كل الفروع', 'all'], [MAIN, 'main'], [MAADI, 'maadi']]) {
     await branch(label);
     const seen: string[] = [];
-    for (const [period, k] of [['النهارده', 'today'], ['الشهر', 'month']]) {
-      const loaded = page.waitForResponse((r) => r.url().includes('/rpc/financial_position'));
+    for (const [period, k, from] of [['النهارده', 'today', today], ['الشهر', 'month', `${today.slice(0, 8)}01`]]) {
+      const loaded = answer(from);
       await page.getByRole('radio', { name: period }).click();
       await loaded;
       await expect(page.getByRole('radio', { name: period })).toHaveAttribute('aria-checked', 'true');
-      await page.waitForLoadState('networkidle');
       await shot(page, `${key}-${k}`, 'equity-panel');
       seen.push(plain(await panel.innerText()));
       console.log('EQUITY', key, k, plain(await page.getByTestId('equity-equation').innerText()));
