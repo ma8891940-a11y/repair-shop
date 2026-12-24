@@ -57,7 +57,7 @@ export function PublicUrlPanel() {
           <Field label={t('publicUrl.label')} error={typedProblem ? t(`publicUrl.problem.${typedProblem}`, { url: v.trim() }) : undefined} className="min-w-[260px] flex-1">
             <Input value={v} onChange={(e) => setV(e.target.value)} placeholder="https://gawalak.pages.dev" dir="ltr" inputMode="url" data-testid="public-url-input" />
           </Field>
-          <Button type="submit" variant="primary" needsNet loading={busy} disabled={!!typedProblem}>
+          <Button type="submit" variant="primary" needsNet loading={busy} disabled={!!typedProblem} data-testid="public-url-save">
             {t('publicUrl.save')}
           </Button>
         </form>
