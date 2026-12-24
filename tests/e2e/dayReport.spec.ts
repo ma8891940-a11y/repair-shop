@@ -50,6 +50,8 @@ test('التقرير اليومي: التحصيل كله 3750.25 وتسوية ا
   });
   await page.goto(`/#/print/day/${cairoDay(new Date())}`);
   await afterSplash(page);
+  // محل بفرع واحد: العنوان من غير اسم فرع
+  await expect(page.getByText('تقرير اليوم', { exact: true })).toBeVisible();
   const cashRow = page.getByTestId('day-collections').locator('tr[data-method="cash"]');
   await expect(cashRow.locator('[data-col="total"]')).toHaveText(/3,750\.25|3٬750٫25/);
   const box = page.getByTestId('day-box').first();

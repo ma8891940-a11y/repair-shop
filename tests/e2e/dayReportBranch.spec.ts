@@ -13,6 +13,7 @@ const plain = (x: string) => x.replace(/[\u2066-\u2069]/g, '');
 test('تقرير اليوم: الإيرادات والمصروفات للفرع المختار بس، ومجموع الأيام = الأرباح والخسائر', async ({ page, browser }, info) => {
   test.setTimeout(300_000);
   await prefs(page, info);
+  await page.setViewportSize(info.project.name.startsWith('mobile') ? { width: 390, height: 844 } : { width: 1280, height: 800 });
   // بنمسك اللي بيتطبع فعلًا، مش اللي على الشاشة بس
   const catchPrint = () => {
     window.print = () => {
@@ -63,6 +64,7 @@ test('تقرير اليوم: الإيرادات والمصروفات للفرع 
     await page.getByTestId('branch-switcher').selectOption({ label });
   };
   /** أرقام الورقة المطبوعة: إجمالي الإيرادات والمصروفات، والربح */
+  let title = '';
   const report = async (daysAgo: number, shot?: string) => {
     await open(`/#/print/day/${cairoDay(daysAgo)}`);
     await page.waitForFunction(() => !!(window as unknown as { printed?: string }).printed);
@@ -71,7 +73,8 @@ test('تقرير اليوم: الإيرادات والمصروفات للفرع 
     const [revenue, expenses] = [...text.matchAll(/الإجمالي\s+(-?[\d,.]+)/g)].map((m) => Number(m[1].replace(/,/g, '')));
     const profit = Number(/صافي الربح\s+(-?[\d,.]+)/.exec(text)![1].replace(/,/g, ''));
     const got = { revenue, expenses, profit, maadi: text.includes(MAADI) };
-    console.log('DAY', daysAgo, JSON.stringify(got));
+    title = text.split('\n').find((l) => /تقرير اليوم|Daily report/.test(l))?.trim() ?? '';
+    console.log('DAY', daysAgo, title, JSON.stringify(got));
     return got;
   };
   const range = `p=custom&from=${cairoDay(PAST)}&to=${cairoDay(0)}`;
@@ -89,14 +92,17 @@ test('تقرير اليوم: الإيرادات والمصروفات للفرع 
 
   await branch(MAADI);
   expect.soft(await report(PAST, 'past-maadi')).toEqual({ revenue: 300, expenses: 0, profit: 300, maadi: true });
+  expect.soft(title).toBe(`تقرير اليوم · ${MAADI}`);
   expect.soft((await report(0)).revenue).toBe(0);
   await sheet('300', 'maadi');
 
   await branch('كل الفروع');
-  expect.soft(await report(PAST)).toEqual({ revenue: 800, expenses: 0, profit: 800, maadi: true });
+  expect.soft(await report(PAST, 'past-all')).toEqual({ revenue: 800, expenses: 0, profit: 800, maadi: true });
+  expect.soft(title).toBe('تقرير اليوم · كل الفروع');
 
   await branch(MAIN);
   expect.soft(await report(PAST, 'past-main')).toEqual({ revenue: 500, expenses: 0, profit: 500, maadi: false });
+  expect.soft(title).toBe(`تقرير اليوم · ${MAIN}`);
   const today = await report(0, 'today-main');
   expect.soft({ ...today, maadi: null }).toEqual({ revenue: 3932.25, expenses: 279.17, profit: 3653.08, maadi: null });
   let sum = 0;
@@ -130,4 +136,18 @@ test('تقرير اليوم: الإيرادات والمصروفات للفرع 
   console.log('LATE', late.includes(MAADI), /الإجمالي\s+(-?[\d,.]+)/.exec(late)![1]);
   expect.soft(/الإجمالي\s+(-?[\d,.]+)/.exec(late)![1], 'الفروع اتأخرت').toBe('500');
   await ctx.close();
+
+  // الإنجليزي: نفس العنوان
+  const english = async () => {
+    await open(`/#/print/day/${cairoDay(PAST)}`);
+    const h = page.getByTestId('shop-header-color');
+    await expect(h).toContainText('Daily report');
+    return plain(await h.innerText());
+  };
+  await page.evaluate(() => localStorage.setItem('lang', 'en'));
+  expect.soft(await english()).toContain(`Daily report · ${MAIN}`);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-day-en-main.png`, fullPage: true });
+  await open('/#/finance');
+  await page.getByTestId('branch-switcher').selectOption('all');
+  expect.soft(await english()).toContain('Daily report · All branches');
 });

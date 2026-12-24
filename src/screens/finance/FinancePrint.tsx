@@ -614,6 +614,8 @@ export function DayReportPrint() {
   }, [day, br.filter]);
   // الطباعة بتبدأ لوحدها: نستنى الفروع (ولو تحميلها فشل ما نطبعش)، وأرقام الفرع المختار نفسه، عشان ما تطلعش بأرقام المحل كله
   const ready = br.ready && br.all.length > 0 && !!data && data.branch === br.filter;
+  // الورقة لازم تقول هي لأنهي فرع. محل بفرع واحد: زي ما هي. موظف بفرع واحد: مفيش فلتر عنده، فبيتكتب فرعه
+  const scope = br.all.length > 1 ? (br.filter ? br.name(br.filter) : br.multi ? t('branch.all') : br.working?.name) : null;
   const Line = ({ label, value, bold }: { label: string; value: string; bold?: boolean }) => (
     <tr className={bold ? 'font-bold' : ''}>
       <td className="py-0.5">{label}</td>
@@ -626,7 +628,7 @@ export function DayReportPrint() {
     <PrintFrame ready={ready}>
       {data && (
         <>
-          <PrintHeader title={t('fin.dayReport')} sub={f.dateLong(cairoDayStart(day))} />
+          <PrintHeader title={[t('fin.dayReport'), scope].filter(Boolean).join(' · ')} sub={f.dateLong(cairoDayStart(day))} />
           {!full && <p className="mb-2 text-xs">{t('fin.privateNote')}</p>}
           <div className="grid grid-cols-2 gap-6">
             <section>
