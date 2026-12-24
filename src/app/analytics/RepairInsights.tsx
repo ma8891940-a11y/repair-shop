@@ -47,7 +47,7 @@ export function RepairInsights({ from, to, branch, owner }: { from: Date; to: Da
   const { data, error } = useLoad(async () => {
     const [faults, techs, parts, stock, usage] = await Promise.all([
       rpc<Fault[]>('faults_by_model', { ...args, p_branch: branch }),
-      rpc<Tech[]>('tech_report', args).catch(() => [] as Tech[]),
+      rpc<Tech[]>('tech_report', { ...args, p_branch: branch }).catch(() => [] as Tech[]),
       owner ? rpc<Part[]>('parts_profit', { ...args, p_branch: branch }) : Promise.resolve([] as Part[]),
       // المخزون: فرع العرض، أو كل الفروع مجمّعة
       rpc<StockRow[]>('items_stock', branch ? {} : { p_all: true }, { branch }),
