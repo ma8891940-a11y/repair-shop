@@ -1,5 +1,4 @@
 import { cairoDay, cairoDayEnd, daysSince } from './dates';
-import { sumPiasters, type Piasters } from './money';
 import { UNDER_REPAIR, type DeviceStatus } from './status';
 
 export const LATE_AFTER_DAYS = 7;
@@ -8,8 +7,6 @@ export interface DashboardDevice {
   status: DeviceStatus;
   received_at: string;
   delivered_at: string | null;
-  /** null لو المستخدم مش مسموح له يشوف الأسعار، أو لسه ما اتحددتش */
-  final_cost: Piasters | null;
 }
 
 export interface DashboardStats {
@@ -17,7 +14,6 @@ export interface DashboardStats {
   underRepair: number;
   ready: number;
   late: number;
-  revenueToday: Piasters;
 }
 
 /** متأخر = لسه ما اتسلّمش للعميل، وعدّى عليه أكتر من 7 أيام من الاستلام */
@@ -31,18 +27,13 @@ export function computeDashboard(devices: DashboardDevice[], now: Date): Dashboa
   let underRepair = 0;
   let ready = 0;
   let late = 0;
-  const revenue: Array<Piasters | null> = [];
   for (const d of devices) {
     if (cairoDay(d.received_at) === todayKey) today++;
     if (UNDER_REPAIR.includes(d.status)) underRepair++;
     if (d.status === 'ready') ready++;
     if (isLate(d, now)) late++;
-    // إيراد اليوم = مجموع التكلفة النهائية للأجهزة اللي اتسلّمت النهارده
-    if (d.status === 'delivered' && d.delivered_at && cairoDay(d.delivered_at) === todayKey) {
-      revenue.push(d.final_cost);
-    }
   }
-  return { today, underRepair, ready, late, revenueToday: sumPiasters(revenue) };
+  return { today, underRepair, ready, late };
 }
 
 /** صف من سجل الحالات (لحساب "بقى جاهز" في كل يوم) */
@@ -56,7 +47,6 @@ export interface DashboardSeries {
   underRepair: number[];
   ready: number[];
   late: number[];
-  revenue: Piasters[];
 }
 
 /** آخر n يوم بتوقيت القاهرة (الأقدم الأول) */
@@ -71,13 +61,12 @@ export function lastDays(now: Date, n: number): string[] {
  * - اليوم: عدد الأجهزة اللي اتسلّمت كل يوم.
  * - تحت الصيانة/متأخرة: عدد الأجهزة اللي كانت جوه المحل في آخر اليوم.
  * - جاهزة: عدد الأجهزة اللي بقت "جاهز" في اليوم ده (من سجل الحالات).
- * - الإيراد: مجموع التكلفة النهائية للأجهزة المسلّمة في اليوم ده.
  */
 export function computeSeries(devices: DashboardDevice[], events: StatusEvent[], now: Date, n = 14): DashboardSeries {
   const days = lastDays(now, n);
   const idx = new Map(days.map((d, i) => [d, i]));
   const z = () => days.map(() => 0);
-  const s: DashboardSeries = { today: z(), underRepair: z(), ready: z(), late: z(), revenue: z() };
+  const s: DashboardSeries = { today: z(), underRepair: z(), ready: z(), late: z() };
   // نهاية كل يوم: نص الليل بتوقيت القاهرة، أو دلوقتي لو هو النهارده
   const ends = days.map((d, i) => (i === days.length - 1 ? now.getTime() : cairoDayEnd(d).getTime() - 1));
   for (const d of devices) {
@@ -90,10 +79,6 @@ export function computeSeries(devices: DashboardDevice[], events: StatusEvent[],
         s.underRepair[i]++;
         if (ends[i] - recT > LATE_AFTER_DAYS * 86_400_000) s.late[i]++;
       }
-    }
-    if (d.status === 'delivered' && d.delivered_at) {
-      const k = idx.get(cairoDay(d.delivered_at));
-      if (k !== undefined && d.final_cost != null) s.revenue[k] = sumPiasters([s.revenue[k], d.final_cost]);
     }
   }
   for (const e of events) {

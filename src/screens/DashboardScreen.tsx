@@ -30,7 +30,7 @@ import { CountUp, Ring, Sparkline } from '../ui/viz';
 import { EmptyState, ErrorState, Skeleton } from '../ui/Feedback';
 import { cn } from '../ui/cn';
 
-type Row = Pick<DeviceListRow, 'id' | 'order_no' | 'brand' | 'model' | 'status' | 'received_at' | 'delivered_at' | 'final_cost' | 'customer_name'>;
+type Row = Pick<DeviceListRow, 'id' | 'order_no' | 'brand' | 'model' | 'status' | 'received_at' | 'delivered_at' | 'customer_name'>;
 
 export function DashboardScreen() {
   const { t } = useTranslation();
@@ -45,7 +45,7 @@ export function DashboardScreen() {
   const kind = br.multi && br.view === 'all' ? 'both' : (br.working?.kind ?? 'both');
   const showDevices = may('devices') && branchHas(kind, 'devices');
 
-  // ربح اليوم (صاحب المحل بس): من الدفتر نفسه = إيرادات اليوم − مصروفاته (ومنها تكلفة القطع)
+  // إيراد وربح اليوم (صاحب المحل بس): الاتنين من نفس طلب الدفتر. الربح = إيرادات اليوم − مصروفاته (ومنها تكلفة القطع)
   const profit = useLoad(async () => {
     if (profile.role !== 'owner') return null;
     const day = cairoDay(new Date());
@@ -57,7 +57,7 @@ export function DashboardScreen() {
       const [rows, events] = await Promise.all([
         supabase
           .from('devices_list')
-          .select('id, order_no, brand, model, status, received_at, delivered_at, final_cost, customer_name')
+          .select('id, order_no, brand, model, status, received_at, delivered_at, customer_name')
           .is('deleted_at', null)
           .or(`status.neq.delivered,delivered_at.gte."${since}"`)
           .order('received_at', { ascending: true })
@@ -125,9 +125,8 @@ export function DashboardScreen() {
                 label={t('dashboard.revenue')}
                 caption={t('dashboard.revenueCap')}
                 icon={Wallet}
-                value={stats?.revenueToday}
-                series={series?.revenue}
-                loading={loading}
+                value={profit.data?.revenue}
+                loading={profit.loading}
                 tone="accent"
                 format={(n) => f.money(n)}
                 unit={f.currency(shop.currency)}
