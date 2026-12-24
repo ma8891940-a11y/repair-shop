@@ -23,7 +23,7 @@ import { PeriodFilter, usePeriod } from '../../app/finance/PeriodFilter';
 import { fillDaily } from '../../lib/ledger';
 import { useFormat } from '../../i18n/format';
 import { Panel, PanelHeader } from '../../ui/Panel';
-import { CountUp, Sparkline } from '../../ui/viz';
+import { CountUp, FitNumber, Sparkline } from '../../ui/viz';
 import { DailyChart } from '../../ui/DailyChart';
 import { Alert, EmptyState, ErrorState, Skeleton } from '../../ui/Feedback';
 import { Button } from '../../ui/Button';
@@ -194,8 +194,8 @@ export function FinanceScreen() {
                     <span className="readout-label">{t(`fin.kpi.${k.key}`)}</span>
                     <k.icon className={cn('size-4', k.tone === 'danger' ? 'text-danger' : k.tone === 'ok' ? 'text-ok' : 'text-fg-3')} aria-hidden />
                   </div>
-                  <div className={cn('num mt-2 truncate text-xl font-semibold', k.tone === 'danger' ? 'text-danger' : 'text-fg')}>
-                    {loading || k.value == null ? <Skeleton className="h-7 w-24" /> : <CountUp value={k.value} format={money} />}
+                  <div className={cn('num @container mt-2 text-xl font-semibold', k.tone === 'danger' ? 'text-danger' : 'text-fg')}>
+                    {loading || k.value == null ? <Skeleton className="h-7 w-24" /> : <FitNumber value={k.value} format={money} />}
                   </div>
                   <div className="mt-1 text-2xs text-fg-3">
                     {cur} · {t(`fin.kpiCap.${k.key}`)}

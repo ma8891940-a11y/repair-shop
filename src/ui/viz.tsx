@@ -41,6 +41,15 @@ export function CountUp({ value, format = (n) => String(n), className }: { value
   );
 }
 
+/** الرقم بمقاس السطر العادي، وبيصغر لوحده لو أعرض من الكارت (الأب لازم `@container`). حرف الـ mono عرضه 0.6em */
+export function FitNumber({ value, format }: { value: number; format: (n: number) => string }) {
+  return (
+    <span style={{ fontSize: `min(1em, ${(100 / (format(value).length * 0.62)).toFixed(2)}cqi)` }}>
+      <CountUp value={value} format={format} />
+    </span>
+  );
+}
+
 /** خط صغير لآخر أيام (sparkline) بيترسم من الشمال لليمين */
 export function Sparkline({ data, color = 'var(--accent)', className, height = 32 }: { data: number[]; color?: string; className?: string; height?: number }) {
   const { calm } = usePrefs();
