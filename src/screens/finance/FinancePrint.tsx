@@ -11,7 +11,7 @@ import { usePeriod } from '../../app/finance/PeriodFilter';
 import { supabase } from '../../lib/supabase';
 import { cairoDayEnd, cairoDayStart } from '../../lib/dates';
 import { useFormat } from '../../i18n/format';
-import { Skeleton } from '../../ui/Feedback';
+import { ErrorState, Skeleton } from '../../ui/Feedback';
 import { ColorHeader, useBranding } from '../../app/brand/branding';
 import { useBranch } from '../../app/branch';
 import { defaultBlocks, normalizeBlocks, type Block, type BlockKey, type Size } from '../../lib/printTemplate';
@@ -22,7 +22,7 @@ import { VOUCHER_SOURCES } from '../../lib/ledger';
 import { SAMPLE_ID, sampleSale, sampleStatement, sampleVoucher } from '../../app/print/sample';
 import i18n from 'i18next';
 
-export function PrintFrame({ ready, children, plan, bgUrl = null, free = false }: { ready: boolean; children: React.ReactNode; plan?: PagePlan; bgUrl?: string | null; free?: boolean }) {
+export function PrintFrame({ ready, children, plan, bgUrl = null, free = false, error, onRetry }: { ready: boolean; children: React.ReactNode; plan?: PagePlan; bgUrl?: string | null; free?: boolean; error?: string | null; onRetry?: () => void }) {
   useBackground('off');
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -39,7 +39,7 @@ export function PrintFrame({ ready, children, plan, bgUrl = null, free = false }
     <div className="min-h-dvh bg-white text-black">
       {plan ? <PageStyle plan={plan} /> : <style>{'@page { size: A4; margin: 12mm; }'}</style>}
       <div className={`flex flex-wrap items-center gap-3 border-b border-neutral-200 bg-neutral-50 px-4 py-3 print:hidden${embed ? ' hidden' : ''}`}>
-        <button type="button" onClick={() => window.print()} className="h-9 rounded-md bg-accent px-4 text-sm font-semibold text-on-accent">
+        <button type="button" disabled={!ready} onClick={() => window.print()} className="h-9 rounded-md bg-accent px-4 text-sm font-semibold text-on-accent disabled:opacity-50">
           {t('print.print')}
         </button>
         <button type="button" onClick={() => navigate(-1)} className="h-9 rounded-md border border-neutral-300 px-4 text-sm">
@@ -48,7 +48,14 @@ export function PrintFrame({ ready, children, plan, bgUrl = null, free = false }
         <span className="text-xs text-neutral-600">{t('fin.pdfHint')}</span>
       </div>
       <article className="mx-auto max-w-[190mm] p-[8mm] text-[12px] print:max-w-none print:p-0">{!ready ? (
-          <Skeleton className="h-40 w-full" />
+          error ? (
+            // الورقة بيضا دايمًا، فالرسالة بألوان الوضع الفاتح
+            <div data-theme="light">
+              <ErrorState message={error} onRetry={onRetry} />
+            </div>
+          ) : (
+            <Skeleton className="h-40 w-full" />
+          )
         ) : plan && !free ? (
           <Offset plan={plan}>
             <div style={{ position: 'relative' }}>
@@ -602,7 +609,7 @@ export function DayReportPrint() {
   const accName = useAccountName();
   const br = useBranch();
   const full = usePerms().grant('private_finance');
-  const { data } = useLoad(async () => {
+  const { data, error, reload } = useLoad(async () => {
     const from = cairoDayStart(day).toISOString();
     const to = cairoDayEnd(day).toISOString();
     const [p, pl, cash] = await Promise.all([
@@ -610,10 +617,11 @@ export function DayReportPrint() {
       rpc<{ account_id: string; code: string | null; name: string | null; type: 'revenue' | 'expense'; amount: number }[]>('pl_breakdown', { p_from: from, p_to: to, p_branch: br.filter }),
       rpc<DayCash>('day_cash_report', { p_from: from, p_to: to, p_branch: br.filter }),
     ]);
-    return { p, pl, cash, branch: br.filter };
+    return { p, pl, cash, key: `${day}|${br.filter}` };
   }, [day, br.filter]);
-  // الطباعة بتبدأ لوحدها: نستنى الفروع (ولو تحميلها فشل ما نطبعش)، وأرقام الفرع المختار نفسه، عشان ما تطلعش بأرقام المحل كله
-  const ready = br.ready && br.all.length > 0 && !!data && data.branch === br.filter;
+  // الطباعة بتبدأ لوحدها: نستنى الفروع (ولو تحميلها فشل ما نطبعش)، وأرقام اليوم والفرع المختارين نفسهم، عشان ما تطلعش بأرقام المحل كله
+  const ready = br.ready && br.all.length > 0 && !!data && data.key === `${day}|${br.filter}`;
+  const failed = !!error || (br.ready && br.all.length === 0);
   // الورقة لازم تقول هي لأنهي فرع. محل بفرع واحد: زي ما هي. موظف بفرع واحد: مفيش فلتر عنده، فبيتكتب فرعه
   const scope = br.all.length > 1 ? (br.filter ? br.name(br.filter) : br.multi ? t('branch.all') : br.working?.name) : null;
   const Line = ({ label, value, bold }: { label: string; value: string; bold?: boolean }) => (
@@ -625,7 +633,14 @@ export function DayReportPrint() {
     </tr>
   );
   return (
-    <PrintFrame ready={ready}>
+    <PrintFrame
+      ready={ready}
+      error={failed ? [t('fin.dayReportFailed'), error].filter(Boolean).join(' ') : null}
+      onRetry={() => {
+        void br.reload();
+        reload();
+      }}
+    >
       {data && (
         <>
           <PrintHeader title={[t('fin.dayReport'), scope].filter(Boolean).join(' · ')} sub={f.dateLong(cairoDayStart(day))} />

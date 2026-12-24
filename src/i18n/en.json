@@ -1331,6 +1331,7 @@
     "noDebtors": "No customers owe money",
     "noCreditors": "No suppliers are owed",
     "dayReport": "Daily report",
+    "dayReportFailed": "The daily report didn't load, so printing is off until it does.",
     "byMethod": "Payments by method",
     "closings": "Drawer closings",
     "noClosings": "No closings",
