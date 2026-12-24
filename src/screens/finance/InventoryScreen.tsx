@@ -25,7 +25,7 @@ import { cn } from '../../ui/cn';
 import { DeleteDialog } from '../../app/DeleteDialog';
 import { useListLabel, useShopList } from '../../app/lists';
 import { ListCombo } from '../../app/ListCombo';
-import { BulkEditDialog, ImportDialog, InvOpDialog, ItemMoves, ScanDialog, type InvOp, type InvSummary } from './InventoryOps';
+import { BulkEditDialog, ImportDialog, InvOpDialog, ItemMoves, ScanDialog, useHasCamera, type InvOp, type InvSummary } from './InventoryOps';
 import { PeriodFilter, usePeriod } from '../../app/finance/PeriodFilter';
 import { newInternalEan13 } from '../../lib/barcode';
 import { plainPounds, toCsv } from '../../lib/ledger';
@@ -745,6 +745,7 @@ function LinesDialog({ mode, open, onOpenChange, items, suppliers, onDone, prese
     setTried(false);
     setStockTried(false);
     setReason('');
+    setScan('');
     setCbsReady(false);
     void loadCashboxes()
       .then((c) => {
@@ -781,6 +782,9 @@ function LinesDialog({ mode, open, onOpenChange, items, suppliers, onDone, prese
   const lacking = mode === 'sale' && !allowNeg ? all.find((x) => x.kind !== 'service' && parsed.reduce((a, l) => a + (l.item === x.id ? (l.qty ?? 0) : 0), 0) > Math.max(x.qty, 0)) : undefined;
   const [scan, setScan] = useState('');
   const scanRef = useRef<HTMLInputElement>(null);
+  const [camera, setCamera] = useState(false);
+  const cameraRef = useRef<HTMLButtonElement>(null);
+  const hasCamera = useHasCamera();
   // قارئ الباركود بيكتب الكود وبعده Enter: الصنف بيتضاف (أو كميته بتزيد)
   function addByCode(code: string) {
     const c = toLatinDigits(code.trim());
@@ -859,6 +863,7 @@ function LinesDialog({ mode, open, onOpenChange, items, suppliers, onDone, prese
       title={t(mode === 'purchase' ? 'inv.purchase' : 'inv.sale')}
       description={t(mode === 'purchase' ? 'inv.purchaseHint' : 'inv.saleHint')}
       className="w-[min(94vw,620px)]"
+      unsaved={!!scan}
       footer={
         <>
           <span className="me-auto text-sm text-fg-2">
@@ -902,11 +907,21 @@ function LinesDialog({ mode, open, onOpenChange, items, suppliers, onDone, prese
               ref={scanRef}
               dir="ltr"
               mono
-              suffix={<ScanBarcode className="size-4" aria-hidden />}
+              suffix={
+                hasCamera ? (
+                  <button ref={cameraRef} type="button" onClick={() => setCamera(true)} className="pointer-events-auto -ms-2 grid size-8 place-items-center rounded-md text-accent hover:bg-raised" aria-label={t('scan.open')} data-testid="barcode-camera">
+                    <Camera className="size-4" aria-hidden />
+                  </button>
+                ) : (
+                  <ScanBarcode className="size-4" aria-hidden />
+                )
+              }
               // الخانة LTR جوه صفحة RTL: المسافة ناحية الأيقونة (يمين) مش ناحية الرقم
               className="rtl:pe-10 rtl:ps-3"
               value={scan}
               onChange={(e) => setScan(e.target.value)}
+              // الكود اللي جه من الكاميرا بيفضل ظاهر: أول كتابة بعده بتبدّله
+              onFocus={(e) => e.currentTarget.select()}
               onKeyDown={(e) => {
                 if (e.key !== 'Enter') return;
                 e.preventDefault();
@@ -915,6 +930,19 @@ function LinesDialog({ mode, open, onOpenChange, items, suppliers, onDone, prese
             />
           </Field>
         )}
+        <ScanDialog
+          open={camera}
+          onOpenChange={setCamera}
+          // الكمبيوتر: الخانة، عشان قارئ الباركود يكمّل على طول. الموبايل: زرار الكاميرا، عشان الكيبورد ما يفتحش
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            (matchMedia('(pointer: fine)').matches ? scanRef : cameraRef).current?.focus();
+          }}
+          onCode={(c) => {
+            addByCode(c);
+            setScan(c);
+          }}
+        />
         <div className="flex flex-col gap-2" role="group" aria-label={t('inv.lines')}>
           {lines.map((l, i) => {
             const it = l.item ? all.find((x) => x.id === l.item) : undefined;

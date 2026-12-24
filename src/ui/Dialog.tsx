@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from './cn';
 
 /** نافذة (المستوى الرابع): زجاج قوي فوق خلفية مغبّشة */
-export function Dialog({ open, onOpenChange, title, description, children, footer, className, guard = true }: {
+export function Dialog({ open, onOpenChange, title, description, children, footer, className, guard = true, unsaved = false, onCloseAutoFocus }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   title: ReactNode;
@@ -15,6 +15,10 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
   className?: string;
   /** البند 9: لو المستخدم كتب حاجة وداس Esc أو برّا النافذة أو ×، بيتسأل الأول (زرار "إلغاء" والحفظ بيقفلوا عادي) */
   guard?: boolean;
+  /** فيه حاجة مش محفوظة ما اتكتبتش بالإيد (زي كود جه من الكاميرا) */
+  unsaved?: boolean;
+  /** التركيز يروح فين بعد ما النافذة تتقفل */
+  onCloseAutoFocus?: (e: Event) => void;
 }) {
   const { t, i18n } = useTranslation();
   const [dirty, setDirty] = useState(false);
@@ -24,7 +28,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
     setAsking(false);
   }, [open]);
   const change = (v: boolean) => {
-    if (!v && guard && dirty) return setAsking(true);
+    if (!v && guard && (dirty || unsaved)) return setAsking(true);
     onOpenChange(v);
   };
   return (
@@ -33,6 +37,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
         <RD.Overlay className="fixed inset-0 z-40 bg-[var(--scrim)] backdrop-blur-[3px] data-[state=open]:animate-[fade-in_160ms_ease-out]" />
         <RD.Content
           dir={i18n.dir()}
+          onCloseAutoFocus={onCloseAutoFocus}
           // الخانات اللي بتتحفظ لوحدها (data-autosave، زي "رقم محفوظ") ما بتعتبرش بيانات مش محفوظة
           onInputCapture={(e) => guard && !(e.target as HTMLElement).closest?.('[data-autosave]') && setDirty(true)}
           className={cn(
