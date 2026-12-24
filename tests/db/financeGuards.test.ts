@@ -85,9 +85,9 @@ d('حراسة الحسابات', () => {
     cash1 = await cashOf(main);
     const cash2 = await cashOf(B2);
     const [item, sup, cust, sale] = [id(), id(), id(), id()];
-    await db.query(`insert into items(id, shop_id, kind, name) values ($1, $2, 'accessory', 'جراب')`, [item, shop]);
-    await db.query(`insert into suppliers(id, shop_id, name) values ($1, $2, 'مورد')`, [sup, shop]);
-    await db.query(`insert into customers(id, shop_id, name, phone) values ($1, $2, 'عميل آجل', '01055557788')`, [cust, shop]);
+    await run(main, `insert into items(id, shop_id, kind, name) values ($1, $2, 'accessory', 'جراب')`, [item, shop]);
+    await run(main, `insert into suppliers(id, shop_id, name) values ($1, $2, 'مورد')`, [sup, shop]);
+    await run(main, `insert into customers(id, shop_id, name, phone) values ($1, $2, 'عميل آجل', '01055557788')`, [cust, shop]);
     const lines = (qty: number, price: number) => JSON.stringify([{ item, qty, price }]);
     // الرئيسي: رأس مال 10,000، وشرا 10 × 100 على الحساب، وبيع 2 × 150 آجل و1 × 150 كاش واتلغى، ومصروف 200
     await run(main, `select owner_capital($1, $2, 1000000, 'اختبار')`, [id(), cash1]);
@@ -126,12 +126,17 @@ d('حراسة الحسابات', () => {
     });
   });
 
-  it('حارس المعادلة بيمسك دفتر مكسور: سطر من غير مقابل', async () => {
-    const breakIt = () =>
-      db.query(`insert into journal_lines(shop_id, entry_id, account_id, debit) select $1, id, $2, 1 from journal_entries where shop_id = $1 and branch_id = $3 limit 1`, [shop, cash1, main]);
-    const got = await owner(async () => ({ all: await equationErrors(null), main: await equationErrors(main), empty: await equationErrors(EMPTY) }), { breakIt });
-    for (const [name, errors] of Object.entries(got)) expect(errors.length, name).toBeGreaterThan(0);
-    expect(got.main.some((x) => x.startsWith('دفتر الفرع')), got.main.join(' | ')).toBe(true);
+  it('حارس المعادلة بيمسك دفتر مكسور: قيد من سطر واحد من غير مقابل، في أي فرع', async () => {
+    for (const [name, b] of [['الرئيسي', main], ['من غير حركة', EMPTY]] as const) {
+      const breakIt = async () => {
+        const e = id();
+        await db.query(`insert into journal_entries(id, shop_id, branch_id, source_type) values ($1, $2, $3, 'expense')`, [e, shop, b]);
+        await db.query('insert into journal_lines(shop_id, entry_id, account_id, debit) values ($1, $2, $3, 1)', [shop, e, acc.exp_rent]);
+      };
+      const got = await owner(async () => ({ all: await equationErrors(null), own: await equationErrors(b) }), { breakIt });
+      expect(got.all.length, name).toBeGreaterThan(0);
+      expect(got.own.some((x) => x.startsWith('دفتر الفرع')), `${name}: ${got.own.join(' | ')}`).toBe(true);
+    }
     expect(await owner(() => equationErrors(null))).toEqual([]); // رجع زي ما كان
   });
 

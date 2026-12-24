@@ -73,11 +73,21 @@ test('التحليلات: فترة فيها عكس قيود من قبلها بت
   await expect(own.getByTestId('an-total-margin')).toContainText('114%');
   await db.query(`select set_config('request.jwt.claims', $1, false)`, [JSON.stringify({ sub: uid, role: 'authenticated' })]);
   const k = (await db.query(`select sum(revenue)::int r, sum(cogs)::int c, sum(opex)::int o from branch_kpis(${start}, now() + interval '1 minute')`)).rows[0];
-  await db.end();
   expect(k).toEqual({ r: 182225, c: -39151, o: 13500 });
 
   await expect.soft(label).toBeVisible();
   await expect.soft(label).toContainText('عكس قيود من فترة قبلها');
   expect.soft(said).not.toContain('هامش');
+
+  // إيراد كبير (فوق حد الـ 5,000 في الفرعين) وفرق كبير في الهامش: العلامة لوحدها هي اللي بتمنع التقييم
+  // جوالك: 11,222.25 بهامش 97%، والمعادي: 6,600 بهامش 33%، والمحل: 17,822.25 بهامش 73%
+  await post(MAIN, 'now()', 1000000, 100000);
+  await post(MAADI, 'now()', 600000, 400000);
+  await db.end();
+  await open();
+  await expect(own.getByTestId('an-total-revenue')).toContainText('17,822.25');
+  await expect(own.getByTestId('an-total-margin')).toContainText('73%');
+  await expect.soft(label).toBeVisible();
+  expect.soft((await own.getByTestId('an-insights').allInnerTexts()).join('\n')).not.toContain('هامش');
   await ctx.close();
 });
