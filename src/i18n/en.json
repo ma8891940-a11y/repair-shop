@@ -329,7 +329,7 @@
     "late": "Overdue",
     "lateCap": "Over 7 days",
     "revenue": "Today's revenue",
-    "revenueCap": "Final cost of devices delivered",
+    "revenueCap": "Revenue from the ledger",
     "last14": "Last 14 days",
     "dist": "Devices in the shop",
     "inShop": "In shop",

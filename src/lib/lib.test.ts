@@ -126,35 +126,34 @@ describe('لوحة التحكم', () => {
     status: 'received' as const,
     received_at: '2026-11-05T08:00:00Z',
     delivered_at: null,
-    final_cost: null,
     ...o,
   });
 
-  it('يحسب المربعات الخمسة', () => {
+  it('يحسب المربعات الأربعة', () => {
     const stats = computeDashboard(
       [
         dev({}),
         dev({ status: 'in_repair', received_at: '2026-10-20T08:00:00Z' }),
         dev({ status: 'ready', received_at: '2026-11-01T08:00:00Z' }),
-        dev({ status: 'delivered', received_at: '2026-10-01T08:00:00Z', delivered_at: '2026-11-05T09:00:00Z', final_cost: 25000 }),
-        dev({ status: 'delivered', received_at: '2026-11-05T07:00:00Z', delivered_at: '2026-11-05T10:00:00Z', final_cost: 15050 }),
-        dev({ status: 'delivered', received_at: '2026-11-01T07:00:00Z', delivered_at: '2026-11-04T10:00:00Z', final_cost: 99900 }),
+        dev({ status: 'delivered', received_at: '2026-10-01T08:00:00Z', delivered_at: '2026-11-05T09:00:00Z' }),
+        dev({ status: 'delivered', received_at: '2026-11-05T07:00:00Z', delivered_at: '2026-11-05T10:00:00Z' }),
+        dev({ status: 'delivered', received_at: '2026-11-01T07:00:00Z', delivered_at: '2026-11-04T10:00:00Z' }),
       ],
       now,
     );
-    expect(stats).toEqual({ today: 2, underRepair: 2, ready: 1, late: 1, revenueToday: 40050 });
+    expect(stats).toEqual({ today: 2, underRepair: 2, ready: 1, late: 1 });
   });
   it('المتأخر أكتر من 7 أيام بس، والمتسلّم مش متأخر', () => {
     expect(isLate({ status: 'in_repair', received_at: '2026-10-29T12:00:00Z' }, now)).toBe(false);
     expect(isLate({ status: 'in_repair', received_at: '2026-10-28T11:00:00Z' }, now)).toBe(true);
     expect(isLate({ status: 'delivered', received_at: '2026-01-01T00:00:00Z' }, now)).toBe(false);
   });
-  it('جهاز اتسلّم بعد نص الليل بتوقيت القاهرة يتحسب في اليوم الجديد', () => {
+  it('جهاز اتستلم بعد نص الليل بتوقيت القاهرة يتحسب في اليوم الجديد', () => {
     const s = computeDashboard(
-      [dev({ status: 'delivered', delivered_at: '2026-11-04T22:30:00Z', final_cost: 1000 })],
+      [dev({ received_at: '2026-11-04T22:30:00Z' })],
       now,
     );
-    expect(s.revenueToday).toBe(1000);
+    expect(s.today).toBe(1);
   });
 });
 
@@ -187,9 +186,9 @@ describe('قيم الـ sparkline لآخر 14 يوم', () => {
   it('بيحسب كل يوم لوحده بتوقيت القاهرة', () => {
     const s = computeSeries(
       [
-        { status: 'in_repair', received_at: '2026-11-05T08:00:00Z', delivered_at: null, final_cost: null },
-        { status: 'delivered', received_at: '2026-11-03T08:00:00Z', delivered_at: '2026-11-04T10:00:00Z', final_cost: 15050 },
-        { status: 'in_repair', received_at: '2026-10-20T08:00:00Z', delivered_at: null, final_cost: null },
+        { status: 'in_repair', received_at: '2026-11-05T08:00:00Z', delivered_at: null },
+        { status: 'delivered', received_at: '2026-11-03T08:00:00Z', delivered_at: '2026-11-04T10:00:00Z' },
+        { status: 'in_repair', received_at: '2026-10-20T08:00:00Z', delivered_at: null },
       ],
       [{ new_status: 'ready', created_at: '2026-11-04T09:00:00Z' }, { new_status: 'repaired', created_at: '2026-11-04T09:00:00Z' }],
       now,
@@ -197,13 +196,11 @@ describe('قيم الـ sparkline لآخر 14 يوم', () => {
     expect(s.today).toHaveLength(14);
     expect(s.today.at(-1)).toBe(1);
     expect(s.today.at(-3)).toBe(1);
-    expect(s.revenue.at(-2)).toBe(15050);
     expect(s.ready.at(-2)).toBe(1);
     expect(s.underRepair.at(-1)).toBe(2); // الجهاز المسلّم امبارح مش جوه المحل النهارده
     expect(s.underRepair.at(-3)).toBe(2); // يوم 3: جهاز أكتوبر + جهاز يوم 3 (جهاز يوم 5 لسه ما دخلش)
     expect(s.underRepair.at(-2)).toBe(1); // يوم 4: الجهاز اتسلّم في نفس اليوم، فاضل جهاز أكتوبر بس
     expect(s.late.at(-1)).toBe(1);
-    expect(s.revenue.every(Number.isInteger)).toBe(true);
   });
   it('آخر يوم هو النهارده', () => {
     expect(lastDays(now, 14).at(-1)).toBe('2026-11-05');
