@@ -185,6 +185,9 @@ test('موبايل بفرعين: اللغة والوضع في "المزيد"، �
   await theme.focus();
   await page.keyboard.press('Enter');
   await expect(html).not.toHaveAttribute('data-theme', before!);
+  // أيقونة الوضع بتتبدّل بحركة قصيرة
+  await page.waitForTimeout(600);
+  await expect(theme.locator('svg')).toBeVisible();
   await page.screenshot({ path: `test-results/screens/${info.project.name}-more-360.png`, animations: 'disabled' });
   await theme.click();
   await expect(html).toHaveAttribute('data-theme', before!);
