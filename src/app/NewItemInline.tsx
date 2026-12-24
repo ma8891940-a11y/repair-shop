@@ -183,7 +183,7 @@ export function StockInInline({ item, need, onDone }: { item: StockRow; need: nu
       {allowed && (
         <>
           <div className="grid grid-cols-[96px_minmax(0,1fr)_auto] items-end gap-2">
-            <Field label={t('inv.cols.qty')}>
+            <Field label={t('item.adjustQty')}>
               <Input mono inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value)} data-testid="si-qty" />
             </Field>
             <Field label={t('item.cost')}>
