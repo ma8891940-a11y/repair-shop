@@ -33,7 +33,7 @@ for (const branches of [2, 1]) {
       });
       console.log('HEADER', what, JSON.stringify(m));
       expect.soft(m.scroll, `${what}: عرض الصفحة`).toBe(m.client);
-    expect.soft(m.client, `${what}: عرض الشاشة`).toBe(page.viewportSize()!.width);
+      expect.soft(m.client, `${what}: عرض الشاشة`).toBe(page.viewportSize()!.width);
       expect.soft(m.bad, `${what}: أزرار بره الشاشة أو متغطية`).toEqual([]);
     };
 
