@@ -7,7 +7,7 @@ const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0
 const MAIN = 'جوالك';
 const MAADI = 'فرع المعادي';
 const plain = (x: string) => x.replace(/[\u2066-\u2069]/g, '');
-const pounds = (x: string) => Number(/-?[\d,]+\.\d\d/.exec(plain(x))![0].replace(/,/g, ''));
+const pounds = (x: string) => Number([...plain(x).matchAll(/-?[\d,]+(\.\d+)?/g)].at(-1)![0].replace(/,/g, ''));
 
 // تفاصيل كارت «صافي قيمة المحل» لازم تجمع على رقم الكارت نفسه في كل فرع. الأرقام متحسبة باليد:
 // جوالك:   خزنة 7,800 + ليّا 300 + مخزون 800 + معدات 1,000 − عليّا 0   = 9,900
