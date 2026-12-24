@@ -115,7 +115,8 @@ test('البيع بالكاميرا (المكتبة المدمجة، من غير
   await button.click();
   await expect(overlay.locator('video')).toBeVisible();
   await expect.poll(() => cameraOff(page)).toBe(false);
-  await page.keyboard.press('Escape');
+  // بـ × مش Escape: الروبوت بيدوس Escape في نفس لحظة الفتح، قبل ما Radix يسجّل النافذة فوق
+  await page.getByRole('dialog', { name: 'مسح باركود' }).getByRole('button', { name: 'إغلاق' }).click();
   await expect(overlay).toHaveCount(0);
   await expect.poll(() => cameraOff(page)).toBe(true);
   await expect(sale).toBeVisible();
@@ -156,7 +157,7 @@ test('البيع بالكاميرا: قارئ المتصفح نفسه بالأن
   await page.evaluate(() => Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { value: undefined }));
   await button.click();
   await expect(overlay.getByText('المتصفح ده')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await page.getByRole('dialog', { name: 'مسح باركود' }).getByRole('button', { name: 'إغلاق' }).click();
   // الكتابة بالإيد لسه شغالة
   await field.fill(CODE);
   await field.press('Enter');
