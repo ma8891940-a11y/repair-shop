@@ -13,7 +13,7 @@ const pounds = (x: string) => Number([...plain(x).matchAll(/-?[\d,]+(\.\d+)?/g)]
 // جوالك:   خزنة 7,800 + ليّا 300 + مخزون 800 + معدات 1,000 − عليّا 0   = 9,900
 // المعادي: خزنة 2,300 + ليّا 0   + مخزون 300 + معدات 0     − عليّا 500 = 2,100
 // الكل:    10,100     + 300     + 1,100     + 1,000       − 500       = 12,000
-test('صافي قيمة المحل: التفاصيل بتطابق الكارت في كل فرع وفي كل الفروع', async ({ page }, info) => {
+test('صافي قيمة المحل: التفاصيل بتطابق الكارت في كل فرع وفي كل الفروع', async ({ page, browser }, info) => {
   test.setTimeout(180_000);
   await prefs(page, info);
   const size = info.project.name.startsWith('mobile') ? { width: 390, height: 844 } : { width: 1280, height: 800 };
@@ -64,26 +64,28 @@ test('صافي قيمة المحل: التفاصيل بتطابق الكارت �
     maadi: { card: 2100, rows: [2300, 300, -500] },
     all: { card: 12000, rows: [10100, 1100, 1000, 300, -500] },
   };
+  // محاكاة الموبايل بتصغّر الصورة، فالقراءة والتصوير في صفحة عادية بنفس العرض (زي dayReportBranch)
+  const ctx = await browser.newContext({ storageState: await page.context().storageState(), baseURL: info.project.use.baseURL, viewport: size });
+  const own = await ctx.newPage();
+  await prefs(own, info);
   for (const [label, key] of [[MAIN, 'main'], [MAADI, 'maadi'], ['كل الفروع', 'all']] as const) {
-    await page.goto('/#/finance');
-    await afterSplash(page);
-    await page.getByTestId('branch-switcher').selectOption({ label });
-    await page.reload();
-    await afterSplash(page);
-    const card = page.getByTestId('kpi-net_worth');
+    await own.goto('/#/finance');
+    await afterSplash(own);
+    await own.getByTestId('branch-switcher').selectOption({ label });
+    await own.reload();
+    await afterSplash(own);
+    const card = own.getByTestId('kpi-net_worth');
     await expect(card).toContainText(want[key].card.toLocaleString('en-US'));
     await card.click();
-    await expect(page.getByTestId('kpi-rows')).toBeVisible();
-    // المقاس بيتثبّت تاني قبل الصورة: من غيره صورة الموبايل بتطلع مصغّرة
-    await page.setViewportSize({ ...size, height: size.height - 1 });
-    await page.setViewportSize(size);
-    await page.waitForTimeout(400);
-    await page.screenshot({ path: `test-results/screens/${info.project.name}-networth-${key}.png`, animations: 'disabled' });
-    const rows = (await page.getByTestId('kpi-row').allInnerTexts()).map(pounds);
-    const total = pounds(await page.getByTestId('kpi-total').innerText());
+    await expect(own.getByTestId('kpi-rows')).toBeVisible();
+    await own.waitForTimeout(400);
+    await own.screenshot({ path: `test-results/screens/${info.project.name}-networth-${key}.png`, animations: 'disabled' });
+    const rows = (await own.getByTestId('kpi-row').allInnerTexts()).map(pounds);
+    const total = pounds(await own.getByTestId('kpi-total').innerText());
     console.log('NETWORTH', key, 'card', want[key].card, 'rows', JSON.stringify(rows), 'total', total);
     expect.soft(total, `${key}: المجموع = الكارت`).toBe(want[key].card);
     expect.soft(rows, key).toEqual(want[key].rows);
-    await page.keyboard.press('Escape');
+    await own.keyboard.press('Escape');
   }
+  await ctx.close();
 });
