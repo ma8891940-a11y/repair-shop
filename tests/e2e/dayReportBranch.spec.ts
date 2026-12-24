@@ -55,6 +55,8 @@ test('تقرير اليوم: الإيرادات والمصروفات للفرع 
 
   // موظف فرعه المعادي بس: مفيش مبدّل فروع عنده، والورقة لازم تقول فرعه
   const staff = uniq('daybr-staff');
+  // الدعوة والصلاحية باسم صاحب المحل
+  await db.query(`select set_config('request.jwt.claims', json_build_object('sub', id, 'role', 'authenticated')::text, false) from profiles where email = $1`, [email]);
   await db.query(
     `insert into staff_invites(shop_id, email, full_name, role, branch_ids) select $1, $2, 'موظف المعادي', 'reception', array[id] from branches where shop_id = $1 and name = $3`,
     [shop, staff, MAADI],
