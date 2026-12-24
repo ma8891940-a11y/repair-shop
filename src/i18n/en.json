@@ -3195,6 +3195,7 @@
     "filteredTitle": "Items matching the filter now",
     "filteredItems": "Items",
     "noStockBlocked": "Not enough stock ({{n}} available). Lower the quantity, or ask the owner for a stock adjustment.",
+    "adjustQty": "Quantity to adjust",
     "adjustReason": "Adjustment reason"
   },
   "inst": {
