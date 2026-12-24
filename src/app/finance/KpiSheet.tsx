@@ -64,12 +64,15 @@ export function KpiSheet({ kpi, onClose, p, range, query, page }: { kpi: KpiKey 
       // في الربح: المصروف بيتحسب بالسالب عشان المجموع يطلع صافي الربح بالظبط
       return r.map((x) => ({ id: x.account_id, label: accName(x), group: t(x.type === 'revenue' ? 'fin.revenue' : 'fin.expenses'), amount: x.type === 'revenue' ? Number(x.amount) : -Number(x.amount), to: `/finance/pl${query}` }));
     }
-    // صافي قيمة المحل: الأصول ناقص الالتزامات
-    const e = p.equation;
-    if (!e) return [];
+    // صافي قيمة المحل: نفس بنود الكارت ونفس الفرع، فالمجموع = الكارت. (المعادلة p.equation للمحل كله دايمًا)
+    if (p.net_worth == null) return [];
+    const [assets, liabilities] = [t('fin.eq.assets'), t('fin.eq.liabilities')];
     return [
-      { id: 'assets', label: t('fin.eq.assets'), group: t('fin.eq.assets'), amount: Number(e.assets) },
-      { id: 'liabilities', label: t('fin.eq.liabilities'), group: t('fin.eq.liabilities'), amount: -Number(e.liabilities) },
+      { id: 'cash', label: t('fin.kpi.cash'), group: assets, amount: Number(p.cash) },
+      { id: 'receivables', label: t('fin.kpi.receivables'), group: assets, amount: Number(p.receivables) },
+      { id: 'inventory', label: t('fin.kpi.inventory'), group: assets, amount: Number(p.inventory) },
+      { id: 'fixed_assets', label: t('partners.kinds.equipment.title'), group: assets, amount: Number(p.fixed_assets ?? 0) },
+      { id: 'payables', label: t('fin.kpi.payables'), group: liabilities, amount: -Number(p.payables) },
     ];
   }, [kpi, p, range.from.getTime(), range.to.getTime(), br.filter]);
 
