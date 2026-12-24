@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { PackagePlus, Search } from 'lucide-react';
@@ -6,6 +6,9 @@ import { byCode, searchItems } from '../lib/itemSearch';
 import type { StockRow } from './ledgerApi';
 import { useFormat } from '../i18n/format';
 import { cn } from '../ui/cn';
+
+/** أقل مسافة بين القايمة وحرف الشاشة */
+const EDGE = 16;
 
 /**
  * خانة الصنف (البيع، والشراء، والمرتجعات، والهالك، والجرد، وقطع الجهاز):
@@ -59,17 +62,30 @@ export function ItemPicker({ items, value, onPick, onCreate, createDenied = fals
 
   // القايمة فوق الصفحة (أو جوه النافذة) عشان ما تتقصش
   const [host, setHost] = useState<HTMLElement | null>(null);
-  const [pos, setPos] = useState<{ top: number; left: number; width: number } | null>(null);
+  const [pos, setPos] = useState<CSSProperties | null>(null);
   useLayoutEffect(() => {
     if (!open) return;
     const place = () => {
       const r = box.current?.getBoundingClientRect();
       if (!r) return;
       const h = (box.current?.closest('[role="dialog"]') as HTMLElement | null) ?? document.body;
-      const o = h === document.body ? { top: 0, left: 0 } : h.getBoundingClientRect();
+      const o = h === document.body ? { top: 0, left: 0, bottom: 0 } : h.getBoundingClientRect();
       setHost(h);
-      const next = { top: Math.round(r.bottom + 4 - o.top), left: Math.round(r.left - o.left), width: Math.round(Math.max(r.width, 280)) };
-      setPos((c) => (c && c.top === next.top && c.left === next.left && c.width === next.width ? c : next));
+      // جوه الشاشة دايمًا: على الموبايل بعرضها كله، وعلى الكمبيوتر بعرض الخانة
+      const { clientWidth: vw, clientHeight: vh } = document.documentElement;
+      const width = Math.round(vw < 640 ? vw - 2 * EDGE : Math.max(r.width, 280));
+      const left = Math.round(Math.max(EDGE, Math.min(r.left, vw - EDGE - width)) - o.left);
+      // المكان تحت الخانة ضيق وفوقها أوسع: بتفتح لفوق
+      const below = vh - EDGE - r.bottom - 4;
+      const above = r.top - EDGE - 4;
+      const up = below < 160 && above > below;
+      const next: CSSProperties = {
+        left,
+        width,
+        maxHeight: Math.round(Math.min(288, up ? above : below)),
+        ...(up ? { bottom: Math.round((h === document.body ? vh : o.bottom) - r.top + 4) } : { top: Math.round(r.bottom + 4 - o.top) }),
+      };
+      setPos((c) => (JSON.stringify(c) === JSON.stringify(next) ? c : next));
     };
     place();
     window.addEventListener('scroll', place, true);
@@ -146,9 +162,9 @@ export function ItemPicker({ items, value, onPick, onCreate, createDenied = fals
             id={menuId}
             role="listbox"
             onMouseDown={(e) => e.preventDefault()}
-            style={{ position: 'fixed', top: pos.top, left: pos.left, width: pos.width }}
+            style={{ position: 'fixed', ...pos }}
             dir={document.documentElement.dir || 'rtl'}
-            className="glass-strong z-[60] max-h-72 overflow-y-auto rounded-md p-1 text-sm shadow-2"
+            className="glass-strong z-[60] overflow-y-auto rounded-md p-1 text-sm shadow-2"
             data-testid={`${testid}-menu`}
           >
             {shown.map((it, k) => {
