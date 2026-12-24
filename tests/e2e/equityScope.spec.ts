@@ -57,7 +57,7 @@ test('الوضع المالي: حقوق الملكية للمحل كله في أ
   };
 
   // قيد عكسي لمصروف من الشهر اللي فات: مصروفات الفترة بقت بالسالب
-  await post(MAIN, 'reversal', [['cash', 54651], ['expense', -54651]]);
+  await post(MAIN, 'reversal', [['cash', 54651], ['expense', -54651]], 2); // من يومين: ربح «النهارده» غير ربح «الشهر»
   const totals = async () => (await db.query('select sum(debit)::text d, sum(credit)::text c, count(*)::int n from journal_lines where shop_id = $1', [shop])).rows[0];
   const before = await totals();
   // نفس الإجمالي والمعادلة خضرا في كل فرع، والفترة ما بتغيّرش القسم
@@ -82,7 +82,7 @@ test('الوضع المالي: حقوق الملكية للمحل كله في أ
       await expect(page.getByRole('radio', { name: period })).toHaveAttribute('aria-checked', 'true');
       await shot(page, `${key}-${k}`, 'equity-panel');
       seen.push(plain(await panel.innerText()));
-      console.log('EQUITY', key, k, plain(await page.getByTestId('equity-equation').innerText()));
+      console.log('EQUITY', key, k, 'profit', plain(await page.getByTestId('kpi-profit').innerText()), plain(await page.getByTestId('equity-equation').innerText()));
       expect.soft(await page.getByTestId('equity-equation').getAttribute('class'), `${label} ${period}`).toContain('text-ok');
       expect.soft(plain(await page.getByTestId('equity-total').innerText()), `${label} ${period}`).toContain('11,332.25');
     }
