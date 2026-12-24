@@ -645,7 +645,8 @@ export function DayReportPrint() {
         <>
           <PrintHeader title={[t('fin.dayReport'), scope].filter(Boolean).join(' · ')} sub={f.dateLong(cairoDayStart(day))} />
           {!full && <p className="mb-2 text-xs">{t('fin.privateNote')}</p>}
-          <div className="grid grid-cols-2 gap-6">
+          {/* أضيق من 640px (موبايل): عمود واحد. الكمبيوتر وورقة A4 (703px): عمودين */}
+          <div className="grid gap-6 sm:grid-cols-2">
             <section>
               <h2 className="mb-1 border-b border-black font-semibold">{t('fin.revenue')}</h2>
               <table className="w-full">
@@ -681,7 +682,8 @@ export function DayReportPrint() {
               {/* بند 1 (qa-37): التحصيل كله، صيانة + بيع، مش دفعات الصيانة بس */}
               <h2 className="mb-1 border-b border-black font-semibold">{t('fin.dayCash.collections')}</h2>
               <table className="w-full" data-testid="day-collections">
-                <thead>
+                {/* الست أعمدة ما بيكفوش على الموبايل: كل طريقة دفع تحت بعضها، والعنوان جنب رقمه */}
+                <thead className="max-sm:hidden">
                   <tr className="text-start text-xs">
                     <th className="text-start font-normal">{t('fin.dayCash.method')}</th>
                     <th className="text-end font-normal">{t('fin.dayCash.repairs')}</th>
@@ -693,11 +695,20 @@ export function DayReportPrint() {
                 </thead>
                 <tbody>
                   {data.cash.collections.map((c) => (
-                    <tr key={c.method} data-method={c.method}>
-                      <td className="py-0.5">{t(`payments.${c.method}`, { defaultValue: c.method })}</td>
-                      {[c.payments, c.sales, c.cheques, -c.refunds, c.total].map((v, i) => (
-                        <td key={i} className={cn('py-0.5 text-end font-mono', i === 4 && 'font-bold')} dir="ltr" data-col={i === 4 ? 'total' : undefined}>
-                          {f.money(v)}
+                    <tr key={c.method} data-method={c.method} className="max-sm:mb-2 max-sm:block">
+                      <td className="py-0.5 max-sm:block max-sm:font-semibold">{t(`payments.${c.method}`, { defaultValue: c.method })}</td>
+                      {(
+                        [
+                          ['repairs', c.payments],
+                          ['sales', c.sales],
+                          ['cheques', c.cheques],
+                          ['refunds', -c.refunds],
+                          ['total', c.total],
+                        ] as const
+                      ).map(([k, v]) => (
+                        <td key={k} className={cn('py-0.5 text-end font-mono max-sm:flex max-sm:justify-between max-sm:rtl:flex-row-reverse', k === 'total' && 'font-bold')} dir="ltr" data-col={k === 'total' ? k : undefined}>
+                          <span className="font-sans sm:hidden">{k === 'total' ? t('fin.total') : t(`fin.dayCash.${k}`)}</span>
+                          <span>{f.money(v)}</span>
                         </td>
                       ))}
                     </tr>
