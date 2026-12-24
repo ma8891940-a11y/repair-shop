@@ -27,6 +27,8 @@ for (const branches of [2, 1]) {
           const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
           return r.left < 0 || r.right > w || r.width < 28 || !hit || !(el.contains(hit) || (el.tagName === 'SELECT' && hit.contains(el)));
         });
+        // أيقونة اتعصرت لحد ما اختفت (العدسة في البحث)
+        bad.push(...items.filter((el) => [...el.querySelectorAll('svg')].some((i) => i.getBoundingClientRect().width < 12)));
         return { client: w, scroll: document.documentElement.scrollWidth, bad: bad.map(box), all: items.map(box) };
       });
       console.log('HEADER', what, JSON.stringify(m));

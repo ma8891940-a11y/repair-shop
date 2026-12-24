@@ -228,10 +228,10 @@ export function AppShell() {
             <button
               type="button"
               onClick={() => setPalette(true)}
-              className="glass group flex h-9 min-w-9 flex-1 items-center gap-2.5 rounded-md px-3 text-sm text-fg-3 transition-[border-color] hover:border-glass-border-strong md:max-w-md"
+              className="glass group flex h-9 min-w-9 flex-1 items-center gap-2.5 rounded-md px-2.5 text-sm text-fg-3 transition-[border-color] hover:border-glass-border-strong md:max-w-md md:px-3"
               aria-label={t('nav.search')}
             >
-              <Search className="size-4" aria-hidden />
+              <Search className="size-4 shrink-0" aria-hidden />
               <span className="flex-1 truncate text-start">{front ? t('shell.searchPlaceholder') : t('shell.searchPlaceholderTech')}</span>
               <span className="hidden items-center gap-1 sm:flex">
                 {(comboOf('palette') ?? 'Ctrl+K').split('+').map((k) => (
