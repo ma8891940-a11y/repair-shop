@@ -69,6 +69,9 @@ test('التقارير: إيراد الفني للفرع المختار بس، �
   const read = async (p: Page, key: string) => {
     const tech = p.getByTestId('report-tech');
     await expect(tech).toBeVisible();
+    // المقاس بيتثبّت تاني قبل الصورة: من غيره صورة الموبايل بتطلع مصغّرة
+    await p.setViewportSize({ ...size, height: size.height - 1 });
+    await p.setViewportSize(size);
     await p.waitForTimeout(800);
     await tech.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     await p.screenshot({ path: `test-results/screens/${info.project.name}-tech-${key}.png`, animations: 'disabled' });
