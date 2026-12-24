@@ -3,8 +3,8 @@ import { afterSplash, prefs, registerShop, uniq } from './helpers';
 
 const LONG = 'الفرع الرئيسي بوسط البلد';
 const MAADI = 'فرع المعادي';
-// أسماء عادية بتتقاس بس: عشان يبان أطول اسم بيكفي على كل شاشة
-const SAMPLES = ['فرع مدينة نصر', 'فرع مصر الجديدة', 'فرع الشيخ زايد 2', 'فرع المهندسين الجديد', LONG];
+// أسماء عادية بتتقاس: الأول لازم يكفي في كل الحالات، والباقي عشان يبان الحد
+const SAMPLES = ['فرع مصر الجديدة', 'فرع مدينة نصر', 'فرع الشيخ زايد 2', 'فرع المهندسين الجديد', LONG];
 const SCREENS = [['home', '/#/'], ['finance', '/#/finance'], ['reports', '/#/reports']] as const;
 
 // صاحب محل بفرعين: مبدّل الفروع كان بيزق الشريط اللي فوق بره الشاشة (407 على شاشة 390)
@@ -62,15 +62,17 @@ for (const branches of [2, 1]) {
           return !!hit && (hit === sel || hit.contains(sel));
         };
         const text = sel.selectedOptions[0].text;
-        return { text, need: natural(text), empty: natural(''), have: r.width, inside: r.left >= 0 && r.right <= document.documentElement.clientWidth, clear: l < e && [l, (l + e) / 2, e].every(open), samples: samples.map((x) => `${x}: ${Math.ceil(natural(x))}`) };
+        return { text, need: natural(text), empty: natural(''), have: r.width, inside: r.left >= 0 && r.right <= document.documentElement.clientWidth, clear: l < e && [l, (l + e) / 2, e].every(open), fits: natural(samples[0]), samples: samples.map((x) => `${x}: ${Math.ceil(natural(x))}`) };
       }, SAMPLES);
       console.log('NAME', what, JSON.stringify(m));
       expect(m.text).toBe(want);
       // القياس نفسه شغال: الاسم بياخد مكان فعلًا
       expect(m.need - m.empty).toBeGreaterThan(20);
       expect.soft(m.inside && m.clear, `${what}: اسم الفرع جوه الشاشة ومش متغطي`).toBe(true);
-      // اسم أطول من مكانه على 360 بيتقص بنقط، والاسم كله في القايمة
-      if (want !== LONG || page.viewportSize()!.width >= 390) expect.soft(m.have, `${what}: اسم الفرع مقصوص`).toBeGreaterThanOrEqual(m.need - 0.5);
+      // LONG أطول من المكان على 360، وعلى 390 وفيه عمليات مستنية: بيتقص بنقط، والاسم كله في القايمة
+      const online = (await page.getByTestId('connection').getAttribute('data-state')) === 'online';
+      if (want !== LONG || (online && page.viewportSize()!.width >= 390)) expect.soft(m.have, `${what}: اسم الفرع مقصوص`).toBeGreaterThanOrEqual(m.need - 0.5);
+      expect.soft(m.have, `${what}: مفيش مكان لاسم بطول ${SAMPLES[0]}`).toBeGreaterThanOrEqual(m.fits - 0.5);
     };
     const all = { ar: 'كل الفروع', en: 'All branches' };
 

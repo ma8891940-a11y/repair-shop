@@ -30,7 +30,7 @@ export function ConnectionBadge({ live }: { live: boolean }) {
           setOpen(true);
         }}
         className={cn(
-          'inline-flex h-7 items-center gap-1.5 rounded-full border text-2xs sm:px-2.5',
+          'inline-flex h-7 items-center gap-1 rounded-full border text-2xs sm:gap-1.5 sm:px-2.5',
           state === 'online' ? 'px-2.5' : 'px-1.5',
           state === 'offline' ? 'border-[color-mix(in_srgb,var(--warn)_50%,transparent)] text-warn' : state === 'failed' ? 'border-[color-mix(in_srgb,var(--danger)_50%,transparent)] text-danger' : state === 'pending' ? 'border-accent text-accent' : live ? 'border-[color-mix(in_srgb,var(--ok)_35%,transparent)] text-ok' : 'border-glass-border text-fg-3',
         )}
