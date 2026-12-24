@@ -938,13 +938,13 @@ function LinesDialog({ mode, open, onOpenChange, items, suppliers, onDone, prese
                       createDenied={!canCreate}
                     />
                   </Field>
-                  <Field label={i === 0 ? t('inv.cols.qty') : ''}>
+                  <Field label={<span className={i ? 'sm:hidden' : undefined}>{t('inv.cols.qty')}</span>}>
                     <Input aria-label={t('inv.cols.qty')} aria-invalid={(tried && !!lineErrs[i]?.qty) || undefined} aria-describedby={tried && lineErrs[i]?.qty ? `line-err-qty-${i}` : undefined} dir="ltr" inputMode="numeric" mono value={l.qty} onChange={(e) => upd(i, { qty: e.target.value })} className="text-start" />
                   </Field>
-                  <Field label={i === 0 ? (mode === 'purchase' ? t('inv.unitCost') : t('inv.unitPrice')) : ''}>
+                  <Field label={<span className={i ? 'sm:hidden' : undefined}>{mode === 'purchase' ? t('inv.unitCost') : t('inv.unitPrice')}</span>}>
                     <Input aria-label={mode === 'purchase' ? t('inv.unitCost') : t('inv.unitPrice')} aria-invalid={(tried && !!lineErrs[i]?.price) || undefined} aria-describedby={tried && lineErrs[i]?.price ? `line-err-price-${i}` : undefined} dir="ltr" inputMode="decimal" mono value={l.price} onChange={(e) => upd(i, { price: e.target.value })} placeholder="0" className="text-start" />
                   </Field>
-                  <button type="button" onClick={() => setLines((ls) => (ls.length > 1 ? ls.filter((_, j) => j !== i) : ls))} className="mb-1 grid size-8 place-items-center rounded-md text-fg-3 hover:bg-raised hover:text-danger" aria-label={t('inv.removeLine')}>
+                  <button type="button" onClick={() => { setErr(null); setLines((ls) => (ls.length > 1 ? ls.filter((_, j) => j !== i) : ls)); }} className="mb-1 grid size-8 place-items-center rounded-md text-fg-3 hover:bg-raised hover:text-danger" aria-label={t('inv.removeLine')}>
                     <Trash2 className="size-4" aria-hidden />
                   </button>
                 </div>
