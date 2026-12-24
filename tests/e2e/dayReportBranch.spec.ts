@@ -1,0 +1,109 @@
+import { expect, test } from '@playwright/test';
+import pg from 'pg';
+import { afterSplash, prefs, registerShop, uniq } from './helpers';
+
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const MAIN = 'جوالك';
+const MAADI = 'فرع المعادي';
+const PAST = 5;
+const cairoDay = (daysAgo: number) => new Date(Date.now() - daysAgo * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
+const plain = (x: string) => x.replace(/[\u2066-\u2069]/g, '');
+
+// نفس أرقام المحل التجريبي: يوم 13/12 جوالك باع 800 ورجّع 300، والمعادي باع 300، والنهارده كله على جوالك
+test('تقرير اليوم: الإيرادات والمصروفات للفرع المختار بس، ومجموع الأيام = الأرباح والخسائر', async ({ page }, info) => {
+  test.setTimeout(300_000);
+  await prefs(page, info);
+  // بنمسك اللي بيتطبع فعلًا، مش اللي على الشاشة بس
+  await page.addInitScript(() => {
+    window.print = () => {
+      (window as unknown as { printed?: string }).printed = document.querySelector('article')!.innerText;
+    };
+  });
+  const email = uniq('daybr');
+  await registerShop(page, email, 'محل تجريبي', { branches: [{ name: MAIN }, { name: MAADI }] });
+
+  const db = new pg.Client({ connectionString: DB });
+  await db.connect();
+  const shop = (await db.query('select shop_id from profiles where email = $1', [email])).rows[0].shop_id as string;
+  /** قيد متوازن: [نوع الحساب، المبلغ بالقروش (موجب = مدين)] */
+  const post = async (branch: string, source: string, lines: [string, number][], daysAgo = 0) => {
+    await db.query('begin');
+    const br = (await db.query('select id from branches where shop_id = $1 and name = $2', [shop, branch])).rows[0].id;
+    const e = (
+      await db.query(`insert into journal_entries (shop_id, branch_id, source_type, occurred_at) values ($1, $2, $3, now() - make_interval(days => $4)) returning id`, [shop, br, source, daysAgo])
+    ).rows[0].id;
+    for (const [kind, n] of lines) {
+      const r = await db.query(
+        `insert into journal_lines (shop_id, entry_id, account_id, debit, credit)
+         select $1, $2, a.id, greatest($4::bigint, 0), greatest(-$4::bigint, 0) from accounts a
+          where a.shop_id = $1 and a.kind = $3 and (a.kind <> 'cash' or (a.method = 'cash' and a.branch_id = $5)) order by a.code nulls last limit 1`,
+        [shop, e, kind, n, br],
+      );
+      expect(r.rowCount, kind).toBe(1);
+    }
+    await db.query('commit');
+  };
+  await post(MAIN, 'capital', [['cash', 1000000], ['capital', -1000000]], 41);
+  for (const n of [25000, 10000, 15000, 30000]) await post(MAIN, 'sale', [['cash', n], ['revenue', -n]], PAST);
+  for (let i = 0; i < 2; i++) await post(MAIN, 'sale_return', [['revenue', 15000], ['cash', -15000]], PAST);
+  for (let i = 0; i < 2; i++) await post(MAADI, 'sale', [['cash', 15000], ['revenue', -15000]], PAST);
+  await post(MAIN, 'sale', [['cash', 15000], ['revenue', -15000]], 3);
+  await post(MAIN, 'sale', [['cash', 393225], ['revenue', -393225]]);
+  await post(MAIN, 'expense', [['expense', 27917], ['cash', -27917]]);
+  await db.end();
+
+  const open = async (hash: string) => {
+    await page.goto(hash);
+    await page.reload();
+    await afterSplash(page);
+  };
+  const branch = async (label: string) => {
+    await open('/#/finance');
+    await page.getByTestId('branch-switcher').selectOption({ label });
+  };
+  /** أرقام الورقة المطبوعة: إجمالي الإيرادات والمصروفات، والربح */
+  const report = async (daysAgo: number, shot?: string) => {
+    await open(`/#/print/day/${cairoDay(daysAgo)}`);
+    await page.waitForFunction(() => !!(window as unknown as { printed?: string }).printed);
+    const text = plain(await page.evaluate(() => (window as unknown as { printed: string }).printed));
+    if (shot) await page.screenshot({ path: `test-results/screens/${info.project.name}-day-${shot}.png`, fullPage: true });
+    const [revenue, expenses] = [...text.matchAll(/الإجمالي\s+(-?[\d,.]+)/g)].map((m) => Number(m[1].replace(/,/g, '')));
+    const profit = Number(/صافي الربح\s+(-?[\d,.]+)/.exec(text)![1].replace(/,/g, ''));
+    const got = { revenue, expenses, profit, maadi: text.includes(MAADI) };
+    console.log('DAY', daysAgo, JSON.stringify(got));
+    return got;
+  };
+  const range = `p=custom&from=${cairoDay(PAST)}&to=${cairoDay(0)}`;
+  /** تفاصيل كارت صافي الربح: لازم تطابق الكارت نفسه */
+  const sheet = async (want: string, shot: string) => {
+    await open(`/#/finance?${range}`);
+    await expect(page.getByTestId('kpi-profit')).toContainText(want);
+    await page.getByTestId('kpi-profit').click();
+    await expect(page.getByTestId('kpi-rows')).toBeVisible();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-day-sheet-${shot}.png`, animations: 'disabled' });
+    console.log('SHEET', shot, plain(await page.getByTestId('kpi-total').innerText()));
+    expect.soft(plain(await page.getByTestId('kpi-total').innerText()), shot).toContain(want);
+  };
+
+  await branch(MAADI);
+  expect.soft(await report(PAST, 'past-maadi')).toEqual({ revenue: 300, expenses: 0, profit: 300, maadi: true });
+  expect.soft((await report(0)).revenue).toBe(0);
+  await sheet('300', 'maadi');
+
+  await branch('كل الفروع');
+  expect.soft(await report(PAST)).toEqual({ revenue: 800, expenses: 0, profit: 800, maadi: true });
+
+  await branch(MAIN);
+  expect.soft(await report(PAST, 'past-main')).toEqual({ revenue: 500, expenses: 0, profit: 500, maadi: false });
+  const today = await report(0, 'today-main');
+  expect.soft({ ...today, maadi: null }).toEqual({ revenue: 3932.25, expenses: 279.17, profit: 3653.08, maadi: null });
+  let sum = 0;
+  for (let n = PAST; n >= 0; n--) sum += Math.round((await report(n)).revenue * 100);
+  console.log('SUM', sum / 100);
+  await open(`/#/finance/pl?${range}`);
+  await expect(page.getByTestId('pl-profit')).toContainText('4,303.08');
+  await expect(page.getByText('4,582.25').first()).toBeVisible();
+  expect.soft(sum).toBe(458225);
+  await sheet('4,303.08', 'main');
+});
