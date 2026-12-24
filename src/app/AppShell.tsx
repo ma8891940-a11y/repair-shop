@@ -221,14 +221,14 @@ export function AppShell() {
         </aside>
 
         <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-glass-border bg-[color-mix(in_srgb,var(--bg)_72%,transparent)] px-4 backdrop-blur-xl md:px-6">
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-glass-border bg-[color-mix(in_srgb,var(--bg)_72%,transparent)] px-4 backdrop-blur-xl md:gap-3 md:px-6">
             <div className="flex shrink-0 items-center gap-2 md:hidden">
               <AppLogo height={26} shared />
             </div>
             <button
               type="button"
               onClick={() => setPalette(true)}
-              className="glass group flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-md px-3 text-sm text-fg-3 transition-[border-color] hover:border-glass-border-strong md:max-w-md"
+              className="glass group flex h-9 min-w-9 flex-1 items-center gap-2.5 rounded-md px-3 text-sm text-fg-3 transition-[border-color] hover:border-glass-border-strong md:max-w-md"
               aria-label={t('nav.search')}
             >
               <Search className="size-4" aria-hidden />
@@ -239,15 +239,18 @@ export function AppShell() {
                 ))}
               </span>
             </button>
-            <div className="ms-auto flex shrink-0 items-center gap-1 sm:gap-2">
-              <BranchSwitcher />
-              {profile.role !== 'marketing' && <AttendanceButton compact />}
-              {profile.role !== 'marketing' && <NotificationsBell />}
-              <ConnectionBadge live={live} />
-              <div className="flex items-center md:hidden">
-                {profile.role !== 'marketing' && <ScreenAssist placement="header" />}
-                <LangToggle />
-                <ThemeToggle />
+            <div className="ms-auto flex min-w-0 items-center gap-1 sm:gap-2">
+              {/* المكان ضيق: اسم الفرع بس اللي بيتقص، والأزرار بتفضل بحجمها */}
+              <BranchSwitcher className="min-w-0" />
+              <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+                {profile.role !== 'marketing' && <AttendanceButton compact />}
+                {profile.role !== 'marketing' && <NotificationsBell />}
+                <ConnectionBadge live={live} />
+                <div className="flex items-center md:hidden">
+                  {profile.role !== 'marketing' && <ScreenAssist placement="header" />}
+                  <LangToggle className="!px-1.5" />
+                  <ThemeToggle />
+                </div>
               </div>
             </div>
           </header>

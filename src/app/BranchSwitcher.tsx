@@ -20,15 +20,15 @@ export function BranchSwitcher({ className }: { className?: string }) {
   return (
     <Tip label={tip}>
       <span className={cn('glass relative flex h-9 items-center rounded-md text-sm text-fg-2 focus-within:border-accent', className)}>
-        <Building2 className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-fg-3" aria-hidden />
+        <Building2 className="pointer-events-none absolute start-2 top-1/2 size-4 -translate-y-1/2 text-fg-3 sm:start-2.5" aria-hidden />
         <SelectMenu
           value={b.view}
           onChange={(e) => b.setView(e.target.value)}
           aria-label={t('branch.switcher')}
           searchOver={6}
-          // من غير سهم وبنفس الهوامش القديمة: الشريط اللي فوق في الموبايل ما يعرضش (كان 16px أعرض والصفحة كلها بتتزحزح)
+          // من غير سهم وبهوامش أصغر على الموبايل: الشريط اللي فوق في الموبايل ما يعرضش (كان 16px أعرض والصفحة كلها بتتزحزح)
           chevron={false}
-          className="h-9 max-w-[38vw] rounded-md bg-transparent pe-3 ps-8 text-sm text-fg focus:outline-none sm:max-w-[260px]"
+          className="h-9 w-full max-w-[38vw] rounded-md bg-transparent pe-1 ps-7 text-sm text-fg focus:outline-none sm:max-w-[260px] sm:pe-3 sm:ps-8"
           data-testid="branch-switcher"
         >
           {owner && (
