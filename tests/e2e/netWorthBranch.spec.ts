@@ -16,7 +16,8 @@ const pounds = (x: string) => Number([...plain(x).matchAll(/-?[\d,]+(\.\d+)?/g)]
 test('صافي قيمة المحل: التفاصيل بتطابق الكارت في كل فرع وفي كل الفروع', async ({ page }, info) => {
   test.setTimeout(180_000);
   await prefs(page, info);
-  await page.setViewportSize(info.project.name.startsWith('mobile') ? { width: 390, height: 844 } : { width: 1280, height: 800 });
+  const size = info.project.name.startsWith('mobile') ? { width: 390, height: 844 } : { width: 1280, height: 800 };
+  await page.setViewportSize(size);
   const email = uniq('networth');
   await registerShop(page, email, 'محل تجريبي', { branches: [{ name: MAIN }, { name: MAADI }] });
 
@@ -73,6 +74,9 @@ test('صافي قيمة المحل: التفاصيل بتطابق الكارت �
     await expect(card).toContainText(want[key].card.toLocaleString('en-US'));
     await card.click();
     await expect(page.getByTestId('kpi-rows')).toBeVisible();
+    // المقاس بيتثبّت تاني قبل الصورة: من غيره صورة الموبايل بتطلع مصغّرة
+    await page.setViewportSize({ ...size, height: size.height - 1 });
+    await page.setViewportSize(size);
     await page.waitForTimeout(400);
     await page.screenshot({ path: `test-results/screens/${info.project.name}-networth-${key}.png`, animations: 'disabled' });
     const rows = (await page.getByTestId('kpi-row').allInnerTexts()).map(pounds);
