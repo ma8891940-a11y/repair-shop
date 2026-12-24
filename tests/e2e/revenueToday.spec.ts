@@ -83,7 +83,7 @@ test('إيراد اليوم من الدفتر: الجهاز المسلّم وا�
   for (const l of lines.filter((x) => x.type === 'revenue')) {
     await page.goto(`/#/finance/entry/${l.id}`);
     await expect(page.getByTestId('entry-lines')).toBeVisible();
-    await shot(`entry-${l.kind}`);
+    await shot(`entry-${l.source_type}`);
   }
   await page.setViewportSize(size);
 
