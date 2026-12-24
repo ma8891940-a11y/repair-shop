@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
-import { afterSplash, prefs, registerShop, uniq } from './helpers';
+import { activateInvite, afterSplash, prefs, registerShop, uniq } from './helpers';
 
 const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 const MAIN = 'جوالك';
@@ -52,6 +52,23 @@ test('تقرير اليوم: الإيرادات والمصروفات للفرع 
   await post(MAIN, 'sale', [['cash', 15000], ['revenue', -15000]], 3);
   await post(MAIN, 'sale', [['cash', 393225], ['revenue', -393225]]);
   await post(MAIN, 'expense', [['expense', 27917], ['cash', -27917]]);
+
+  // موظف فرعه المعادي بس: مفيش مبدّل فروع عنده، والورقة لازم تقول فرعه
+  const staff = uniq('daybr-staff');
+  await db.query(
+    `insert into staff_invites(shop_id, email, full_name, role, branch_ids) select $1, $2, 'موظف المعادي', 'reception', array[id] from branches where shop_id = $1 and name = $3`,
+    [shop, staff, MAADI],
+  );
+  const S = await activateInvite(browser, info, staff);
+  await db.query(`insert into staff_overrides(shop_id, profile_id, section, op, allow) select $1, id, 'finance', 'view', true from profiles where email = $2`, [shop, staff]);
+  await S.page.addInitScript(catchPrint);
+  await S.page.goto(`/#/print/day/${cairoDay(PAST)}`);
+  await S.page.reload();
+  await S.page.waitForFunction(() => !!(window as unknown as { printed?: string }).printed);
+  const mine = plain(await S.page.evaluate(() => (window as unknown as { printed: string }).printed));
+  expect.soft(mine).toContain(`تقرير اليوم · ${MAADI}`);
+  expect.soft(/الإجمالي\s+(-?[\d,.]+)/.exec(mine)![1], 'الموظف').toBe('300');
+  await S.ctx.close();
   await db.end();
 
   const open = async (hash: string) => {
@@ -72,7 +89,7 @@ test('تقرير اليوم: الإيرادات والمصروفات للفرع 
     if (shot) await page.screenshot({ path: `test-results/screens/${info.project.name}-day-${shot}.png`, fullPage: true });
     const [revenue, expenses] = [...text.matchAll(/الإجمالي\s+(-?[\d,.]+)/g)].map((m) => Number(m[1].replace(/,/g, '')));
     const profit = Number(/صافي الربح\s+(-?[\d,.]+)/.exec(text)![1].replace(/,/g, ''));
-    const got = { revenue, expenses, profit, maadi: text.includes(MAADI) };
+    const got = { revenue, expenses, profit, maadi: text.includes(`كاش · ${MAADI}`) };
     title = text.split('\n').find((l) => /تقرير اليوم|Daily report/.test(l))?.trim() ?? '';
     console.log('DAY', daysAgo, title, JSON.stringify(got));
     return got;
