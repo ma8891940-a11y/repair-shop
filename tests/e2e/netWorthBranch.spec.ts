@@ -65,7 +65,7 @@ test('صافي قيمة المحل: التفاصيل بتطابق الكارت �
     all: { card: 12000, rows: [10100, 1100, 1000, 300, -500] },
   };
   // محاكاة الموبايل بتصغّر الصورة، فالقراءة والتصوير في صفحة عادية بنفس العرض (زي dayReportBranch)
-  const ctx = await browser.newContext({ storageState: await page.context().storageState(), baseURL: info.project.use.baseURL, viewport: size });
+  const ctx = await browser.newContext({ storageState: await page.context().storageState(), baseURL: info.project.use.baseURL, viewport: size, isMobile: false });
   const own = await ctx.newPage();
   await prefs(own, info);
   for (const [label, key] of [[MAIN, 'main'], [MAADI, 'maadi'], ['كل الفروع', 'all']] as const) {
