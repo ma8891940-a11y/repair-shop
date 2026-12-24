@@ -62,11 +62,13 @@ test('الروابط القديمة بتفتح الرئيسية لكل الأد�
     await page.getByLabel('الإيميل').fill(em);
     await page.getByLabel('الدور').selectOption(role);
     await page.getByRole('button', { name: 'إرسال الدعوة' }).click();
-    await expect(page.getByText(em)).toBeVisible();
+    await expect(page.getByRole('listitem').filter({ hasText: em })).toBeVisible();
     const S = await activateInvite(browser, info, em, heading);
     watch(S.page);
     await oldLinksLand(S.page, heading, url);
     await noEntries(S.page, mobile);
+    // مدير التسويق: المظهر بس (الطابعات والتنبيهات السيرفر بيرفضهم لدوره)
+    if (role === 'marketing') await expect(S.page.getByRole('tab')).toHaveText(['المظهر']);
     await noHorizontalScroll(S.page);
     await S.ctx.close();
   }

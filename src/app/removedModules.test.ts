@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { navGroups } from './navGroups';
 import ar from '../i18n/ar.json';
@@ -25,7 +25,8 @@ describe('المساعد والفيديوهات والمجتمع مش موجود
     expect(app).toMatch(/path="attendance"/);
     expect(app.match(new RegExp(REMOVED, 'gi')) ?? []).toEqual([]);
     expect(app).toContain('<Route path="*" element={loaded ? <Navigate to="/" replace /> : null} />');
-    expect(readdirSync(join(root, 'screens')).filter((f) => REMOVED.test(f))).toEqual([]);
+    expect((readdirSync(join(root, 'screens'), { recursive: true }) as string[]).filter((f) => REMOVED.test(f))).toEqual([]);
+    expect(existsSync(join(root, '../supabase/functions/assistant'))).toBe(false);
   });
   it('ولا اسم في القايمة ولا تبويب في الإعدادات', () => {
     for (const j of [ar, en]) expect([...Object.keys(j.nav), ...Object.keys(j.settings.tabs)].filter((k) => REMOVED.test(k))).toEqual([]);

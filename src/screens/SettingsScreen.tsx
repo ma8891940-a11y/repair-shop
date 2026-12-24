@@ -47,14 +47,16 @@ export function SettingsScreen() {
   const { t } = useTranslation();
   const { profile } = useMe();
   const owner = profile.role === 'owner';
-  const printEdit = usePerms().grant('print_templates', 'edit');
+  // مدير التسويق ملوش محل في صلاحيات السيرفر: الطابعات والتنبيهات بيترفضوا له، فالمظهر بس
+  const marketing = profile.role === 'marketing';
+  const printEdit = usePerms().grant('print_templates', 'edit') && !marketing;
   // ?tab=tech وغيرها (من القايمة الجانبية): التبويب ده يفتح على طول
   const [params] = useSearchParams();
   const [tab, setTab] = useState(owner ? 'shop' : 'appearance');
   const wanted = params.get('tab');
   // البند 14: الإعدادات بتتحفظ على السيرفر، فمن غير نت بتتقفل بهدوء (إلا المظهر، ده على الجهاز) وبتتفتح لوحدها
   const online = useOnline();
-  const tabs = (owner ? ['shop', 'app', 'branches', 'roles', 'payments', 'tech', 'ledger', 'inventory', 'alerts', 'lists', 'print', 'printers', 'checks', 'catalog', 'security', 'messages', 'extras', 'backup', 'appearance'] : [...(printEdit ? ['printers'] : []), 'alerts', 'appearance']) as string[];
+  const tabs = (owner ? ['shop', 'app', 'branches', 'roles', 'payments', 'tech', 'ledger', 'inventory', 'alerts', 'lists', 'print', 'printers', 'checks', 'catalog', 'security', 'messages', 'extras', 'backup', 'appearance'] : [...(printEdit ? ['printers'] : []), ...(marketing ? [] : ['alerts']), 'appearance']) as string[];
   // تبويب مش موجود (رابط قديم متحفوظ): يفضل على الافتراضي بدل صفحة فاضية
   const known = !!wanted && tabs.includes(wanted);
   useEffect(() => {

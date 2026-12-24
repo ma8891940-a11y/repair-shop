@@ -62,7 +62,8 @@ test('اقتراحات تاريخ المحل والشراء ودليل الأع�
   await expect(page.getByTestId('purchase-hints')).toContainText('+5');
   await page.getByTestId('purchase-hints-apply').click();
   const buy = page.getByRole('dialog');
-  await expect(buy).toContainText('بطارية A35');
+  await expect(buy.getByTestId('line-item')).toHaveValue('بطارية A35');
+  await expect(buy.getByLabel('الكمية').first()).toHaveValue('5');
   await page.keyboard.press('Escape');
 
   // 4) الفني: دليل الأعطال في صفحة الجهاز

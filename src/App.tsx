@@ -191,7 +191,7 @@ function PreloadAfterSplash({ enabled }: { enabled: boolean }) {
   return null;
 }
 
-/** مدير التسويق: الإعدادات (المظهر والتنبيهات) بس، ومفيش لوحة تحكم لدوره. أي رابط تاني بيرجّعه لها */
+/** مدير التسويق: الإعدادات (المظهر) بس، ومفيش لوحة تحكم لدوره. أي رابط تاني بيرجّعه لها */
 function MarketingRoutes() {
   return (
     <Routes>
