@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { CalendarRange, Send } from 'lucide-react';
 import { rpc, type Position } from '../ledgerApi';
+import { useBranch } from '../branch';
 import { financeNumbers } from '../../lib/assistPayloads';
 import { cairoDay, cairoDayEnd, cairoDayStart } from '../../lib/dates';
 import { Button } from '../../ui/Button';
@@ -18,6 +19,7 @@ const posNumbers = (p: Position) => financeNumbers({ cash: p.cash, receivables: 
  */
 export function FinanceAssist({ p, period }: { p: Position | undefined; period: string }) {
   const { t } = useTranslation();
+  const br = useBranch();
   const allowed = useAssistAllowed('finance');
   const server = useAssistServer();
   const [q, setQ] = useState('');
@@ -46,8 +48,8 @@ export function FinanceAssist({ p, period }: { p: Position | undefined; period: 
       const today = cairoDay(new Date());
       const day = (n: number) => cairoDay(new Date(cairoDayStart(today).getTime() - n * 86_400_000 + 12 * 3_600_000));
       const [now, prev] = await Promise.all([
-        rpc<Position>('financial_position', { p_from: cairoDayStart(day(6)).toISOString(), p_to: cairoDayEnd(today).toISOString() }),
-        rpc<Position>('financial_position', { p_from: cairoDayStart(day(13)).toISOString(), p_to: cairoDayEnd(day(7)).toISOString() }),
+        rpc<Position>('financial_position', { p_from: cairoDayStart(day(6)).toISOString(), p_to: cairoDayEnd(today).toISOString(), p_branch: br.filter }),
+        rpc<Position>('financial_position', { p_from: cairoDayStart(day(13)).toISOString(), p_to: cairoDayEnd(day(7)).toISOString(), p_branch: br.filter }),
       ]).catch(() => [null, null] as const);
       r = now ? await askAssistant('finance_week', { numbers: posNumbers(now), previous: prev ? posNumbers(prev) : {} }) : ({ ok: false, error: 'unavailable' } as const);
     }

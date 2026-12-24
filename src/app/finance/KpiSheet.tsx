@@ -7,6 +7,7 @@ import { useMe } from '../auth';
 import { usePerms } from '../perms';
 import { useLoad } from '../useLoad';
 import { rpc, sortCashboxes, useAccountName, type Position, type StockRow } from '../ledgerApi';
+import { useBranch } from '../branch';
 import { ExportMenu } from '../exporting';
 import { useFormat } from '../../i18n/format';
 import { toLatinDigits } from '../../lib/digits';
@@ -37,6 +38,7 @@ export function KpiSheet({ kpi, onClose, p, range, query, page }: { kpi: KpiKey 
   const { t } = useTranslation();
   const f = useFormat();
   const { shop } = useMe();
+  const br = useBranch();
   const full = usePerms().grant('private_finance');
   const accName = useAccountName();
   const [q, setQ] = useState('');
@@ -46,7 +48,7 @@ export function KpiSheet({ kpi, onClose, p, range, query, page }: { kpi: KpiKey 
 
   const { data, error, loading, reload } = useLoad(async (): Promise<Row[]> => {
     if (!kpi || !p) return [];
-    const args = { p_from: range.from.toISOString(), p_to: range.to.toISOString() };
+    const args = { p_from: range.from.toISOString(), p_to: range.to.toISOString(), p_branch: br.filter };
     if (kpi === 'cash') return sortCashboxes(p.cashboxes).map((cb) => ({ id: cb.id, label: accName(cb), group: t(`payments.${cb.method}`, { defaultValue: cb.method }), amount: Number(cb.balance), to: `/finance/cashbox/${cb.id}${query}` }));
     if (kpi === 'receivables' || kpi === 'payables') {
       const kinds = kpi === 'receivables' ? ['customers'] : balanceKinds(full).filter((k) => k !== 'customers');
@@ -69,7 +71,7 @@ export function KpiSheet({ kpi, onClose, p, range, query, page }: { kpi: KpiKey 
       { id: 'assets', label: t('fin.eq.assets'), group: t('fin.eq.assets'), amount: Number(e.assets) },
       { id: 'liabilities', label: t('fin.eq.liabilities'), group: t('fin.eq.liabilities'), amount: -Number(e.liabilities) },
     ];
-  }, [kpi, p, range.from.getTime(), range.to.getTime()]);
+  }, [kpi, p, range.from.getTime(), range.to.getTime(), br.filter]);
 
   const groups = useMemo(() => [...new Set((data ?? []).map((r) => r.group))], [data]);
   const needle = toLatinDigits(q.trim()).toLowerCase();
