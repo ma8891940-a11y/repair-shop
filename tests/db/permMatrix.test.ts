@@ -157,7 +157,7 @@ d('(34) مصفوفة الصلاحيات', () => {
     ['issue_report', `select * from issue_report($1, $2)`, [FROM, TO], [M, A]],
     ['models_report', `select * from models_report($1, $2)`, [FROM, TO], [M, A]],
     ['inventory_summary', `select inventory_summary($1, $2)`, [FROM, TO], [M, A]],
-    ['tech_report (المحل كله)', `select * from tech_report($1, $2)`, [FROM, TO], []],
+    ['tech_report', `select * from tech_report($1, $2)`, [FROM, TO], [M, A]],
     ['cashbox_daily (المحل كله)', `select * from cashbox_daily($1, $2)`, [FROM, TO], []],
     // الشيكات
     ['cheques_list', `select * from cheques_list()`, [], [M, A]],
