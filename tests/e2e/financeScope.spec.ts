@@ -15,6 +15,8 @@ test('الوضع المالي: حقوق الملكية للمحل كله في ك
   await registerShop(page, email, 'محل تجريبي', { branches: [{ name: MAIN }, { name: MAADI }] });
   const shot = async (p: Page, name: string, at?: string) => {
     if (at) await p.getByTestId(at).evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    // العدّاد يوصل لآخر رقم قبل الصورة
+    await p.waitForFunction(() => [...document.querySelectorAll('.glass.lift .num [aria-label]')].every((e) => e.textContent === e.getAttribute('aria-label')));
     await p.waitForTimeout(300);
     await p.screenshot({ path: `test-results/screens/${info.project.name}-scope-${name}.png`, animations: 'disabled' });
   };
