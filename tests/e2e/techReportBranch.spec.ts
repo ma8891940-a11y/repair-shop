@@ -69,9 +69,6 @@ test('التقارير: إيراد الفني للفرع المختار بس، �
   const read = async (p: Page, key: string) => {
     const tech = p.getByTestId('report-tech');
     await expect(tech).toBeVisible();
-    // المقاس بيتثبّت تاني قبل الصورة: من غيره صورة الموبايل بتطلع مصغّرة
-    await p.setViewportSize({ ...size, height: size.height - 1 });
-    await p.setViewportSize(size);
     await p.waitForTimeout(800);
     await tech.evaluate((e) => e.scrollIntoView({ block: 'center' }));
     await p.screenshot({ path: `test-results/screens/${info.project.name}-tech-${key}.png`, animations: 'disabled' });
@@ -89,19 +86,24 @@ test('التقارير: إيراد الفني للفرع المختار بس، �
     console.log('TECH', key, JSON.stringify(got));
     return got;
   };
+  // محاكاة الموبايل بتصغّر الصورة، فالقراءة والتصوير في صفحة عادية بنفس العرض (زي dayReportBranch)
+  const ctx = await browser.newContext({ storageState: await page.context().storageState(), baseURL: info.project.use.baseURL, viewport: size });
+  const own = await ctx.newPage();
+  await prefs(own, info);
   for (const [label, key, want] of [
     [MAIN, 'main', { أحمد: [2, 500], سامي: [0, 0] }],
     [MAADI, 'maadi', { أحمد: [1, 300], سامي: [1, 150] }],
     ['كل الفروع', 'all', { أحمد: [3, 800], سامي: [1, 150] }],
   ] as const) {
-    await page.goto('/#/finance');
-    await afterSplash(page);
-    await page.getByTestId('branch-switcher').selectOption({ label });
-    await page.goto('/#/reports');
-    await page.reload();
-    await afterSplash(page);
-    expect.soft(await read(page, key), key).toEqual(want);
+    await own.goto('/#/finance');
+    await afterSplash(own);
+    await own.getByTestId('branch-switcher').selectOption({ label });
+    await own.goto('/#/reports');
+    await own.reload();
+    await afterSplash(own);
+    expect.soft(await read(own, key), key).toEqual(want);
   }
+  await ctx.close();
 
   await M.page.setViewportSize(size);
   await M.page.goto('/#/reports');
