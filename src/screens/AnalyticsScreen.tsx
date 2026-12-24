@@ -229,7 +229,7 @@ export function AnalyticsScreen() {
   );
 }
 
-/** الفترة فيها عكس لقيد تاريخه قبل بدايتها؟ (بيقلل إيراد وتكلفة الفترة دي عن شغل مش بتاعها) */
+/** الفترة فيها عكس لقيد تاريخه قبل بدايتها؟ (ممكن يقلل إيراد وتكلفة الفترة دي بشغل مش بتاعها) */
 async function hasCrossPeriodReversal(from: string, to: string): Promise<boolean> {
   const page = 100; // عدد يكفي رابط الطلب
   for (let i = 0; ; i += page) {
