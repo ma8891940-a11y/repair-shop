@@ -240,7 +240,7 @@ export function AppShell() {
               </span>
             </button>
             <div className="ms-auto flex min-w-0 items-center gap-1 sm:gap-2">
-              {/* المكان ضيق: اسم الفرع بس اللي بيتقص، والأزرار بتفضل بحجمها */}
+              {/* الأزرار بتفضل بحجمها، واسم الفرع بياخد كل الباقي */}
               <BranchSwitcher className="min-w-0" />
               <div className="flex shrink-0 items-center gap-1 sm:gap-2">
                 {profile.role !== 'marketing' && <AttendanceButton compact />}
@@ -248,8 +248,13 @@ export function AppShell() {
                 <ConnectionBadge live={live} />
                 <div className="flex items-center md:hidden">
                   {profile.role !== 'marketing' && <ScreenAssist placement="header" />}
-                  <LangToggle className="!px-1.5" />
-                  <ThemeToggle />
+                  {/* بأكتر من فرع: مكانهم في "المزيد"، عشان اسم الفرع يبان كله */}
+                  {!br.multi && (
+                    <>
+                      <LangToggle />
+                      <ThemeToggle />
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -286,6 +291,12 @@ export function AppShell() {
         <Dialog open={more} onOpenChange={setMore} title={t('nav.more')}>
           <nav aria-label={t('nav.more')} className="flex flex-col gap-3">
             <MoreNav groups={groups} onPick={() => setMore(false)} />
+            {br.multi && (
+              <div className="flex items-center justify-center gap-2">
+                <LangToggle />
+                <ThemeToggle />
+              </div>
+            )}
             <button type="button" onClick={() => void signOut()} className="flex items-center justify-center gap-2 rounded-md border border-glass-border p-3 text-xs text-fg-2 hover:text-danger">
               <LogOut className="size-4 rtl:-scale-x-100" aria-hidden />
               {t('common.signOut')}

@@ -28,7 +28,7 @@ export function BranchSwitcher({ className }: { className?: string }) {
           searchOver={6}
           // من غير سهم وبهوامش أصغر على الموبايل: الشريط اللي فوق في الموبايل ما يعرضش (كان 16px أعرض والصفحة كلها بتتزحزح)
           chevron={false}
-          className="h-9 w-full max-w-[38vw] rounded-md bg-transparent pe-1 ps-7 text-sm text-fg focus:outline-none sm:max-w-[260px] sm:pe-3 sm:ps-8"
+          className="h-9 w-full max-w-full rounded-md bg-transparent pe-1 ps-7 text-sm text-fg focus:outline-none sm:max-w-[260px] sm:pe-3 sm:ps-8"
           data-testid="branch-switcher"
         >
           {owner && (
