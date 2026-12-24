@@ -7,18 +7,18 @@ const MAIN = 'جوالك';
 const MAADI = 'فرع المعادي';
 const plain = (s: string) => s.replace(/[\u2066-\u2069]/g, '');
 
-// حقوق الملكية للمحل كله زي المعادلة، وجملة النتيجة بإشارة المصروفات. نفس أرقام المحل التجريبي: المعادي باع 300 بتكلفة 400
-test('الوضع المالي: حقوق الملكية للمحل كله في كل الفروع، والمصروفات السالبة بإشارتها', async ({ page }, info) => {
+// جملة النتيجة بإشارة المصروفات: قيد عكسي لمصروف من الشهر اللي فات بيخلّي مصروفات الشهر بالسالب
+test('جملة النتيجة: المصروفات السالبة بإشارتها، والربح ما بيتغيّرش', async ({ page }, info) => {
   test.setTimeout(180_000);
   await prefs(page, info);
-  const email = uniq('scope');
+  const email = uniq('sentence');
   await registerShop(page, email, 'محل تجريبي', { branches: [{ name: MAIN }, { name: MAADI }] });
   const shot = async (p: Page, name: string, at?: string) => {
     if (at) await p.getByTestId(at).evaluate((e) => e.scrollIntoView({ block: 'center' }));
     // العدّاد يوصل لآخر رقم قبل الصورة
     await p.waitForFunction(() => [...document.querySelectorAll('.glass.lift .num [aria-label]')].every((e) => e.textContent === e.getAttribute('aria-label')));
     await p.waitForTimeout(300);
-    await p.screenshot({ path: `test-results/screens/${info.project.name}-scope-${name}.png`, animations: 'disabled' });
+    await p.screenshot({ path: `test-results/screens/${info.project.name}-sentence-${name}.png`, animations: 'disabled' });
   };
 
   const db = new pg.Client({ connectionString: DB });
@@ -44,10 +44,8 @@ test('الوضع المالي: حقوق الملكية للمحل كله في ك
   };
   await post(MAIN, 'capital', [['cash', 1000000], ['capital', -1000000]], 41);
   await post(MAIN, 'expense', [['expense', 54651], ['cash', -54651]], 40);
-  await post(MAIN, 'purchase', [['inventory', 40000], ['cash', -40000]]);
   await post(MAIN, 'sale', [['cash', 152225], ['revenue', -152225]]);
   await post(MAIN, 'expense', [['expense', 9000], ['cash', -9000]]);
-  for (let i = 0; i < 2; i++) await post(MAADI, 'sale', [['cash', 15000], ['revenue', -15000], ['cogs', 20000], ['inventory', -20000]]);
 
   const branch = (label: string) => page.getByTestId('branch-switcher').selectOption({ label });
   const sentence = page.getByTestId('result-sentence');
@@ -60,8 +58,9 @@ test('الوضع المالي: حقوق الملكية للمحل كله في ك
   // يوم عادي: المصروفات موجبة
   await open('/#/finance');
   await branch(MAIN);
+  await page.getByRole('radio', { name: 'النهارده' }).click();
   await expect(sentence).toContainText('1,432.25');
-  await shot(page, 'sentence-positive');
+  await shot(page, 'positive');
   expect.soft(plain(await sentence.innerText())).toContain('صافي ربح قدره 1,432.25 ج.م، من إيرادات قدرها 1,522.25 ج.م ومصروفات قدرها 90 ج.م');
 
   // قيد عكسي لمصروف من الشهر اللي فات: مصروفات الفترة بقت بالسالب
@@ -70,20 +69,10 @@ test('الوضع المالي: حقوق الملكية للمحل كله في ك
   const before = await totals();
   await open('/#/finance');
   await branch(MAIN);
+  await page.getByRole('radio', { name: 'الشهر' }).click();
   await expect(sentence).toContainText('1,978.76');
-  await shot(page, 'sentence-negative');
+  await shot(page, 'negative');
   expect.soft(plain(await sentence.innerText())).toContain('صافي ربح قدره 1,978.76 ج.م، من إيرادات قدرها 1,522.25 ج.م ومصروفات قدرها -456.51 ج.م');
-
-  // حقوق الملكية = الأصول − الالتزامات في كل عرض
-  const line = page.getByTestId('equity-equation');
-  for (const [label, profit, key] of [['كل الفروع', '1,878.76', 'all'], [MAIN, '1,978.76', 'main'], [MAADI, '100', 'maadi']]) {
-    await branch(label);
-    await expect(sentence).toContainText(profit);
-    await shot(page, `equity-${key}`, 'equity-panel');
-    console.log('EQUITY', key, plain(await line.innerText()));
-    expect.soft(await line.getAttribute('class'), label).toContain('text-ok');
-    expect.soft(plain(await page.getByTestId('equity-total').innerText()), label).toContain('11,332.25');
-  }
 
   await branch('كل الفروع');
   await open('/#/finance/trial');

@@ -69,7 +69,7 @@ export function FinanceScreen() {
     const args = { p_from: range.from.toISOString(), p_to: range.to.toISOString(), p_branch: br.filter };
     // الفترة اللي قبلها (للمقارنة في جملة النتيجة)
     const prev = previousRange(period, new Date());
-    const [one, daily, pp, whole] = await Promise.all([
+    const [p, daily, pp] = await Promise.all([
       rpc<Position>('financial_position', args),
       // الموظف اللي مش معاه كل الفروع: مفيش حركة يومية للمحل كله (الخطوط الصغيرة بس اللي بتختفي)
       rpc<{ cashbox: string; day: string; net: number }[]>('cashbox_daily', { p_from: args.p_from, p_to: args.p_to }).catch((e) => {
@@ -77,10 +77,7 @@ export function FinanceScreen() {
         return [];
       }),
       rpc<Position>('financial_position', { p_from: prev.from.toISOString(), p_to: prev.to.toISOString(), p_branch: br.filter }).catch(() => null),
-      // حقوق الملكية للمحل كله زي المعادلة، حتى والشاشة على فرع واحد
-      owner && br.filter ? rpc<Position>('financial_position', { ...args, p_branch: null }) : null,
     ]);
-    const p = whole ? { ...one, equation: whole.equation, equity_parts: whole.equity_parts } : one;
     const mine = new Set(p.cashboxes.map((c) => c.id));
     return { p, daily: br.filter ? daily.filter((d) => mine.has(d.cashbox)) : daily, prev: pp };
   }, [range.from.getTime(), range.to.getTime(), br.filter]);
