@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react';
 import { SelectMenu } from '../ui/SelectMenu';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowDownRight, ArrowUpRight, Target, ThumbsDown, ThumbsUp } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Info, Target, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { PageHeader, useLiveRefresh } from '../app/AppShell';
 import { rpc } from '../app/ledgerApi';
-import { useLoad } from '../app/useLoad';
+import { must, useLoad } from '../app/useLoad';
+import { supabase } from '../lib/supabase';
 import { useBranch } from '../app/branch';
 import { usePerms } from '../app/perms';
 import { useMe } from '../app/auth';
@@ -41,20 +42,24 @@ export function AnalyticsScreen() {
   const br = useBranch();
   const { profile } = useMe();
   const owner = profile.role === 'owner';
-  const full = usePerms().grant('private_finance');
+  const { grant } = usePerms();
+  const full = grant('private_finance');
+  // من غير صلاحية المالية القيود مقفولة، فمش هنعرف الفترة سليمة ولا لأ: الهامش ما بيتقيّمش
+  const books = grant('finance');
   const { period, range, set } = usePeriod();
   const [metric, setMetric] = useState<Metric>('revenue');
   const { data, error, reload } = useLoad(async () => {
     const prev = previousRange(period, new Date());
-    const [cur, pv, stale] = await Promise.all([
+    const [cur, pv, stale, crossPeriod] = await Promise.all([
       rpc<Record<string, unknown>[]>('branch_kpis', { p_from: range.from.toISOString(), p_to: range.to.toISOString() }),
       rpc<Record<string, unknown>[]>('branch_kpis', { p_from: prev.from.toISOString(), p_to: prev.to.toISOString() }),
       rpc<{ branch_id: string; item_id: string; name: string; qty: number; value: number; last_out: string | null }[]>('stale_items', { p_days: 60 }),
+      books && hasCrossPeriodReversal(range.from.toISOString(), range.to.toISOString()),
     ]);
     const c = cur.map(toNum);
     const p = pv.map(toNum);
-    return { rows: c.map(derive), prev: new Map(p.map((x) => [x.branch_id, derive(x)])), all: total(c), allPrev: total(p), stale };
-  }, [range.from.getTime(), range.to.getTime()]);
+    return { rows: c.map(derive), prev: new Map(p.map((x) => [x.branch_id, derive(x)])), all: total(c), allPrev: total(p), stale, crossPeriod };
+  }, [range.from.getTime(), range.to.getTime(), books]);
   useLiveRefresh(reload);
   const rows = useMemo(() => (data ? rank(data.rows) : []), [data]);
   const top = rows[0]?.branch_id;
@@ -95,6 +100,12 @@ export function AnalyticsScreen() {
         <Skeleton className="h-72" />
       ) : (
         <>
+          {data.crossPeriod && (
+            <p className="mb-3 flex items-start gap-1.5 text-xs text-fg-2" data-testid="an-cross-period">
+              <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              {t('analytics.crossPeriod')}
+            </p>
+          )}
           {/* المجموع */}
           <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
             {(['revenue', 'profit', 'margin', 'avgInvoice', 'devices_in'] as const).map((m) => {
@@ -148,7 +159,7 @@ export function AnalyticsScreen() {
           <div className="mt-4 grid gap-3 lg:grid-cols-2">
             {rows.map((k) => {
               const prev = data.prev.get(k.branch_id) ?? null;
-              const list = insights(k, data.all, prev, { top: rows.length > 1 && k.branch_id === top });
+              const list = insights(k, data.all, prev, { top: rows.length > 1 && k.branch_id === top, skipMargin: !books || data.crossPeriod });
               return (
                 <Panel key={k.branch_id} className="p-3" data-testid="an-branch">
                   <div className="mb-2 flex items-center gap-2">
@@ -216,6 +227,19 @@ export function AnalyticsScreen() {
       )}
     </div>
   );
+}
+
+/** الفترة فيها عكس لقيد تاريخه قبل بدايتها؟ (بيقلل إيراد وتكلفة الفترة دي عن شغل مش بتاعها) */
+async function hasCrossPeriodReversal(from: string, to: string): Promise<boolean> {
+  const page = 100; // عدد يكفي رابط الطلب
+  for (let i = 0; ; i += page) {
+    const rev = must(
+      await supabase.from('journal_entries').select('reverses_id').not('reverses_id', 'is', null).gte('occurred_at', from).lt('occurred_at', to).order('id').range(i, i + page - 1),
+    ) as { reverses_id: string }[];
+    if (!rev.length) return false;
+    if (must(await supabase.from('journal_entries').select('id').in('id', rev.map((r) => r.reverses_id)).lt('occurred_at', from).limit(1)).length) return true;
+    if (rev.length < page) return false;
+  }
 }
 
 function Delta({ v, better, small }: { v: number; better: boolean; small?: boolean }) {
