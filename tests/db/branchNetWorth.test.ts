@@ -33,7 +33,7 @@ const id = () => randomUUID();
 const tag = randomUUID().slice(0, 6);
 
 d('قيمة الفرع بعد نقل البضاعة (0101)', () => {
-  let O: string, main: string;
+  let O: string, main: string, item: string;
   const B2 = id();
   const pos = async (b: string | null) => {
     const p = (await as(O, `select financial_position(now() - interval '1 hour', now() + interval '1 hour', $1) p`, [b])).rows[0].p;
@@ -50,6 +50,7 @@ d('قيمة الفرع بعد نقل البضاعة (0101)', () => {
     const cash = async (b: string) => (await admin(`select id from accounts where shop_id = $1 and kind = 'cash' and method = 'cash' and branch_id = $2`, [shop, b])).rows[0].id;
     const [cash1, cash2] = [await cash(main), await cash(B2)];
     const [it, sup] = [id(), id()];
+    item = it;
     await as(O, `insert into items(id, shop_id, kind, name) values ($1, gen_random_uuid(), 'accessory', 'جراب')`, [it]);
     await as(O, `insert into suppliers(id, shop_id, name) values ($1, gen_random_uuid(), 'مورد')`, [sup]);
     // الرئيسي: رأس مال 10,000، واشترى 10 بـ 100 كاش، ونقل 4 للمعادي
@@ -74,5 +75,15 @@ d('قيمة الفرع بعد نقل البضاعة (0101)', () => {
   it('مجموع الفروع = المحل كله', async () => {
     const [m, b, all] = [await pos(main), await pos(B2), await pos(null)];
     for (const k of ['cash', 'inventory', 'payables', 'net_worth'] as const) expect(m[k] + b[k], k).toBe(all[k]);
+  });
+
+  it('عكس نقل البضاعة بيرجّع قيمة الفرعين زي ما كانت، والمحل كله ما بيتغيّرش', async () => {
+    const before = [await pos(main), await pos(B2), await pos(null)];
+    const e = (await as(O, `select transfer_stock($1, $2, 2, $3, $4) e`, [id(), item, main, B2], main)).rows[0].e;
+    expect((await pos(main)).net_worth).toBe(940000); // 960,000 − 2 × 10,000
+    expect((await pos(B2)).net_worth).toBe(75000);
+    expect(await pos(null)).toEqual(before[2]);
+    await as(O, `select reverse_entry($1, 'اتلغى')`, [e], main);
+    expect([await pos(main), await pos(B2), await pos(null)]).toEqual(before);
   });
 });
