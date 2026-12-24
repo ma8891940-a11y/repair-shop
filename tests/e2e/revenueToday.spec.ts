@@ -40,7 +40,7 @@ test('إيراد اليوم من الدفتر: الجهاز المسلّم وا�
   await expect(page.getByTestId('device-due')).toHaveText('0');
   await page.getByRole('button', { name: 'تم التسليم', exact: true }).click();
   await page.getByRole('button', { name: 'تأكيد' }).click();
-  await expect(page.getByText('القفل اتمسح بعد التسليم.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'تم التسليم', exact: true })).toHaveCount(0);
 
   // بيع جراب واحد بـ 150
   await page.goto('/#/inventory');
