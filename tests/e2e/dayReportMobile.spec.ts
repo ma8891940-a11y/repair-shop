@@ -37,7 +37,7 @@ test('تقرير اليوم على الموبايل: جدول التحصيل م�
     await page.evaluate(() => document.fonts.ready);
   };
   const shot = (name: string) => page.screenshot({ path: `test-results/screens/${info.project.name}-daymob-${name}.png`, fullPage: true, animations: 'disabled' });
-  /** كل كلمة ورقم في الجدول بمكانه الحقيقي: اللي فوق بعضه، واللي برّه الشاشة */
+  /** كل كلمة ورقم في الجدول بمكانه الحقيقي: اللي لازق أو فوق بعضه، واللي برّه عمود الورقة (الموبايل بيوسّع الصفحة لوحده، فعرض الشاشة ما ينفعش مقياس) */
   const bad = () =>
     table.evaluate((el) => {
       const seen: { s: string; r: DOMRect }[] = [];
@@ -48,9 +48,10 @@ test('تقرير اليوم على الموبايل: جدول التحصيل م�
         const r = g.getBoundingClientRect();
         if (r.width && w.currentNode.textContent!.trim()) seen.push({ s: w.currentNode.textContent!, r });
       }
-      const out = seen.filter(({ r }) => r.left < 0 || r.right > window.innerWidth).map((x) => `برّه: ${x.s}`);
+      const box = el.parentElement!.getBoundingClientRect();
+      const out = seen.filter(({ r }) => r.left < box.left - 1 || r.right > box.right + 1).map((x) => `برّه: ${x.s}`);
       seen.forEach((a, i) => seen.slice(i + 1).forEach((b) => {
-        if (a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 1 && b.r.top < a.r.bottom - 1) out.push(`${a.s} × ${b.s}`);
+        if (a.r.left < b.r.right + 2 && b.r.left < a.r.right + 2 && a.r.top < b.r.bottom - 1 && b.r.top < a.r.bottom - 1) out.push(`${a.s} × ${b.s}`);
       }));
       return out;
     });
