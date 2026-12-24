@@ -76,16 +76,11 @@ export function ReportsScreen() {
   const routeName = useRouteName();
   const dur = useDuration();
   const { period, range, set } = usePeriod();
-  const args = { p_from: range.from.toISOString(), p_to: range.to.toISOString() };
   // B: فلتر الفرع (null = كل الفروع)
-  const bargs = { ...args, p_branch: br.filter };
+  const bargs = { p_from: range.from.toISOString(), p_to: range.to.toISOString(), p_branch: br.filter };
   const { data, error, loading, reload } = useLoad(async () => {
     const [tech, issue, models, items] = await Promise.all([
-      // الموظف اللي مش معاه كل الفروع: تقرير الفنيين على مستوى المحل كله مش ليه (الباقي بفرعه)
-      rpc<TechRow[]>('tech_report', args).catch((e) => {
-        if (profile.role === 'owner') throw e;
-        return [] as TechRow[];
-      }),
+      rpc<TechRow[]>('tech_report', bargs),
       rpc<IssueRow[]>('issue_report', bargs),
       rpc<{ kind: 'model' | 'route'; label: string; devices: number }[]>('models_report', bargs),
       rpc<StockRow[]>('items_stock', br.multi && br.view === 'all' ? { p_all: true } : {}),
