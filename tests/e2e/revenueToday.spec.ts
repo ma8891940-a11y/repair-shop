@@ -68,6 +68,8 @@ test('إيراد اليوم من الدفتر: الجهاز المسلّم وا�
   console.log('LEDGER', JSON.stringify(lines), 'revenue', net('revenue'), 'expenses', net('expense'));
 
   await page.goto('/#/');
+  await page.reload(); // من غير تنبيهات البيع والتسليم فوق الكروت
+  await afterSplash(page);
   const revenue = card(page, 'إيراد اليوم').locator('.num').first();
   const profit = card(page, 'ربح اليوم').locator('.num').first();
   await expect(profit).toContainText('1,460.75');
@@ -76,7 +78,7 @@ test('إيراد اليوم من الدفتر: الجهاز المسلّم وا�
   const size = page.viewportSize()!;
   for (const [w, h] of [[390, 844], [1280, 800]]) {
     await page.setViewportSize({ width: w, height: h });
-    await card(page, 'ربح اليوم').scrollIntoViewIfNeeded();
+    await card(page, 'ربح اليوم').evaluate((e) => e.scrollIntoView({ block: 'center' }));
     await page.waitForTimeout(500);
     await shot(`cards-${w}`);
   }
