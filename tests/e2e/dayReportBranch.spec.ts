@@ -10,15 +10,16 @@ const cairoDay = (daysAgo: number) => new Date(Date.now() - daysAgo * 86_400_000
 const plain = (x: string) => x.replace(/[\u2066-\u2069]/g, '');
 
 // نفس أرقام المحل التجريبي: يوم 13/12 جوالك باع 800 ورجّع 300، والمعادي باع 300، والنهارده كله على جوالك
-test('تقرير اليوم: الإيرادات والمصروفات للفرع المختار بس، ومجموع الأيام = الأرباح والخسائر', async ({ page }, info) => {
+test('تقرير اليوم: الإيرادات والمصروفات للفرع المختار بس، ومجموع الأيام = الأرباح والخسائر', async ({ page, browser }, info) => {
   test.setTimeout(300_000);
   await prefs(page, info);
   // بنمسك اللي بيتطبع فعلًا، مش اللي على الشاشة بس
-  await page.addInitScript(() => {
+  const catchPrint = () => {
     window.print = () => {
       (window as unknown as { printed?: string }).printed = document.querySelector('article')!.innerText;
     };
-  });
+  };
+  await page.addInitScript(catchPrint);
   const email = uniq('daybr');
   await registerShop(page, email, 'محل تجريبي', { branches: [{ name: MAIN }, { name: MAADI }] });
 
@@ -106,4 +107,27 @@ test('تقرير اليوم: الإيرادات والمصروفات للفرع 
   await expect(page.getByText('4,582.25').first()).toBeVisible();
   expect.soft(sum).toBe(458225);
   await sheet('4,303.08', 'main');
+
+  // جهاز من غير نسخة محفوظة للفروع: لو تحميلها فشل ما يطبعش، ولو اتأخر يستنى ويطبع أرقام الفرع
+  const ctx = await browser.newContext({ storageState: await page.context().storageState(), baseURL: info.project.use.baseURL });
+  const p2 = await ctx.newPage();
+  await prefs(p2, info);
+  await p2.addInitScript(catchPrint);
+  await p2.route('**/rest/v1/branches*', (r) => r.abort());
+  const answered = p2.waitForResponse((r) => r.url().includes('/rpc/day_cash_report'));
+  await p2.goto(`/#/print/day/${cairoDay(PAST)}`);
+  await answered;
+  await p2.waitForTimeout(3000);
+  expect.soft(await p2.evaluate(() => (window as unknown as { printed?: string }).printed ?? null), 'الفروع فشلت').toBeNull();
+  await p2.unroute('**/rest/v1/branches*');
+  await p2.route('**/rest/v1/branches*', async (r) => {
+    await new Promise((ok) => setTimeout(ok, 2500));
+    await r.continue();
+  });
+  await p2.reload();
+  await p2.waitForFunction(() => !!(window as unknown as { printed?: string }).printed);
+  const late = plain(await p2.evaluate(() => (window as unknown as { printed: string }).printed));
+  console.log('LATE', late.includes(MAADI), /الإجمالي\s+(-?[\d,.]+)/.exec(late)![1]);
+  expect.soft(/الإجمالي\s+(-?[\d,.]+)/.exec(late)![1], 'الفروع اتأخرت').toBe('500');
+  await ctx.close();
 });

@@ -612,8 +612,8 @@ export function DayReportPrint() {
     ]);
     return { p, pl, cash, branch: br.filter };
   }, [day, br.filter]);
-  // الطباعة بتبدأ لوحدها: نستنى الفروع، وأرقام الفرع المختار نفسه، عشان ما تطلعش بأرقام المحل كله
-  const ready = br.ready && !!data && data.branch === br.filter;
+  // الطباعة بتبدأ لوحدها: نستنى الفروع (ولو تحميلها فشل ما نطبعش)، وأرقام الفرع المختار نفسه، عشان ما تطلعش بأرقام المحل كله
+  const ready = br.ready && br.all.length > 0 && !!data && data.branch === br.filter;
   const Line = ({ label, value, bold }: { label: string; value: string; bold?: boolean }) => (
     <tr className={bold ? 'font-bold' : ''}>
       <td className="py-0.5">{label}</td>
