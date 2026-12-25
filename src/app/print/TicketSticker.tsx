@@ -77,7 +77,8 @@ export function TicketSticker({ kind, st, data, shop, qr, testid = 'sticker' }: 
     <div key={key} style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: mm(0.3), ...(key !== 'total' ? divider : {}) }}>
       {label(text)}
       <span data-testid={`sticker-${key}`} style={{ ...one, fontSize: mm(3.6), fontWeight: 700 }}>
-        <span dir="ltr" style={{ fontVariantNumeric: 'tabular-nums' }}>{n == null ? '—' : f.money(n)}</span> {f.currency(shop.currency)}
+        {/* من غير تكلفة: القيمة فاضية، والمسافة بتحفظ ارتفاع السطر */}
+        {n == null ? '\u00a0' : <><span dir="ltr" style={{ fontVariantNumeric: 'tabular-nums' }}>{f.money(n)}</span> {f.currency(shop.currency)}</>}
       </span>
     </div>
   );

@@ -92,15 +92,15 @@ export function PrintSendPanel({ deviceId, autoRun = false, className }: { devic
   const { get } = useTemplates();
 
   const { data } = useLoad(async () => {
-    const d = must(await supabase.from('devices').select('id, order_no, brand, model, status, tracking_token, customer_id').eq('id', deviceId).maybeSingle()) as {
-      id: string; order_no: string; brand: string; model: string; status: DeviceStatus; tracking_token: string; customer_id: string;
+    const d = must(await supabase.from('devices').select('id, order_no, brand, model, status, tracking_token, customer_id, est_minutes').eq('id', deviceId).maybeSingle()) as {
+      id: string; order_no: string; brand: string; model: string; status: DeviceStatus; tracking_token: string; customer_id: string; est_minutes: number | null;
     } | null;
     if (!d) return null;
     const c = must(await supabase.from('customers').select('id, name, phone').eq('id', d.customer_id).maybeSingle()) as { id: string; name: string; phone: string } | null;
     return { d, c };
   }, [deviceId]);
   const target: MessageTarget | null = data?.c
-    ? { deviceId, customerId: data.c.id, customerName: data.c.name, phone: data.c.phone, orderNo: data.d.order_no, device: `${data.d.brand} ${data.d.model}`, status: data.d.status, token: data.d.tracking_token, cost: null }
+    ? { deviceId, customerId: data.c.id, customerName: data.c.name, phone: data.c.phone, orderNo: data.d.order_no, device: `${data.d.brand} ${data.d.model}`, status: data.d.status, token: data.d.tracking_token, cost: null, etaMinutes: data.d.est_minutes }
     : null;
   const vars = useMessageVars(target);
 

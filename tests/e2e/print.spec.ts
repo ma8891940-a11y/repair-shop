@@ -1,5 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { afterSplash, fillAmount, prefs, registerShop, uniq } from './helpers';
+import { randomUUID } from 'node:crypto';
+import pg from 'pg';
+import { afterSplash, fillAmount, prefs, quickIntake, registerShop, uniq } from './helpers';
+
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 
 // S5 (تعديل صاحب المشروع): استيكر صغير وبسيط بمقاسات، و"طباعة وإرسال" في شاشة الاستلام نفسها وصفحة الجهاز
 const PRESETS = ['30x20', '38x25', '40x30', '50x25', '50x30', '58x40', '60x40'];
@@ -190,3 +194,122 @@ test('طباعة وإرسال في شاشة الاستلام: التلقائي �
   await expect(inv.getByTestId('invoice-due')).toContainText('0');
   await expect(inv).toContainText('الضمان');
 });
+
+for (const lang of ['ar', 'en'] as const) {
+  test(`جهاز من غير تكلفة ولا مدة (${lang}): الفاتورة "في انتظار التسعير"، واستيكر التسليم فاضي، والواتساب من غير جملة المدة، وكله بيرجع بعد التسعير`, async ({ page, browser }, info) => {
+    test.setTimeout(240_000);
+    const ar = lang === 'ar';
+    const wait = ar ? 'في انتظار الفحص والتسعير' : 'Awaiting inspection and pricing';
+    const eta = ar ? 'المدة المتوقعة' : 'Expected time';
+    await prefs(page, info);
+    const email = uniq('empty');
+    await registerShop(page, email, 'محل تجريبي');
+    const device = await quickIntake(page, `010${String(Date.now()).slice(-8)}`, 'عميل تجريبي');
+    const id = device.split('/devices/')[1];
+
+    // من غير محاكاة الموبايل، عشان الصور بعرضها الحقيقي
+    const mobile = info.project.name.startsWith('mobile');
+    const ctx = await browser.newContext({ storageState: await page.context().storageState(), baseURL: info.project.use.baseURL, viewport: { width: mobile ? 390 : 1280, height: 900 }, isMobile: false, deviceScaleFactor: 1 });
+    const p = await ctx.newPage();
+    await prefs(p, info, { lang });
+    await p.addInitScript(() => {
+      (window as unknown as { __opened: string[] }).__opened = [];
+      window.open = ((u: string) => {
+        (window as unknown as { __opened: string[] }).__opened.push(String(u));
+        return {} as Window;
+      }) as typeof window.open;
+    });
+    const shot = async (name: string) => {
+      for (const width of mobile ? [360, 390] : [1280]) {
+        await p.setViewportSize({ width, height: 900 });
+        await p.screenshot({ path: `test-results/screens/${info.project.name}-empty-${lang}-${name}-${width}.png`, animations: 'disabled' });
+      }
+    };
+    const inv = p.getByTestId('print-invoice');
+    const out = p.getByTestId('sticker');
+    /** رسالة الاستلام من زرار واتساب في صفحة الجهاز */
+    const received = async (name: string) => {
+      await p.goto(`/#/devices/${id}`);
+      await afterSplash(p);
+      await p.getByRole('button', { name: ar ? 'واتساب' : 'WhatsApp', exact: true }).first().click();
+      const dlg = p.getByRole('dialog');
+      await dlg.locator('select').selectOption('received');
+      await expect(dlg.locator('textarea')).toHaveValue(/#\/t\//);
+      await shot(name);
+      const text = await dlg.locator('textarea').inputValue();
+      await p.keyboard.press('Escape');
+      await expect(dlg).toHaveCount(0);
+      return text;
+    };
+    /** نفس الرسالة من زرار "طباعة وإرسال" */
+    const sent = async () => {
+      const n = await p.evaluate(() => (window as unknown as { __opened: string[] }).__opened.length);
+      await p.getByTestId('print-send').getByTestId('ps-whatsapp').click();
+      await expect.poll(() => p.evaluate(() => (window as unknown as { __opened: string[] }).__opened.length)).toBe(n + 1);
+      return decodeURIComponent((await p.evaluate(() => (window as unknown as { __opened: string[] }).__opened)).at(-1)!);
+    };
+
+    // 1) من غير تكلفة ولا مدة
+    await p.goto(`/#/print/invoice/${id}`);
+    await expect(inv.getByTestId('invoice-paid')).toBeVisible();
+    await shot('invoice-none');
+    await expect.soft(inv.getByTestId('invoice-total')).toHaveText(wait);
+    await expect.soft(inv.getByTestId('invoice-due')).toHaveText(wait);
+
+    await p.goto(`/#/print/sticker/${id}`);
+    await expect(out).toHaveAttribute('data-kind', 'intake');
+    await expect(out.getByTestId('sticker-money')).toHaveCount(0);
+    await p.goto(`/#/print/sticker-out/${id}`);
+    await expect(out).toHaveAttribute('data-kind', 'delivery');
+    await shot('sticker-none');
+    // العنوان موجود والقيمة فاضية (من غير شرطة ولا عملة)
+    await expect.soft(out.getByTestId('sticker-money')).toContainText(ar ? 'الإجمالي:' : 'Total:');
+    await expect.soft(out.getByTestId('sticker-total')).toHaveText(/^\s*$/);
+    await expect.soft(out.getByTestId('sticker-due')).toHaveText(/^\s*$/);
+    await expect.soft(out.getByTestId('sticker-paid')).toContainText('0');
+
+    for (const text of [await received('wa-none'), await sent()]) {
+      expect.soft(text).not.toContain(eta);
+      expect.soft(text).not.toMatch(/[:.] ?\.| {2}/);
+      expect.soft(text).toContain('#/t/');
+    }
+
+    // 2) القالب الحر للفاتورة وللاستيكر: نفس القيم
+    const db = new pg.Client({ connectionString: DB });
+    await db.connect();
+    try {
+      const shop = Object.values((await db.query('select shop_id from profiles where email = $1', [email])).rows[0])[0];
+      await db.query(`select set_config('request.jwt.claims', json_build_object('sub', id, 'role', 'authenticated')::text, false) from profiles where email = $1`, [email]);
+      const field = (key: string, y: number) => ({ key, x: 2, y, w: 36, h: 10, font: 'sans', pt: 6, align: 'start', bold: false, cap: true });
+      const tpl = (doc: string, w: number, h: number) =>
+        db.query(`insert into print_templates(id, shop_id, doc, name, mode, blocks, layout, is_default) values ($1, $2, $3, 'حر', 'free', '[]', $4, true)`, [randomUUID(), shop, doc, JSON.stringify({ paper: { kind: 'custom', w, h }, fields: [field('price', 2), field('remaining', 12)] })]);
+      await tpl('invoice', 210, 297);
+      await tpl('sticker', 40, 30);
+      for (const [doc, value] of [['invoice', wait], ['sticker', '']] as const) {
+        await p.goto(`/#/print/${doc}/${id}`);
+        for (const key of ['price', 'remaining']) {
+          const f = p.locator(`[data-field=${key}]`);
+          await expect(f).toBeVisible();
+          // العنوان وبعده القيمة
+          await expect.soft(f, `${doc} ${key}`).toHaveText(value ? new RegExp(`: ${wait}$`) : /:\s*$/);
+        }
+      }
+      await db.query('update print_templates set deleted_at = now() where shop_id = $1', [shop]);
+      // 3) بتكلفة نهائية ومدة: كل الأرقام والجملة زي الأول
+      await db.query(`insert into device_costs(id, shop_id, device_id, final_cost) values ($1, $2, $3, 70000) on conflict (device_id) do update set final_cost = 70000`, [randomUUID(), shop, id]);
+      await db.query('update devices set est_minutes = 120 where id = $1', [id]);
+    } finally {
+      await db.end();
+    }
+    await p.goto(`/#/print/invoice/${id}`);
+    await expect(inv.getByTestId('invoice-total')).toContainText('700.00');
+    await expect(inv.getByTestId('invoice-due')).toContainText('700.00');
+    await shot('invoice-cost');
+    await p.goto(`/#/print/sticker-out/${id}`);
+    await expect(out.getByTestId('sticker-total')).toContainText('700.00');
+    await expect(out.getByTestId('sticker-due')).toContainText('700.00');
+    await shot('sticker-cost');
+    for (const text of [await received('wa-eta'), await sent()]) expect.soft(text).toMatch(new RegExp(`${eta}: [^.:]+\\. `));
+    await ctx.close();
+  });
+}
