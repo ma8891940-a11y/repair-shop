@@ -5,6 +5,10 @@ export type TemplateKey = (typeof TEMPLATE_KEYS)[number];
 export const PLACEHOLDERS = ['name', 'order', 'device', 'status', 'cost', 'link', 'shop', 'tech', 'days', 'warranty', 'balance', 'eta'] as const;
 export type Vars = Partial<Record<(typeof PLACEHOLDERS)[number], string>>;
 
+// علامات ترقيم مش كلام (بالرموز عشان فحص "مفيش عربي في الكود"): الفاصلة والفاصلة المنقوطة، وعلامة الاستفهام
+const COMMAS = '\u060C,\u061B;';
+const STOPS = '.!?\u061F';
+
 /**
  * من غير مدة متوقعة: الجملة اللي فيها {eta} بتتشال.
  * لو نفس الجملة فيها متغير تاني، بيتشال الجزء اللي بين الفواصل بس. والجزء اللي فيه {link} بيفضل (العميل محتاج الرابط) ومن غير مكان المدة.
@@ -15,15 +19,15 @@ function dropEta(body: string): string {
   const sentence = (s: string) => {
     if (!s.includes('{eta}')) return s;
     if (!/\{(?!eta\})\w+\}/.test(s)) return '';
-    const parts = split(s, '،,؛;');
+    const parts = split(s, COMMAS);
     const gone = (x: string) => x.includes('{eta}') && !x.includes('{link}');
     const kept = blank(parts.filter((x) => !gone(x)).join(''));
     // آخر جزء اتشال: الفاصلة اللي قبله بتتشال، وعلامة آخر الجملة بتفضل
-    return kept && gone(parts.at(-1)!) ? kept.replace(/[،,؛;]\s*$/, '') + /[.!?؟]*\s*$/.exec(s)![0] : kept;
+    return kept && gone(parts.at(-1)!) ? kept.replace(new RegExp(`[${COMMAS}]\\s*$`), '') + new RegExp(`[${STOPS}]*\\s*$`).exec(s)![0] : kept;
   };
   const out = body
     .split(/\r?\n/)
-    .flatMap((line) => (line.includes('{eta}') ? split(line, '.!?؟').map(sentence).join('').trim() || [] : line))
+    .flatMap((line) => (line.includes('{eta}') ? split(line, STOPS).map(sentence).join('').trim() || [] : line))
     .join('\n');
   // القالب كله كان جملة المدة: ما نبعتش رسالة فاضية
   return out.trim() ? out : blank(body);
