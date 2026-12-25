@@ -18,8 +18,17 @@ test('مدير التسويق: القايمة ← واتساب ← العميل 
     await db.query('set local session_replication_role = replica');
     const row = (await db.query(`update devices set status = 'delivered', delivered_at = now() - interval '200 days' where id = $1 returning shop_id, customer_id`, [devId])).rows[0];
     await db.query(`update customers set marketing_ok = true where id = $1`, [row.customer_id]);
-    await db.query(`insert into message_templates(id, shop_id, key, body) values (gen_random_uuid(), $1, 'marketing', 'قالب المحل يا {name}')`, [row.shop_id]);
+    await db.query(`insert into message_templates(id, shop_id, key, body) values (gen_random_uuid(), $1, 'marketing', E'قالب المحل يا {name}\\nتابع جهازك: {link}')`, [row.shop_id]);
     await db.query('commit');
+
+    // صاحب المحل: نفس اللوحة في لوحة التحكم برابط لملف العميل، وكل القوالب
+    await page.goto('/#/');
+    const own = page.getByTestId('marketing-due');
+    await expect(own.getByRole('link')).toContainText('عميل التذكير');
+    await own.getByRole('button', { name: 'ابعت تذكير' }).click();
+    await expect(page.getByRole('dialog').locator('select option')).toHaveCount(8);
+    await expect(page.getByRole('dialog').getByRole('textbox')).toHaveValue(/تابع جهازك:\nhttp.*#\/t\//);
+    await page.keyboard.press('Escape');
 
     await page.goto('/#/users');
     const em = uniq('mkt');
@@ -71,9 +80,10 @@ test('مدير التسويق: القايمة ← واتساب ← العميل 
     }
     await ctx.close();
 
-    // الإرسال: نص قالب المحل، وضغطتين ورا بعض بيتسجلوا مرة واحدة
+    // الإرسال: نص قالب المحل (سطر الرابط الفاضي مش موجود)، وقالب التسويق بس في القايمة، وضغطتين ورا بعض بيتسجلوا مرة واحدة
     await M.ctx.route(/wa\.me|whatsapp/, (r) => r.fulfill({ body: 'ok' }));
     await m.getByRole('button', { name: 'ابعت تذكير' }).click();
+    await expect(m.getByRole('dialog').locator('select option')).toHaveText(['تذكير تسويقي']);
     await expect(m.getByRole('dialog').getByRole('textbox')).toHaveValue('قالب المحل يا عميل');
     await m.getByRole('button', { name: 'افتح واتساب' }).dblclick();
     await expect(panel).toContainText('مفيش عملاء عليهم تذكير دلوقتي');

@@ -7,7 +7,9 @@ export type Vars = Partial<Record<(typeof PLACEHOLDERS)[number], string>>;
 
 /** بيملا القالب: {name} و{order}... وأي متغير مش موجود بيتشال من غير ما يسيب أقواس */
 export function fillTemplate(body: string, vars: Vars): string {
-  const filled = body
+  // من غير رابط: السطر اللي فيه {link} بيختفي كله (إلا لو القالب كله سطر واحد: ما نبعتش رسالة فاضية)
+  const noLink = vars.link ? '' : body.split('\n').filter((l) => !l.includes('{link}')).join('\n');
+  const filled = (noLink.trim() ? noLink : body)
     .replace(/\{(\w+)\}/g, (_, k: string) => (k in vars ? (vars[k as keyof Vars] ?? '') : ''))
     .replace(/[ \t]{2,}/g, ' ')
     .trim();

@@ -136,7 +136,8 @@ export function WhatsAppDialog({ open, onOpenChange, target, initial }: { open: 
       <div className="flex flex-col gap-3">
         <Field label={t('wa.template')}>
           <Select value={key} onChange={(e) => setKey(e.target.value as TemplateKey)}>
-            {TEMPLATE_KEYS.map((k) => (
+            {/* مدير التسويق: قالب التسويق بس (باقي القوالب محتاجة بيانات مش عنده، والتسجيل "تسويق" دايمًا) */}
+            {(profile.role === 'marketing' ? (['marketing'] as const) : TEMPLATE_KEYS).map((k) => (
               <option key={k} value={k}>
                 {t(`wa.keys.${k}`)}
               </option>
