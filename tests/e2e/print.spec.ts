@@ -239,10 +239,12 @@ for (const lang of ['ar', 'en'] as const) {
       return dlg.locator('textarea').inputValue();
     };
     /** نفس الرسالة من زرار "طباعة وإرسال" */
-    const sent = async () => {
+    const sent = async (reload = true) => {
       // النافذة مفتوحة وبتسأل قبل القفل (القالب اتغيّر)
-      await p.reload();
-      await afterSplash(p);
+      if (reload) {
+        await p.reload();
+        await afterSplash(p);
+      }
       const n = await p.evaluate(() => (window as unknown as { __opened: string[] }).__opened.length);
       await p.getByTestId('print-send').getByTestId('ps-whatsapp').click();
       await expect.poll(() => p.evaluate(() => (window as unknown as { __opened: string[] }).__opened.length)).toBe(n + 1);
@@ -274,6 +276,12 @@ for (const lang of ['ar', 'en'] as const) {
       expect.soft(text).toContain('#/t/');
     }
 
+    // المدة اتحطت في نفس الصفحة: الزرار بياخدها من غير ما الصفحة تتحمّل
+    const fresh = p.waitForResponse((r) => r.request().method() === 'GET' && r.url().includes('/rest/v1/devices?') && r.url().includes('customer_id%2Cest_minutes'));
+    await p.locator('select:has(option[value="4320"])').selectOption('120');
+    await fresh;
+    await expect.poll(() => sent(false), { timeout: 10_000 }).toMatch(new RegExp(`${eta}: [^.:]+\\. `));
+
     // 2) القالب الحر للفاتورة وللاستيكر: نفس القيم
     const db = new pg.Client({ connectionString: DB });
     await db.connect();
@@ -295,9 +303,8 @@ for (const lang of ['ar', 'en'] as const) {
         }
       }
       await db.query('update print_templates set deleted_at = now() where shop_id = $1', [shop]);
-      // 3) بتكلفة نهائية ومدة: كل الأرقام والجملة زي الأول
+      // 3) بتكلفة نهائية (والمدة اتحطت فوق): كل الأرقام والجملة زي الأول
       await db.query(`insert into device_costs(id, shop_id, device_id, final_cost) values ($1, $2, $3, 70000) on conflict (device_id) do update set final_cost = 70000`, [randomUUID(), shop, id]);
-      await db.query('update devices set est_minutes = 120 where id = $1', [id]);
     } finally {
       await db.end();
     }

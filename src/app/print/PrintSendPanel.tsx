@@ -77,7 +77,7 @@ const ICON: Record<PrintAction, typeof Printer> = { thermal: ScrollText, paper: 
  * ورسالة واتساب للعميل برابط التتبع. كل زرار بضغطة واحدة وجنبه علامة إنه اتعمل.
  * autoRun: بعد الاستلام، اللي متعلّم في الإعدادات ← الطباعة بيتعمل لوحده بالترتيب.
  */
-export function PrintSendPanel({ deviceId, autoRun = false, className }: { deviceId: string; autoRun?: boolean; className?: string }) {
+export function PrintSendPanel({ deviceId, estMinutes, autoRun = false, className }: { deviceId: string; /** لما المدة تتغير في صفحة الجهاز، الرسالة تاخد الجديدة */ estMinutes?: number | null; autoRun?: boolean; className?: string }) {
   const { t } = useTranslation();
   const f = useFormat();
   const { shop, profile } = useMe();
@@ -98,7 +98,7 @@ export function PrintSendPanel({ deviceId, autoRun = false, className }: { devic
     if (!d) return null;
     const c = must(await supabase.from('customers').select('id, name, phone').eq('id', d.customer_id).maybeSingle()) as { id: string; name: string; phone: string } | null;
     return { d, c };
-  }, [deviceId]);
+  }, [deviceId, estMinutes]);
   const target: MessageTarget | null = data?.c
     ? { deviceId, customerId: data.c.id, customerName: data.c.name, phone: data.c.phone, orderNo: data.d.order_no, device: `${data.d.brand} ${data.d.model}`, status: data.d.status, token: data.d.tracking_token, cost: null, etaMinutes: data.d.est_minutes }
     : null;

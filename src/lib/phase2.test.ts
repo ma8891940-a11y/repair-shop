@@ -24,7 +24,15 @@ describe('قوالب واتساب', () => {
     // جملة واحدة فيها متغيرات تانية: جزء المدة بس
     expect(fillTemplate('جهازك {device} عندنا، المدة {eta}، تابعه من {link}', { device: 'A35', link: 'L' })).toBe('جهازك A35 عندنا، تابعه من\nL');
     expect(fillTemplate('جهازك {device} عندنا، والمدة {eta}.', { device: 'A35' })).toBe('جهازك A35 عندنا.');
-    expect(fillTemplate('جهازك {device} هيخلص خلال {eta} يا {name}', { device: 'A35', name: 'منى' })).toBe('جهازك A35 هيخلص خلال يا منى');
+    // المدة ومتغير تاني في نفس الجزء: الجزء كله بيتشال
+    expect(fillTemplate('أهلًا {name}. جهازك {device} هيخلص خلال {eta}.', { device: 'A35', name: 'منى' })).toBe('أهلًا منى.');
+    expect(fillTemplate('استلمنا {device}، ورقمه {order} والمدة {eta}، تابعه: {link}', { device: 'A35', order: '7', link: 'L' })).toBe('استلمنا A35، تابعه:\nL');
+    // الرابط ما بيتشالش أبدًا، والأقواس الفاضية ما بتفضلش
+    expect(fillTemplate('تابعه ({eta}) من {link}', { link: 'L' })).toBe('تابعه من\nL');
+    // القالب كله جملة واحدة فيها المدة: ما نبعتش رسالة فاضية
+    expect(fillTemplate('جهازك {device} هيخلص خلال {eta}.', { device: 'A35' })).toBe('جهازك A35 هيخلص خلال.');
+    // سطور ويندوز
+    expect(fillTemplate('أهلًا {name}. المدة: {eta}. تابعه {link}\r\n{shop}', { name: 'منى', link: 'L', shop: 'محل' })).toBe('أهلًا منى. تابعه\nL\nمحل');
   });
   it('رابط wa.me بالصيغة الدولية والرسالة متشفرة', () => {
     expect(waLink('٠١٠١٢٣٤٥٦٧٨', 'جهازك جاهز & شكرًا')).toBe(`https://wa.me/201012345678?text=${encodeURIComponent('جهازك جاهز & شكرًا')}`);

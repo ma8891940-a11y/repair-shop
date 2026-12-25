@@ -6,23 +6,27 @@ export const PLACEHOLDERS = ['name', 'order', 'device', 'status', 'cost', 'link'
 export type Vars = Partial<Record<(typeof PLACEHOLDERS)[number], string>>;
 
 /**
- * من غير مدة متوقعة: الجملة اللي فيها {eta} بتتشال كلها.
- * لو نفس الجملة فيها متغير تاني (زي {link}) بيتشال الجزء اللي بين الفواصل بس، عشان الرابط أو الاسم ما يضيعوش معاها.
+ * من غير مدة متوقعة: الجملة اللي فيها {eta} بتتشال.
+ * لو نفس الجملة فيها متغير تاني، بيتشال الجزء اللي بين الفواصل بس. والجزء اللي فيه {link} بيفضل (العميل محتاج الرابط) ومن غير مكان المدة.
  */
 function dropEta(body: string): string {
   const split = (text: string, ends: string) => text.match(new RegExp(`.+?(?:[${ends}]+(?=\\s|$)|$)\\s*`, 'g')) ?? [];
-  const onlyEta = (x: string) => x.includes('{eta}') && !/\{(?!eta\})\w+\}/.test(x);
+  const blank = (x: string) => x.replace(/\s*\(\s*\{eta\}\s*\)|\s*\{eta\}/g, '');
   const sentence = (s: string) => {
-    if (onlyEta(s)) return '';
+    if (!s.includes('{eta}')) return s;
+    if (!/\{(?!eta\})\w+\}/.test(s)) return '';
     const parts = split(s, '،,؛;');
-    const kept = parts.filter((x) => !onlyEta(x)).join('');
+    const gone = (x: string) => x.includes('{eta}') && !x.includes('{link}');
+    const kept = blank(parts.filter((x) => !gone(x)).join(''));
     // آخر جزء اتشال: الفاصلة اللي قبله بتتشال، وعلامة آخر الجملة بتفضل
-    return onlyEta(parts.at(-1) ?? '') ? kept.replace(/[،,؛;]\s*$/, '') + /[.!?؟]*\s*$/.exec(s)![0] : kept;
+    return kept && gone(parts.at(-1)!) ? kept.replace(/[،,؛;]\s*$/, '') + /[.!?؟]*\s*$/.exec(s)![0] : kept;
   };
-  return body
-    .split('\n')
+  const out = body
+    .split(/\r?\n/)
     .flatMap((line) => (line.includes('{eta}') ? split(line, '.!?؟').map(sentence).join('').trim() || [] : line))
     .join('\n');
+  // القالب كله كان جملة المدة: ما نبعتش رسالة فاضية
+  return out.trim() ? out : blank(body);
 }
 
 /** بيملا القالب: {name} و{order}... وأي متغير مش موجود بيتشال من غير ما يسيب أقواس */
