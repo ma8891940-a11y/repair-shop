@@ -51,7 +51,9 @@ export function DashboardScreen() {
     const day = cairoDay(new Date());
     return rpc<Position>('financial_position', { p_from: cairoDayStart(day).toISOString(), p_to: cairoDayEnd(day).toISOString(), p_branch: br.filter });
   }, [profile.role, br.filter]);
-  const { data, error, loading, reload, stale } = useLoad(
+  // فرع الأجهزة: زي br.filter، وكمان للموظف اللي ليه فرع واحد في محل بفروع (الجهاز اللي اتبعت لفرع تاني يختفي من عنده)
+  const branch = br.all.length > 1 && br.view !== 'all' ? br.view : null;
+  const { data, error, loading: fetching, reload, stale } = useLoad(
     async () => {
       const since = new Date(Date.now() - 14 * 86_400_000).toISOString();
       const [rows, events] = await Promise.all([
@@ -66,10 +68,12 @@ export function DashboardScreen() {
       ]);
       return { rows: must(rows) as Row[], events: must(events) as (StatusEvent & { device_id: string })[] };
     },
-    [br.filter],
-    // "كل الفروع" والمحل بفرع واحد بنفس المفتاح القديم، عشان النسخة المحفوظة على الجهاز تفضل شغالة من غير نت
-    { pollMs: 120_000, cacheKey: `dashboard:${profile.id}${br.filter ? `:${br.filter}` : ''}` },
+    [branch],
+    // نسخة واحدة لكل الفروع (التصفية تحت)، عشان تبديل الفرع يشتغل من غير نت. v2: النسخ القديمة مفيهاش الفرع
+    { pollMs: 120_000, cacheKey: `dashboard:v2:${profile.id}` },
   );
+  // لحد ما الفروع تتعرف: من غير ما أرقام المحل كله تظهر لحظة مكان أرقام الفرع
+  const loading = fetching || !br.ready;
 
   // تحديث لحظي: أي تغيير في الأجهزة أو الأسعار أو الحالات بيحدّث اللوحة
   useLiveRefresh(reload);
@@ -77,10 +81,10 @@ export function DashboardScreen() {
 
   const now = new Date();
   // الجهاز اللي في الطريق بيتحسب على الفرع المستلم بس، فمجموع الفروع = كل الفروع
-  const rows = (data?.rows ?? []).filter((d) => !br.filter || (d.transfer_to ?? d.branch_id) === br.filter);
+  const rows = (data?.rows ?? []).filter((d) => !branch || (d.transfer_to ?? d.branch_id) === branch);
   const ids = new Set(rows.map((d) => d.id));
   const stats = data ? computeDashboard(rows, now) : null;
-  const series = data ? computeSeries(rows, br.filter ? data.events.filter((e) => ids.has(e.device_id)) : data.events, now) : null;
+  const series = data ? computeSeries(rows, branch ? data.events.filter((e) => ids.has(e.device_id)) : data.events, now) : null;
   const active = rows.filter((d) => d.status !== 'delivered');
   const late = active.filter((d) => isLate(d, now)).slice(0, 6);
   const ready = active.filter((d) => d.status === 'ready').slice(0, 6);
