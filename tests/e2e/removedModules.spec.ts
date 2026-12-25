@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { activateInvite, afterSplash, noHorizontalScroll, prefs, registerShop, uniq } from './helpers';
 
 // المساعد والفيديوهات والمجتمع اتشالوا: مفيش بند ليهم في أي قايمة، والرابط القديم المحفوظ بيفتح الرئيسية
-// (مدير التسويق ملوش لوحة تحكم أصلًا، فبيروح للإعدادات)
+// (مدير التسويق ملوش لوحة تحكم أصلًا، فبيروح لتذكيرات التسويق)
 const OLD = ['assistant', 'videos', 'community'];
 const NAMES = /المساعد|الفيديوهات|المجتمع/;
 
@@ -54,7 +54,7 @@ test('الروابط القديمة بتفتح الرئيسية لكل الأد�
   for (const [role, heading, url] of [
     ['reception', 'لوحة التحكم', /#\/$/],
     ['technician', 'لوحة التحكم', /#\/$/],
-    ['marketing', 'الإعدادات', /#\/settings$/],
+    ['marketing', 'تذكيرات التسويق', /#\/marketing$/],
   ] as const) {
     await page.goto('/#/users');
     const em = uniq(role);
@@ -68,7 +68,10 @@ test('الروابط القديمة بتفتح الرئيسية لكل الأد�
     await oldLinksLand(S.page, heading, url);
     await noEntries(S.page, mobile);
     // مدير التسويق: المظهر بس (الطابعات والتنبيهات السيرفر بيرفضهم لدوره)
-    if (role === 'marketing') await expect(S.page.getByRole('tab')).toHaveText(['المظهر']);
+    if (role === 'marketing') {
+      await openFresh(S.page, 'settings');
+      await expect(S.page.getByRole('tab')).toHaveText(['المظهر']);
+    }
     await noHorizontalScroll(S.page);
     await S.ctx.close();
   }

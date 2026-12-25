@@ -154,6 +154,22 @@ d('قواعد المواصفات (0021)', () => {
     expect(list).not.toContain(no);
     expect(list).not.toContain(recent);
     await expect(as(tech, `select * from marketing_due()`)).rejects.toThrow(/E_FORBIDDEN/);
+    // مدير التسويق (0103): نفس صفوف الاستقبال (من غير كود التتبع)، ومحل تاني ما بيشوفش منها حاجة
+    const mkt = await staff(owner, 'mkt', 'marketing');
+    const all = `select * from marketing_due()`;
+    expect((await as(mkt, all)).rows).toEqual((await as(rec, all)).rows.map((r) => ({ ...r, tracking_token: null })));
+    // حد الـ 180 يوم في القاعدة نفسها لمدير التسويق، والاستقبال زي ما هو (من 30)
+    const from30 = async (u: string) => (await as(u, `select customer_id from marketing_due(30)`)).rows.map((r) => r.customer_id);
+    expect(await from30(rec)).toContain(recent);
+    expect(await from30(mkt)).not.toContain(recent);
+    const owner2 = await user(`r21-o2-${tag}@s.test`);
+    await as(owner2, `select bootstrap_account('تاني', 'محل تاني')`);
+    expect((await as(await staff(owner2, 'mkt2', 'marketing'), all)).rows).toEqual([]);
+    // بعد ما مدير التسويق يسجّل التذكير، العميل بيختفي عند الاتنين.
+    const logId = (await as(mkt, `select log_marketing_message($1, 'تذكير') v`, [devs[yes]])).rows[0].v;
+    for (const u of [mkt, rec]) expect((await as(u, all)).rows.map((r) => r.customer_id)).not.toContain(yes);
+    await admin(`update message_log set deleted_at = now() where id = $1`, [logId]);
+    expect(await due()).toContain(yes);
     // بعد ما اتبعتله تذكير، ما يظهرش تاني
     await as(rec, `insert into message_log(id, shop_id, device_id, customer_id, template_key, body) values ($1, gen_random_uuid(), $2, $3, 'marketing', 'تذكير')`, [id(), devs[yes], yes]);
     expect(await due()).not.toContain(yes);

@@ -51,7 +51,7 @@ async function staff(owner: string, name: string, role: string) {
   return u;
 }
 
-let A = { owner: '', rec: '', tech: '', shop: '' };
+let A = { owner: '', rec: '', tech: '', mkt: '', shop: '' };
 let B = { owner: '', rec: '', tech: '', mkt: '', shop: '' };
 let devA = '';
 let tokenA = '';
@@ -68,7 +68,7 @@ d('المراجعة الأمنية الشاملة', () => {
     db = new pg.Client({ connectionString: url });
     await db.connect();
     const a = await makeShop('seca', true);
-    A = { owner: a.owner, rec: a.rec, tech: a.tech, shop: a.shop };
+    A = { owner: a.owner, rec: a.rec, tech: a.tech, mkt: a.mkt, shop: a.shop };
     B = await makeShop('secb', true);
     // محل A فيه شغل في أغلب الجداول
     const cash = (await as(A.owner, `select id from accounts where code = 'cash_cash'`)).rows[0].id;
@@ -204,7 +204,7 @@ d('المراجعة الأمنية الشاملة', () => {
     for (const who of [A.rec, A.tech]) {
       for (const [sql, params] of calls) await expect(as(who, sql, params), sql).rejects.toThrow(/E_FORBIDDEN|permission denied|E_NO_SHOP/);
     }
-    // مدير التسويق ملوش محل في الصلاحيات العادية خالص
+    // مدير التسويق: تذكيرات التسويق بس (0103)، ومفيش فلوس ولا تقارير ولا نسخ احتياطي ولا إدارة
     for (const [sql, params] of calls) await expect(as(B.mkt, sql, params), `mkt ${sql}`).rejects.toThrow(/E_FORBIDDEN|permission denied|E_NO_SHOP/);
     // جداول الفلوس المباشرة
     for (const t of ['journal_entries', 'journal_lines', 'drawer_closings', 'purchases', 'stock_moves']) {
@@ -214,5 +214,70 @@ d('المراجعة الأمنية الشاملة', () => {
     // الاستقبال ما يشوفش غير خزنة الكاش (عشان تقفل الدرج)، ومن غير أرصدة
     const accs = (await as(A.rec, `select type from accounts`)).rows.map((r) => r.type);
     expect(new Set(accs)).toEqual(new Set(['asset']));
+  });
+
+  it('مدير التسويق (0103): التذكيرات والتسجيل وقراية القوالب بس، والجداول نفسها مقفولة عليه في محله', async () => {
+    const cust = (await admin(`select customer_id from devices where id = $1`, [devA])).rows[0].customer_id;
+    await as(A.rec, `select set_device_passcode($1, 'pin', '4821')`, [devA]);
+    const old = (await admin(`select status, delivered_at from devices where id = $1`, [devA])).rows[0];
+    const raw = async (sql: string, params: unknown[]) => {
+      await admin('begin');
+      await admin('set local session_replication_role = replica');
+      await admin(sql, params);
+      await admin('commit');
+    };
+    const setDev = (status: string, at: unknown) => raw(`update devices set status = $2, delivered_at = $3 where id = $1`, [devA, status, at]);
+    await setDev('delivered', new Date(Date.now() - 200 * 86400e3));
+    try {
+      const due = (await as(A.mkt, `select * from marketing_due()`)).rows;
+      expect(due.map((x) => x.device_id)).toEqual([devA]);
+      expect(Object.keys(due[0]).sort()).toEqual(['brand', 'customer_id', 'customer_name', 'delivered_at', 'device_id', 'issue', 'model', 'order_no', 'phone', 'tracking_token']);
+      // كود التتبع بيفتح صفحة فيها التكلفة: فاضي للدور ده، وموجود للاستقبال
+      expect(due[0].tracking_token).toBeNull();
+      expect((await as(A.rec, `select tracking_token from marketing_due()`)).rows).toEqual([{ tracking_token: tokenA }]);
+      // محل تاني: لا بيشوف ولا بيسجّل
+      expect((await as(B.mkt, `select * from marketing_due()`)).rows).toEqual([]);
+      await expect(as(B.mkt, `select log_marketing_message($1, 'x')`, [devA])).rejects.toThrow(/E_NOT_FOUND/);
+      // حساب عليه تحقق بخطوتين ولسه ما عدّاش الخطوة التانية: ولا حاجة (زي باقي الأدوار في 0047)
+      const factor = id();
+      await admin(`insert into auth.mfa_factors(id, user_id, status) values ($1, $2, 'verified')`, [factor, A.mkt]);
+      await expect(as(A.mkt, `select * from marketing_due()`)).rejects.toThrow(/E_FORBIDDEN/);
+      await expect(as(A.mkt, `select log_marketing_message($1, 'x')`, [devA])).rejects.toThrow(/E_FORBIDDEN/);
+      expect((await as(A.mkt, `select 1 from message_templates`)).rowCount).toBe(0);
+      await admin(`delete from auth.mfa_factors where id = $1`, [factor]);
+      // محل موقوف
+      await raw(`update shops set suspended_at = now() where id = $1`, [A.shop]);
+      await expect(as(A.mkt, `select * from marketing_due()`)).rejects.toThrow(/E_FORBIDDEN/);
+      await raw(`update shops set suspended_at = null where id = $1`, [A.shop]);
+
+      await expect(as(A.tech, `select log_marketing_message($1, 'x')`, [devA])).rejects.toThrow(/E_FORBIDDEN/);
+      await expect(as(null, `select log_marketing_message($1, 'x')`, [devA])).rejects.toThrow(/permission denied/);
+      // ضغطتين في نفس اللحظة (اتصالين): التانية بتستنى الأولى وبتترفض، فالتسجيل مرة واحدة
+      const db2 = new pg.Client({ connectionString: url });
+      await db2.connect();
+      await db2.query('begin');
+      await db2.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: A.mkt, role: 'authenticated' })]);
+      await db2.query('set local role authenticated');
+      const log = (await db2.query(`select log_marketing_message($1, 'تذكير') v`, [devA])).rows[0].v;
+      const second = as(A.mkt, `select log_marketing_message($1, 'تذكير')`, [devA]).then(() => 'اتسجّل مرتين', (e: Error) => e.message);
+      await new Promise((ok) => setTimeout(ok, 500));
+      await db2.query('commit');
+      await db2.end();
+      expect(await second).toMatch(/E_NOT_FOUND/);
+      expect((await admin(`select shop_id, customer_id, template_key, body, sent_by from message_log where id = $1`, [log])).rows).toEqual([{ shop_id: A.shop, customer_id: cust, template_key: 'marketing', body: 'تذكير', sent_by: A.mkt }]);
+    } finally {
+      await setDev(old.status, old.delivered_at);
+    }
+    // الجداول نفسها: فيها بيانات فعلًا (حتى السجل اللي هو كتبه)، ومفيش ولا صف بيوصله
+    for (const t of ['customers', 'devices', 'device_passcodes', 'device_notes', 'device_costs', 'message_log', 'journal_entries', 'profiles']) {
+      expect((await admin(`select 1 from ${t} where shop_id = $1 limit 1`, [A.shop])).rowCount, `${t} فيه بيانات`).toBe(1);
+      expect(await as(A.mkt, `select 1 from ${t}`).then((r) => r.rowCount, (e: Error) => (/permission denied/.test(e.message) ? 0 : e.message)), t).toBe(0);
+    }
+    expect((await as(A.mkt, `update customers set name = 'x' returning 1`)).rowCount).toBe(0);
+    expect((await as(A.mkt, `update devices set issue = 'x' returning 1`)).rowCount).toBe(0);
+    // القوالب: قراية بس، وباقي الأدوار لسه بتقراها
+    for (const who of [A.mkt, A.owner, A.rec]) expect((await as(who, `select key from message_templates`)).rows).toEqual([{ key: 'received' }]);
+    expect((await as(A.mkt, `update message_templates set body = 'x' returning 1`)).rowCount).toBe(0);
+    await expect(as(A.mkt, `insert into message_templates(id, shop_id, key, body) values ($1, $2, 'marketing', 'x')`, [id(), A.shop])).rejects.toThrow(/row-level security/);
   });
 });

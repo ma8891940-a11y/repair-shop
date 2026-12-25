@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink, MessageCircle } from 'lucide-react';
 import { supabase } from '../lib/supabase';
@@ -97,11 +97,20 @@ export function WhatsAppDialog({ open, onOpenChange, target, initial }: { open: 
   }, [open, key, varsKey]);
 
   const link = target ? waLink(target.phone, text) : null;
+  // ضغطتين ورا بعض: واتساب يتفتح والرسالة تتسجل مرة واحدة
+  const sending = useRef(false);
 
   async function send() {
     if (!target || !link) return setErr(t('wa.noPhone'));
+    if (sending.current) return;
+    sending.current = true;
     window.open(link, '_blank', 'noopener');
-    const { error } = await supabase.from('message_log').insert({ id: crypto.randomUUID(), shop_id: profile.shop_id, device_id: target.deviceId, customer_id: target.customerId, template_key: key, body: text });
+    // مدير التسويق ما بيكتبش في الجدول مباشرة (الـ RLS)، فالتسجيل بدالة 0103
+    const { error } =
+      profile.role === 'marketing'
+        ? await supabase.rpc('log_marketing_message', { p_device: target.deviceId, p_body: text })
+        : await supabase.from('message_log').insert({ id: crypto.randomUUID(), shop_id: profile.shop_id, device_id: target.deviceId, customer_id: target.customerId, template_key: key, body: text });
+    sending.current = false;
     if (error) toast({ tone: 'warn', title: errorMessage(error) });
     else toast({ tone: 'ok', title: t('wa.logged') });
     onOpenChange(false);
@@ -127,7 +136,8 @@ export function WhatsAppDialog({ open, onOpenChange, target, initial }: { open: 
       <div className="flex flex-col gap-3">
         <Field label={t('wa.template')}>
           <Select value={key} onChange={(e) => setKey(e.target.value as TemplateKey)}>
-            {TEMPLATE_KEYS.map((k) => (
+            {/* مدير التسويق: قالب التسويق بس (باقي القوالب محتاجة بيانات مش عنده، والتسجيل "تسويق" دايمًا) */}
+            {(profile.role === 'marketing' ? (['marketing'] as const) : TEMPLATE_KEYS).map((k) => (
               <option key={k} value={k}>
                 {t(`wa.keys.${k}`)}
               </option>

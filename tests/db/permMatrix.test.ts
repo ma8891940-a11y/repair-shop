@@ -37,8 +37,11 @@ const tag = randomUUID().slice(0, 6);
 const FROM = new Date(Date.now() - 86400_000).toISOString();
 const TO = new Date(Date.now() + 86400_000).toISOString();
 const DENIED = /E_FORBIDDEN|permission denied|row-level security/;
+// مدير التسويق ملوش محل في الصلاحيات العادية (E_NO_SHOP)، والتلات دوال دول الجهاز نفسه "مش موجود" بالنسبة له
+const deniedMkt = (name: string, e: string) => DENIED.test(e) || /E_NO_SHOP/.test(e) || (['device_parts', 'set_route', 'apply_status_lww'].includes(name) && /E_NOT_FOUND/.test(e));
 const ROLES = ['reception', 'branch_manager', 'technician', 'cashier', 'accountant'] as const;
-type Role = (typeof ROLES)[number];
+/** مدير التسويق: دور لوحده من غير صلاحيات في الجدول، وكل دالة في المصفوفة لازم ترفضه إلا التذكيرات */
+type Role = (typeof ROLES)[number] | 'marketing';
 
 d('(34) مصفوفة الصلاحيات', () => {
   let O = '';
@@ -87,6 +90,10 @@ d('(34) مصفوفة الصلاحيات', () => {
     const em2 = `pm-t2-${tag}@p.test`;
     await as(O, `insert into staff_invites(shop_id, email, full_name, role, branch_ids) values (gen_random_uuid(), $1, 'فني تاني', 'technician', $2)`, [em2, [main]]);
     tech2 = await user(em2);
+    const em3 = `pm-mkt-${tag}@p.test`;
+    await as(O, `insert into staff_invites(shop_id, email, full_name, role) values (gen_random_uuid(), $1, 'تسويق', 'marketing')`, [em3]);
+    U.marketing = await user(em3);
+    await as(U.marketing, `select bootstrap_account('تسويق')`);
     await as(tech2, `select bootstrap_account('فني تاني')`);
 
     E.capital = (await as(O, `select owner_capital($1, $2, 5000000, 'سبب اختبار') e`, [capital, cash])).rows[0].e;
@@ -143,6 +150,7 @@ d('(34) مصفوفة الصلاحيات', () => {
   const T: Role = 'technician';
   const C: Role = 'cashier';
   const A: Role = 'accountant';
+  const MKT: Role = 'marketing';
 
   // [الاسم، الاستعلام، المدخلات، مين مسموحله غير صاحب المحل]
   const matrix = (): [string, string, unknown[], Role[]][] => [
@@ -196,7 +204,7 @@ d('(34) مصفوفة الصلاحيات', () => {
     ['send_device', `select send_device($1, $2)`, [dev, B2], [R, M]],
     ['use_part (فني مش جهازه)', `select use_part($1, $2, $3)`, [id(), dev, item], []],
     ['deliver_on_credit', `select deliver_on_credit($1)`, [dev], []],
-    ['marketing_due', `select * from marketing_due()`, [], [R, M]],
+    ['marketing_due', `select * from marketing_due()`, [], [R, M, MKT]],
     // صاحب المحل بس
     ['export_backup', `select export_backup()`, [], []],
     ['owner_capital', `select owner_capital($1, $2, 100, 'سبب اختبار')`, [id(), cash], []],
@@ -227,9 +235,9 @@ d('(34) مصفوفة الصلاحيات', () => {
       const own = await tryAs(O, sql, params);
       // التسليم بالآجل: الجهاز لسه مش "جاهز"، فصاحب المحل بيعدّي الصلاحية ويقف عند الانتقال
       if (own && own !== 'E_BAD_TRANSITION') wrong.push(`owner ${name}: ${own}`);
-      for (const r of ROLES) {
+      for (const r of [...ROLES, MKT]) {
         const e = await tryAs(U[r], sql, params);
-        if (allowed.includes(r) ? e !== null : e === null || !DENIED.test(e)) wrong.push(`${r} ${name}: ${e ?? 'اتنفذت'}`);
+        if (allowed.includes(r) ? e !== null : e === null || !(r === MKT ? deniedMkt(name, e) : DENIED.test(e))) wrong.push(`${r} ${name}: ${e ?? 'اتنفذت'}`);
       }
     }
     expect(wrong).toEqual([]);
@@ -301,6 +309,14 @@ d('(34) مصفوفة الصلاحيات', () => {
       await admin(`update devices set status = 'delivered', delivered_at = now() - interval '200 days' where id = $1`, [devB]);
       expect((await as(O, `select device_id from marketing_due()`)).rows.map((x) => x.device_id)).toEqual([devB]);
       expect((await as(U.reception, `select device_id from marketing_due()`)).rows).toEqual([]);
+      // مدير التسويق للمحل كله، والتسجيل بنفس القايمة: الاستقبال ما يسجلش على جهاز فرع تاني
+      expect((await as(U.marketing, `select device_id from marketing_due()`)).rows).toEqual([{ device_id: devB }]);
+      const log = `select log_marketing_message($1, 'تذكير')`;
+      expect(await tryAs(U.marketing, log, [devB])).toBeNull();
+      expect(await tryAs(U.reception, log, [devB])).toMatch(/E_NOT_FOUND/);
+      for (const r of [T, C, A] as Role[]) expect(await tryAs(U[r], log, [devB]), r).toMatch(DENIED);
+      // جهاز مش في القايمة (عميله مش عليه تذكير)
+      expect(await tryAs(U.marketing, log, [dev])).toMatch(/E_NOT_FOUND/);
     } finally {
       await admin(`update devices set status = 'received', delivered_at = null where id = $1`, [devB]);
       await admin(`alter table devices enable trigger user`);

@@ -35,7 +35,10 @@ function dropEta(body: string): string {
 
 /** بيملا القالب: {name} و{order}... وأي متغير مش موجود بيتشال من غير ما يسيب أقواس */
 export function fillTemplate(body: string, vars: Vars): string {
-  const filled = (vars.eta ? body : dropEta(body))
+  // من غير رابط: السطر اللي فيه {link} بيختفي كله (إلا لو القالب كله سطر واحد: ما نبعتش رسالة فاضية)
+  const noLink = vars.link ? '' : body.split('\n').filter((l) => !l.includes('{link}')).join('\n');
+  const base = noLink.trim() ? noLink : body;
+  const filled = (vars.eta ? base : dropEta(base))
     .replace(/\{(\w+)\}/g, (_, k: string) => (k in vars ? (vars[k as keyof Vars] ?? '') : ''))
     .replace(/[ \t]{2,}/g, ' ')
     .trim();

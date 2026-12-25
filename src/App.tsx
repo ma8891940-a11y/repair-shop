@@ -68,11 +68,12 @@ const VoucherPrint = lazyScreen(() => import('./screens/finance/FinancePrint').t
 const SaleInvoicePrint = lazyScreen(() => import('./screens/finance/FinancePrint').then((m) => m.SaleInvoicePrint));
 const TablePrint = lazyScreen(() => import('./screens/TablePrint').then((m) => m.TablePrint));
 const AttendanceScreen = lazyScreen(() => import('./screens/AttendanceScreen').then((m) => m.AttendanceScreen));
+const MarketingScreen = lazyScreen(() => import('./screens/MarketingScreen').then((m) => m.MarketingScreen));
 const AdminScreen = lazyScreen(() => import('./screens/AdminScreen').then((m) => m.AdminScreen));
 
 /** الأساسية: لوحة التحكم، والأجهزة وتفاصيل الجهاز، والاستلام، والخزنة (الوضع المالي والدرج)، وشاشة الفني */
 const CORE = [AppShell, DashboardScreen, DevicesScreen, DeviceDetailScreen, IntakeScreen, FinanceScreen, DrawerScreen, WorkScreen];
-const REST = [CustomersScreen, CustomerProfileScreen, InventoryScreen, SettingsScreen, PrintScreen, TestPrint, StatementScreen, EntryScreen, BarcodePrint, OpeningScreen, PartnersScreen, BalancesScreen, ProfitScreen, VatReportScreen, ChequesScreen, TrialBalanceScreen, AnalyticsScreen, ReportsScreen, TeamScreen, AuditScreen, DayReportPrint, StatementPrint, VoucherPrint, SaleInvoicePrint, TablePrint, AttendanceScreen, AdminScreen];
+const REST = [CustomersScreen, CustomerProfileScreen, InventoryScreen, SettingsScreen, PrintScreen, TestPrint, StatementScreen, EntryScreen, BarcodePrint, OpeningScreen, PartnersScreen, BalancesScreen, ProfitScreen, VatReportScreen, ChequesScreen, TrialBalanceScreen, AnalyticsScreen, ReportsScreen, TeamScreen, AuditScreen, DayReportPrint, StatementPrint, VoucherPrint, SaleInvoicePrint, TablePrint, AttendanceScreen, AdminScreen, MarketingScreen];
 let preloaded = false;
 /** بعد الافتتاحية على طول: الأساسية مع بعض، وبعدها الباقي واحدة واحدة لما الجهاز يفضى (عشان كله يشتغل من غير نت كمان) */
 function preloadAll() {
@@ -191,13 +192,14 @@ function PreloadAfterSplash({ enabled }: { enabled: boolean }) {
   return null;
 }
 
-/** مدير التسويق: الإعدادات (المظهر) بس، ومفيش لوحة تحكم لدوره. أي رابط تاني بيرجّعه لها */
+/** مدير التسويق: تذكيرات التسويق والإعدادات (المظهر) بس، ومفيش لوحة تحكم لدوره. أي رابط تاني بيرجّعه للتذكيرات */
 function MarketingRoutes() {
   return (
     <Routes>
       <Route element={<AppShell />}>
+        <Route path="marketing" element={<MarketingScreen />} />
         <Route path="settings" element={<SettingsScreen />} />
-        <Route path="*" element={<Navigate to="/settings" replace />} />
+        <Route path="*" element={<Navigate to="/marketing" replace />} />
       </Route>
     </Routes>
   );
