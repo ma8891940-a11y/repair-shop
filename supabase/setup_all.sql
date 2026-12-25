@@ -1,7 +1,7 @@
 -- جوالك / Gawalak: إعداد قاعدة البيانات كاملة في خطوة واحدة.
 -- شغّل الملف ده مرة واحدة بس على مشروع Supabase جديد فاضي (SQL Editor ← New query ← الصق ← Run).
 -- الملف ده بيتولد تلقائيًا من supabase/migrations. ما تعدّلوش بإيدك: npm run db:setup-file
--- الملفات: 0001_phase1.sql, 0002_storage.sql, 0003_shop_profile_realtime.sql, 0004_error_codes.sql, 0005_device_passcode.sql, 0006_invite_name.sql, 0007_phase2_customer.sql, 0008_ledger.sql, 0009_tracking_guess_limit.sql, 0010_default_cashboxes.sql, 0011_finance_drilldown.sql, 0012_spec_completion.sql, 0013_tracking_ambiguous.sql, 0014_technicians.sql, 0015_offline_backup.sql, 0016_shop_identity.sql, 0017_growth.sql, 0018_account_state.sql, 0019_extras.sql, 0020_admin_paging.sql, 0021_spec_rules.sql, 0022_security_review.sql, 0023_restore.sql, 0024_signout.sql, 0025_integrity.sql, 0026_edit_delete.sql, 0027_inventory.sql, 0028_opening.sql, 0029_partners.sql, 0030_party_links.sql, 0031_partner_capital.sql, 0032_lists.sql, 0033_assistant.sql, 0034_branches.sql, 0035_lists_everywhere.sql, 0036_roles.sql, 0037_item_details.sql, 0038_roles_grant.sql, 0039_payment_plans.sql, 0040_branch_books.sql, 0041_analytics.sql, 0042_app_brand.sql, 0043_printing.sql, 0044_capture.sql, 0045_checklists.sql, 0046_master.sql, 0047_mfa.sql, 0048_used.sql, 0049_commissions.sql, 0050_insights.sql, 0051_demo.sql, 0052_catalog.sql, 0053_portal.sql, 0054_telegram.sql, 0055_eta_placeholder.sql, 0056_branch_features.sql, 0057_categories.sql, 0058_web_push.sql, 0059_counters_branch.sql, 0060_sale_lines.sql, 0061_attendance.sql, 0062_vat.sql, 0063_cheques.sql, 0064_day_report.sql, 0065_cheque_pending.sql, 0066_commission_net.sql, 0067_idem_lock.sql, 0068_stock_adjust.sql, 0069_sale_errors.sql, 0070_perm_matrix.sql, 0071_device_children.sql, 0072_sale_line_return.sql, 0073_shop_extras.sql, 0074_idem_cheque_plan.sql, 0075_delete_by_section.sql, 0076_debt_aging.sql, 0077_period_lock.sql, 0078_accountant_export.sql, 0079_purchase_orders.sql, 0080_stock_count.sql, 0081_repair_invoice.sql, 0082_order_prefix.sql, 0083_print_perm.sql, 0084_party_branch.sql, 0085_finance_branch.sql, 0086_finance_cards.sql, 0087_private_finance.sql, 0088_print_layout.sql, 0089_print_background.sql, 0090_print_versions.sql, 0091_print_sticker.sql, 0092_customer_debt.sql, 0093_customer_money.sql, 0094_pickup_date.sql, 0095_drawer_nonnegative.sql, 0096_bank_overdraft.sql, 0097_allow_negative.sql, 0098_print_full_design.sql, 0099_equity_scope.sql, 0100_tech_report_branch.sql, 0101_branch_net_worth.sql
+-- الملفات: 0001_phase1.sql, 0002_storage.sql, 0003_shop_profile_realtime.sql, 0004_error_codes.sql, 0005_device_passcode.sql, 0006_invite_name.sql, 0007_phase2_customer.sql, 0008_ledger.sql, 0009_tracking_guess_limit.sql, 0010_default_cashboxes.sql, 0011_finance_drilldown.sql, 0012_spec_completion.sql, 0013_tracking_ambiguous.sql, 0014_technicians.sql, 0015_offline_backup.sql, 0016_shop_identity.sql, 0017_growth.sql, 0018_account_state.sql, 0019_extras.sql, 0020_admin_paging.sql, 0021_spec_rules.sql, 0022_security_review.sql, 0023_restore.sql, 0024_signout.sql, 0025_integrity.sql, 0026_edit_delete.sql, 0027_inventory.sql, 0028_opening.sql, 0029_partners.sql, 0030_party_links.sql, 0031_partner_capital.sql, 0032_lists.sql, 0033_assistant.sql, 0034_branches.sql, 0035_lists_everywhere.sql, 0036_roles.sql, 0037_item_details.sql, 0038_roles_grant.sql, 0039_payment_plans.sql, 0040_branch_books.sql, 0041_analytics.sql, 0042_app_brand.sql, 0043_printing.sql, 0044_capture.sql, 0045_checklists.sql, 0046_master.sql, 0047_mfa.sql, 0048_used.sql, 0049_commissions.sql, 0050_insights.sql, 0051_demo.sql, 0052_catalog.sql, 0053_portal.sql, 0054_telegram.sql, 0055_eta_placeholder.sql, 0056_branch_features.sql, 0057_categories.sql, 0058_web_push.sql, 0059_counters_branch.sql, 0060_sale_lines.sql, 0061_attendance.sql, 0062_vat.sql, 0063_cheques.sql, 0064_day_report.sql, 0065_cheque_pending.sql, 0066_commission_net.sql, 0067_idem_lock.sql, 0068_stock_adjust.sql, 0069_sale_errors.sql, 0070_perm_matrix.sql, 0071_device_children.sql, 0072_sale_line_return.sql, 0073_shop_extras.sql, 0074_idem_cheque_plan.sql, 0075_delete_by_section.sql, 0076_debt_aging.sql, 0077_period_lock.sql, 0078_accountant_export.sql, 0079_purchase_orders.sql, 0080_stock_count.sql, 0081_repair_invoice.sql, 0082_order_prefix.sql, 0083_print_perm.sql, 0084_party_branch.sql, 0085_finance_branch.sql, 0086_finance_cards.sql, 0087_private_finance.sql, 0088_print_layout.sql, 0089_print_background.sql, 0090_print_versions.sql, 0091_print_sticker.sql, 0092_customer_debt.sql, 0093_customer_money.sql, 0094_pickup_date.sql, 0095_drawer_nonnegative.sql, 0096_bank_overdraft.sql, 0097_allow_negative.sql, 0098_print_full_design.sql, 0099_equity_scope.sql, 0100_tech_report_branch.sql, 0101_branch_net_worth.sql, 0102_drop_unused_modules.sql
 
 -- ============================== 0001_phase1.sql ==============================
 -- =====================================================================
@@ -4313,10 +4313,8 @@ begin
   foreach f in array array['marketing_shop_id()', 'shop_plan(uuid)'] loop
     execute format('revoke execute on function public.%s from public, anon, authenticated', f);
   end loop;
-  foreach f in array array['is_platform_admin()', 'member_shop_id()', 'member_role()', 'plan_usage()', 'add_video(uuid, text, text, uuid, text)',
-                           'review_video(uuid, boolean, integer, text)', 'community_post(uuid, text, text, uuid, text[])', 'community_report(uuid, text)',
-                           'community_feed(uuid, integer)', 'ai_take()', 'tech_report(timestamptz, timestamptz)', 'admin_shops()', 'admin_set_plan(uuid, text)',
-                           'admin_suspend(uuid, boolean)', 'admin_reports()', 'admin_moderate(uuid, boolean)'] loop
+  foreach f in array array['is_platform_admin()', 'member_shop_id()', 'member_role()', 'plan_usage()',
+                           'tech_report(timestamptz, timestamptz)', 'admin_shops()', 'admin_set_plan(uuid, text)', 'admin_suspend(uuid, boolean)'] loop
     execute format('revoke execute on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
@@ -22179,3 +22177,27 @@ begin
   from parts p, per, tot, unb, eq_all;
   return res;
 end $$;
+
+-- ============================== 0102_drop_unused_modules.sql ==============================
+-- 0102: شيل بواقي المساعد والفيديوهات والمجتمع من القاعدة (الشاشات اتشالت في #130، والدوال كانت لسه بتتنادى من الـ API).
+-- تنبيه: بيمسح جدولين المجتمع بمنشوراتهم وبلاغاتهم نهائي (قرار صاحب المشروع).
+-- بيفضل زي ما هو: ai_usage وrepair_videos وصندوق ملفات repair-videos، وplans.ai_daily وplans.max_videos (plan_usage وtech_report والنسخة الاحتياطية بيقروهم).
+-- من غير cascade: لو حاجة تانية لسه معتمدة عليهم، الملف كله بيقف من غير أي تغيير.
+drop table if exists public.community_reports;
+drop table if exists public.community_posts;
+
+drop function if exists public.community_feed(uuid, integer);
+drop function if exists public.community_post(uuid, text, text, uuid, text[]);
+drop function if exists public.community_report(uuid, text);
+drop function if exists public.admin_reports();
+drop function if exists public.admin_moderate(uuid, boolean);
+drop function if exists public.add_video(uuid, text, text, uuid, text);
+drop function if exists public.review_video(uuid, boolean, integer, text);
+drop function if exists public.ai_take();
+drop function if exists public.ai_take_area(text);
+drop function if exists public.assistant_info();
+drop function if exists public.assistant_settings(uuid);
+drop function if exists public.assistant_area_roles(text);
+
+-- الآخر: كانت community_post وadd_video بيستخدموها
+drop function if exists public.has_private_data(text);

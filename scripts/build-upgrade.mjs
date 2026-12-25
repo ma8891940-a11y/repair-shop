@@ -124,6 +124,16 @@ export function markers(root = process.cwd()) {
         m = { kind: 'constraint', sql: `exists (select 1 from pg_constraint where conname = ${q(n)})`, what: `constraint ${n}` };
         break;
       }
+    // 7) ملف بيشيل بس: كل جدول ودالة شالهم مش موجودين، والملف اللي قبله موجود (عشان قاعدة قديمة لسه ما عملتهمش ما تتحسبش)
+    const prev = res.at(-1)?.marker;
+    const cut = (kind) => [...t.matchAll(new RegExp(`^drop\\s+${kind}\\s+(?:if\\s+exists\\s+)?public\\.(\\w+)`, 'gim'))].map((x) => x[1].toLowerCase());
+    const [tables, fns] = [cut('table'), cut('function')];
+    if (!m && prev && tables.length)
+      m = {
+        kind: 'dropped',
+        sql: `${tables.map((n) => `to_regclass(${q(`public.${n}`)}) is null and `).join('')}not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = any(array[${fns.map(q).join(', ')}]::text[])) and ${prev.sql}`,
+        what: `dropped ${[...tables, ...fns].join(', ')}`,
+      };
     res.push({ file: files[i], marker: m, text: t });
   }
   return res;
@@ -210,7 +220,7 @@ export function buildUpgrade(root = process.cwd()) {
 /** أقصى حجم لكل جزء بالبايت: SQL Editor بتاع Supabase بيرفض الطلب الكبير (حوالي 1MB)، فبنسيب هامش كبير */
 export const PART_MAX_BYTES = 300_000;
 /** ملفات بتبدأ جزء جديد حتى لو اللي قبله لسه فيه مكان: الجزء اللي قبلها صاحب المشروع شغّله خلاص */
-const PART_STARTS = ['0100_tech_report_branch.sql', '0101_branch_net_worth.sql'];
+const PART_STARTS = ['0100_tech_report_branch.sql', '0101_branch_net_worth.sql', '0102_drop_unused_modules.sql'];
 const bytes = (s) => Buffer.byteLength(s, 'utf8');
 
 /**
