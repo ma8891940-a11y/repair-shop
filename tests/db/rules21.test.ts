@@ -158,6 +158,10 @@ d('قواعد المواصفات (0021)', () => {
     const mkt = await staff(owner, 'mkt', 'marketing');
     const all = `select * from marketing_due()`;
     expect((await as(mkt, all)).rows).toEqual((await as(rec, all)).rows);
+    // حد الـ 180 يوم في القاعدة نفسها لمدير التسويق، والاستقبال زي ما هو (من 30)
+    const from30 = async (u: string) => (await as(u, `select customer_id from marketing_due(30)`)).rows.map((r) => r.customer_id);
+    expect(await from30(rec)).toContain(recent);
+    expect(await from30(mkt)).not.toContain(recent);
     const owner2 = await user(`r21-o2-${tag}@s.test`);
     await as(owner2, `select bootstrap_account('تاني', 'محل تاني')`);
     expect((await as(await staff(owner2, 'mkt2', 'marketing'), all)).rows).toEqual([]);

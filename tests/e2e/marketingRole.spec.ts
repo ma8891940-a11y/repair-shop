@@ -54,11 +54,12 @@ test('مدير التسويق: القايمة ← واتساب ← العميل 
       const nav = p.getByTestId(width < 768 ? 'more-nav' : 'side-nav');
       if (width < 768) {
         await p.getByRole('button', { name: 'المزيد' }).click();
-        await p.waitForTimeout(500);
-      } else {
-        const closed = nav.locator('button[aria-expanded="false"]');
-        while (await closed.count()) await closed.first().click();
+        await expect(nav).toBeVisible();
       }
+      // كل المجموعات مفتوحة، عشان بند مستخبي ما يعديش
+      const closed = nav.locator('button[aria-expanded="false"]');
+      while (await closed.count()) await closed.first().click();
+      await p.waitForTimeout(500);
       await expect(nav.getByRole('link')).toHaveText([TITLE, 'الإعدادات']);
       await shot(`nav-${width}`);
       if (width < 768) await p.keyboard.press('Escape');

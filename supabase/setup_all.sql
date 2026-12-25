@@ -22194,7 +22194,8 @@ language plpgsql stable security definer set search_path = public as $$
 declare
   r public.app_role := public.current_app_role();
   s uuid := coalesce(public.current_shop_id(), case when public.mfa_ok() then public.marketing_shop_id() end);
-  days integer := greatest(30, least(coalesce(p_days, 180), 720));
+  -- مدير التسويق: 180 يوم على الأقل حتى لو نادى الدالة من بره الشاشة برقم أصغر
+  days integer := greatest(case when r = 'marketing' then 180 else 30 end, least(coalesce(p_days, 180), 720));
 begin
   if s is null or r is null or r not in ('owner', 'reception', 'marketing') then raise exception 'E_FORBIDDEN'; end if;
   if r <> 'marketing' and (public.has_perm('devices', 'view') and public.has_perm('customers', 'view')) is not true then raise exception 'E_FORBIDDEN'; end if;

@@ -249,10 +249,19 @@ d('المراجعة الأمنية الشاملة', () => {
 
       await expect(as(A.tech, `select log_marketing_message($1, 'x')`, [devA])).rejects.toThrow(/E_FORBIDDEN/);
       await expect(as(null, `select log_marketing_message($1, 'x')`, [devA])).rejects.toThrow(/permission denied/);
-      const log = (await as(A.mkt, `select log_marketing_message($1, 'تذكير') v`, [devA])).rows[0].v;
+      // ضغطتين في نفس اللحظة (اتصالين): التانية بتستنى الأولى وبتترفض، فالتسجيل مرة واحدة
+      const db2 = new pg.Client({ connectionString: url });
+      await db2.connect();
+      await db2.query('begin');
+      await db2.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: A.mkt, role: 'authenticated' })]);
+      await db2.query('set local role authenticated');
+      const log = (await db2.query(`select log_marketing_message($1, 'تذكير') v`, [devA])).rows[0].v;
+      const second = as(A.mkt, `select log_marketing_message($1, 'تذكير')`, [devA]).then(() => 'اتسجّل مرتين', (e: Error) => e.message);
+      await new Promise((ok) => setTimeout(ok, 500));
+      await db2.query('commit');
+      await db2.end();
+      expect(await second).toMatch(/E_NOT_FOUND/);
       expect((await admin(`select shop_id, customer_id, template_key, body, sent_by from message_log where id = $1`, [log])).rows).toEqual([{ shop_id: A.shop, customer_id: cust, template_key: 'marketing', body: 'تذكير', sent_by: A.mkt }]);
-      // ضغطتين: مرة واحدة بس في السجل
-      await expect(as(A.mkt, `select log_marketing_message($1, 'تذكير')`, [devA])).rejects.toThrow(/E_NOT_FOUND/);
     } finally {
       await setDev(old.status, old.delivered_at);
     }

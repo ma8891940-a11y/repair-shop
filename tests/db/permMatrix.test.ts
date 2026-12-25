@@ -37,8 +37,8 @@ const tag = randomUUID().slice(0, 6);
 const FROM = new Date(Date.now() - 86400_000).toISOString();
 const TO = new Date(Date.now() + 86400_000).toISOString();
 const DENIED = /E_FORBIDDEN|permission denied|row-level security/;
-// مدير التسويق ملوش محل في الصلاحيات العادية، فالجهاز نفسه "مش موجود" بالنسبة له
-const DENIED_MKT = /E_FORBIDDEN|E_NO_SHOP|E_NOT_FOUND|permission denied|row-level security/;
+// مدير التسويق ملوش محل في الصلاحيات العادية (E_NO_SHOP)، والتلات دوال دول الجهاز نفسه "مش موجود" بالنسبة له
+const deniedMkt = (name: string, e: string) => DENIED.test(e) || /E_NO_SHOP/.test(e) || (['device_parts', 'set_route', 'apply_status_lww'].includes(name) && /E_NOT_FOUND/.test(e));
 const ROLES = ['reception', 'branch_manager', 'technician', 'cashier', 'accountant'] as const;
 /** مدير التسويق: دور لوحده من غير صلاحيات في الجدول، وكل دالة في المصفوفة لازم ترفضه إلا التذكيرات */
 type Role = (typeof ROLES)[number] | 'marketing';
@@ -237,7 +237,7 @@ d('(34) مصفوفة الصلاحيات', () => {
       if (own && own !== 'E_BAD_TRANSITION') wrong.push(`owner ${name}: ${own}`);
       for (const r of [...ROLES, MKT]) {
         const e = await tryAs(U[r], sql, params);
-        if (allowed.includes(r) ? e !== null : e === null || !(r === MKT ? DENIED_MKT : DENIED).test(e)) wrong.push(`${r} ${name}: ${e ?? 'اتنفذت'}`);
+        if (allowed.includes(r) ? e !== null : e === null || !(r === MKT ? deniedMkt(name, e) : DENIED.test(e))) wrong.push(`${r} ${name}: ${e ?? 'اتنفذت'}`);
       }
     }
     expect(wrong).toEqual([]);
