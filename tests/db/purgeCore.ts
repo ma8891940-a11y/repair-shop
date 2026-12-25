@@ -34,7 +34,6 @@ async function purge(db: pg.Client, shopsWhere: string, usersWhere: string, para
                                     where c.table_schema = 'public' and c.column_name = 'shop_id' and c.table_name <> 'shops'`)
     ).rows.map((r) => r.t);
     await db.query(`delete from vault.secrets where id in (select secret_id from public.device_passcodes where shop_id in (select id from _purge_shops))`).catch(() => undefined);
-    await db.query(`delete from public.community_reports where post_id in (select id from public.community_posts where shop_id in (select id from _purge_shops))`).catch(() => undefined);
     for (const t of tables) await db.query(`delete from public.${t} where shop_id in (select id from _purge_shops)`);
     await db.query(`delete from public.profiles where id in (select id from _purge_users)`);
     await db.query(`delete from public.staff_invites where lower(email) in (select lower(email) from auth.users where id in (select id from _purge_users))`);
