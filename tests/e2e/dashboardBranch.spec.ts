@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
-import { afterSplash, prefs, registerShop, uniq } from './helpers';
+import { activateInvite, afterSplash, prefs, registerShop, uniq } from './helpers';
 
 const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 const MAIN = 'جوالك';
@@ -17,7 +17,7 @@ const WANT = {
 
 /** [أجهزة اليوم، تحت الصيانة، جاهزة، متأخرة] والقايمتين */
 async function read(p: Page) {
-  const cards = await Promise.all(['أجهزة اليوم', 'تحت الصيانة', 'جاهزة للاستلام', 'متأخرة'].map((x) => p.locator(`a[aria-label^="${x}: "]`).getAttribute('aria-label').then((v) => Number(v?.split(': ')[1] || NaN))));
+  const cards = await Promise.all(['أجهزة اليوم', 'تحت الصيانة', 'جاهزة للاستلام', 'متأخرة'].map((x) => p.locator(`a[aria-label^="${x}: "]`).getAttribute('aria-label', { timeout: 3000 }).catch(() => null).then((v) => Number(v?.split(': ')[1] || NaN))));
   const list = async (title: string) => (await p.getByRole('heading', { name: title }).locator('xpath=../../..').locator('ul a').allInnerTexts()).map((x) => ['متأخر', 'جاهز', 'متحوّل'].find((m) => x.includes(m)) ?? x);
   return { cards, late: await list('متأخرة — الأقدم الأول'), ready: await list('جاهزة ومستنية العميل') };
 }
@@ -58,6 +58,17 @@ test('لوحة التحكم: كروت الأجهزة والقايمتين للف
   await act(b[MAIN]);
   await db.query('select send_device($1, $2)', [dev['متحوّل'], b[MAADI]]);
 
+  // موظف بفرع واحد (من غير مبدّل فروع): الجهاز اللي اتبعت بيختفي من عنده هو كمان
+  const staff = uniq('dashbr-s');
+  await db.query(
+    `insert into staff_invites(shop_id, email, full_name, role, role_ids, branch_ids) values ($1, $2, 'موظف جوالك', 'reception', array(select id from roles where shop_id = $1 and preset = 'branch_manager'), $3)`,
+    [shop, staff, [b[MAIN]]],
+  );
+  const S = await activateInvite(browser, info, staff);
+  await expect(S.page.getByTestId('branch-switcher')).toHaveCount(0);
+  await expect.soft.poll(() => read(S.page), { message: 'موظف جوالك', timeout: 10_000 }).toEqual(WANT[MAIN]);
+  await S.ctx.close();
+
   // محاكاة الموبايل بتصغّر الصورة، فالقراءة والتصوير في صفحة عادية بنفس العرض
   const ctx = await browser.newContext({ storageState: await page.context().storageState(), baseURL: info.project.use.baseURL, viewport: { width: mobile ? 390 : 1280, height: 900 }, isMobile: false, deviceScaleFactor: 1 });
   const p = await ctx.newPage();
@@ -66,6 +77,16 @@ test('لوحة التحكم: كروت الأجهزة والقايمتين للف
   await afterSplash(p);
   // علامة على الصفحة: لو اتحمّلت من جديد بتضيع
   await p.evaluate(() => ((window as unknown as { __same: boolean }).__same = true));
+  // من غير نت: التبديل لفرع ما اتفتحش قبل كده بيعرض أرقامه، مش رسالة خطأ
+  await expect.poll(async () => (await read(p)).cards.some(Number.isNaN), { timeout: 15_000 }).toBe(false);
+  await p.waitForTimeout(1000);
+  await ctx.setOffline(true);
+  await p.getByTestId('branch-switcher').selectOption({ label: MAADI });
+  await p.waitForTimeout(1500);
+  await expect.soft.poll(() => read(p), { message: 'من غير نت', timeout: 10_000 }).toEqual(WANT[MAADI]);
+  await ctx.setOffline(false);
+  await p.goto('/#/devices');
+  await p.goto('/#/');
   const check = async (when: string) => {
     for (const [branch, key] of [[MAIN, 'main'], [MAADI, 'maadi'], [ALL, 'all']] as const) {
       await p.getByTestId('branch-switcher').selectOption({ label: branch });
