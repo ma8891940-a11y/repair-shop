@@ -68,7 +68,8 @@ test('نسيت كلمة السر: الرابط من الدخول ← كود غل
   await n.getByRole('button', { name: 'احفظ' }).click();
   await expect(n).toBeHidden();
   expect(calls.user).toEqual([expect.objectContaining({ password: 'NewPass-2026' })]);
-  expect(calls.logout.some((u) => u.includes('scope=others'))).toBe(true);
+  // الشاشة بتتقفل مع USER_UPDATED، قبل ما طلب خروج الأجهزة التانية يتبعت بلحظة
+  await expect.poll(() => calls.logout.some((u) => u.includes('scope=others'))).toBe(true);
 });
 
 test('رابط الاستعادة (القالب الافتراضي): بيفتح كلمة السر الجديدة مش البرنامج', async ({ page }, info) => {
