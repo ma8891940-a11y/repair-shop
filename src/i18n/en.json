@@ -61,11 +61,8 @@
     "work": "My work",
     "reports": "Reports",
     "more": "More",
-    "videos": "Videos",
-    "community": "Community",
     "admin": "Admin",
     "partners": "Partners",
-    "assistant": "AI assistant",
     "technicians": "Technicians & routes",
     "sale": "Sell",
     "stocktake": "Stocktake",
@@ -433,7 +430,8 @@
     "savedText": "Print the receipt and hand it to the customer.",
     "another": "Check in another",
     "open": "Open device",
-    "deviceType": "Device type"
+    "deviceType": "Device type",
+    "hints": "From this shop’s history for the same model (tap to fill the form):"
   },
   "device": {
     "back": "Back",
@@ -511,10 +509,7 @@
       "E_TRACK_AMBIGUOUS": "This order number is shared. Scan the QR code on your receipt or label to open your exact device.",
       "E_WEAK_BACKUP_PASSWORD": "Backup password must be at least 8 characters",
       "E_PLAN_LIMIT": "You reached your plan limit. Contact support to upgrade",
-      "E_PRIVATE_DATA": "The text has a phone number or IMEI. Remove it first; the community has no customer data",
       "E_ALREADY_RATED": "This device was already rated. Thank you",
-      "E_AI_DISABLED": "The AI assistant is not enabled",
-      "E_AI_LIMIT": "Daily AI assistant limit reached",
       "E_SHOP_SUSPENDED": "This shop is suspended",
       "E_OWNER_APPROVAL": "This needs the shop owner (deleting, or a big discount below the estimate)",
       "E_RESTORE_NOT_EMPTY": "This shop already has data. Restore only works into a new empty shop: register a new shop and restore there",
@@ -1056,7 +1051,6 @@
       "extras": "Extras",
       "lists": "Lists",
       "print": "Printing",
-      "assistant": "Assistant",
       "branches": "Branches",
       "roles": "Roles & permissions",
       "inventory": "Inventory",
@@ -1489,7 +1483,6 @@
     "reverse": "Correct with reversing entry",
     "reverseHint": "The original entry is never deleted. A linked reversing entry restores the balances, and the reason is logged under your name.",
     "reverseNow": "Record reversing entry",
-    "reason": "Reason",
     "reversed": "Reversing entry recorded",
     "balances": {
       "customers": "Owed to me",
@@ -1926,54 +1919,6 @@
     "body": "This shop account is suspended for now and all data is kept. Contact support to reactivate it.",
     "signOut": "Sign out"
   },
-  "videos": {
-    "title": "Repair videos",
-    "sub": {
-      "owner": "Technicians’ work videos. Approved ones add points",
-      "technician": "Upload a video of your work. Approved videos earn points",
-      "marketing": "Review technicians’ videos and approve the shareable ones"
-    },
-    "new": "New video",
-    "titleField": "Video title",
-    "pick": "Choose video file",
-    "desc": "Short description",
-    "privacy": "No customer name, number or personal data, and nothing personal visible on the device screen",
-    "upload": "Upload",
-    "uploaded": "Uploaded and waiting for review",
-    "errTitle": "Enter a title",
-    "errFile": "Choose a video file",
-    "errSize": "Maximum size is 100 MB",
-    "empty": "No videos yet",
-    "play": "Play video",
-    "approve": "Approve",
-    "reject": "Reject",
-    "approved": "Approved, points added",
-    "rejected": "Rejected",
-    "status": {
-      "pending": "Pending review",
-      "approved": "Approved",
-      "rejected": "Rejected"
-    }
-  },
-  "community": {
-    "title": "Technician community",
-    "sub": "Ask and share experience with technicians from other shops",
-    "postTitle": "Title (optional)",
-    "body": "Question or tip",
-    "privacy": "No customer data: long numbers (phone or IMEI) are rejected automatically",
-    "publish": "Publish",
-    "posted": "Published",
-    "errEmpty": "Write something first",
-    "empty": "No posts yet. Be the first",
-    "report": "Report post",
-    "reported": "Reported to the moderator, thanks",
-    "hidden": "Hidden by moderator",
-    "replies_one": "1 reply",
-    "replies_other": "{{n}} replies",
-    "replies_zero": "Reply",
-    "reply": "Reply",
-    "replyPh": "Write a reply"
-  },
   "admin": {
     "title": "Admin",
     "sub": "Shops and their usage, without any customer data",
@@ -1986,11 +1931,6 @@
     "last": "Last activity",
     "suspend": "Suspend",
     "unsuspend": "Reactivate",
-    "reports": "Community reports",
-    "noReports": "No reports",
-    "reportCount": "{{n}} reports",
-    "hide": "Hide",
-    "show": "Show",
     "plans": {
       "free": "Free",
       "pro": "Pro"
@@ -2005,43 +1945,16 @@
     "current": "Current plan",
     "devices": "Devices this month",
     "staff": "Staff",
-    "ai": "Assistant questions today",
-    "videos": "Videos",
     "unlimited": "Unlimited",
     "of": "{{used}} of {{max}}",
     "near": "Close to the limit"
   },
-  "assistant": {
-    "title": "Assistant",
-    "ask": "Suggest causes and checks",
-    "privacy": "Only the model and the fault description are sent, never customer data",
-    "offlineGuide": "The AI assistant is unavailable now. Here are tips from the built-in fault guide",
-    "limit": "Daily AI limit reached. Here are tips from the built-in fault guide",
+  "faultGuide": {
+    "title": "Fault guide",
+    "show": "Show causes and checks",
     "noMatch": "No matching fault in the guide. Try describing it differently",
     "causes": "Likely causes",
-    "steps": "Inspection steps",
-    "disabled": "The AI assistant is off: it needs a free Gemini key on the server (steps in README). Until then, use the built-in fault guide.",
-    "guide": "Built-in fault guide",
-    "pageTitle": "AI assistant",
-    "pageSub": "Enter the model and fault; it suggests causes and checks. The built-in fault guide always works offline.",
-    "issue": "Fault as the customer described it",
-    "state": {
-      "no-key": {
-        "title": "The assistant is not turned on yet",
-        "why": "It is turned on once on the server."
-      },
-      "no-function": {
-        "title": "The assistant is not ready yet",
-        "why": "The assistant is not running on the server right now."
-      },
-      "offline": {
-        "title": "Offline",
-        "why": "The AI assistant needs the internet. The built-in fault guide works offline."
-      }
-    },
-    "support": "This part needs technical support. Please contact support.",
-    "ownerSupport": "Ask technical support to turn it on. Until then, the built-in fault guide works.",
-    "soon": "The AI assistant is coming soon. Until then, use the built-in fault guide."
+    "steps": "Inspection steps"
   },
   "rating": {
     "title": "Rate the service",
@@ -2770,125 +2683,44 @@
       "current": "Current"
     }
   },
-  "assist": {
-    "apply": "Apply",
-    "applyHint": "Just a suggestion: nothing changes until you press \"Apply\", and you can edit afterwards.",
-    "privacyNoCustomer": "No customer name, number or address.",
-    "privacyItems": "Only item names and quantities are sent.",
-    "privacyReport": "Report numbers only; technician names are coded (Tech 1, Tech 2).",
-    "privacyScreen": "Only the screen name and your question are sent (numbers and names removed). The help above is built in and works offline.",
-    "note": {
-      "no-key": "The assistant needs a key on the server (owner: Settings → Assistant). Suggestions from shop history still work.",
-      "offline": "Needs internet. Suggestions from shop history and the built-in guide still work.",
-      "off": "The assistant is turned off here in Settings → Assistant.",
-      "limit": "The shop’s daily assistant limit is used up. It resets tomorrow.",
-      "forbidden": "This area isn’t available for your role.",
-      "unavailable": "The assistant isn’t responding right now. Try again shortly."
+  "screenHelp": {
+    "button": "Help with this screen",
+    "title": "Help",
+    "names": {
+      "dashboard": "Dashboard",
+      "intake": "Device intake",
+      "devices": "Devices",
+      "device": "Device page",
+      "customers": "Customers",
+      "finance": "Finance",
+      "inventory": "Inventory",
+      "reports": "Reports",
+      "partners": "Partners",
+      "settings": "Settings",
+      "work": "My work",
+      "other": "The app"
     },
-    "intake": {
-      "title": "Intake suggestions",
-      "ask": "Suggest with AI",
-      "hints": "From this shop’s history for the same model (tap to fill the form):"
-    },
-    "purchase": {
-      "title": "Purchase suggestions",
-      "ask": "Suggest with AI",
-      "local": "From minimum stock and last 30 days sales:",
-      "none": "Nothing needs buying right now.",
-      "apply": "Put into a purchase invoice",
-      "have": "have {{n}}, sold {{s}}"
-    },
-    "finance": {
-      "title": "Ask about money",
-      "ask": "Ask",
-      "askPh": "e.g. Why did profit drop this month?",
-      "week": "Weekly summary",
-      "privacy": "Only aggregated numbers are sent (cash, revenue, expenses, profit…), no names or transactions. On Gemini’s free tier Google may use data to improve its services.",
-      "off": "The finance assistant is off (by default).",
-      "openSettings": "Turn it on in Settings → Assistant"
-    },
-    "wa": {
-      "title": "AI draft",
-      "ask": "Write a draft"
-    },
-    "report": {
-      "title": "Written report summary",
-      "ask": "Write a summary",
-      "techCode": "Tech"
-    },
-    "screen": {
-      "button": "Help with this screen",
-      "title": "Help",
-      "ask": "Ask",
-      "placeholder": "Your question about this screen",
-      "names": {
-        "dashboard": "Dashboard",
-        "intake": "Device intake",
-        "devices": "Devices",
-        "device": "Device page",
-        "customers": "Customers",
-        "finance": "Finance",
-        "inventory": "Inventory",
-        "reports": "Reports",
-        "partners": "Partners",
-        "settings": "Settings",
-        "work": "My work",
-        "other": "The app"
-      },
-      "help": {
-        "dashboard": "Today at a glance: devices received, under repair, late and ready.\nClick a card to open its list. Alt+2 opens intake.",
-        "intake": "1) Type the phone: a registered customer appears.\n2) Pick the brand, type the model, then the fault.\n3) \"Intake suggestions\" show this model’s most common faults in your shop and their average cost.\n4) Ctrl+Enter saves, then print the sticker and receipt.",
-        "devices": "All devices. Search by order no., phone or IMEI, and use the status tabs and filters.\nArrow keys and Enter open a device. \"Export\" gives exactly what’s shown as Excel or PDF.",
-        "device": "Change status, record cost and payments, print sticker, receipt and invoice, and message the customer on WhatsApp.\nDelivery needs a final cost and the balance paid.",
-        "customers": "Customers with device counts and total paid. Open one to see devices, statement and send a message.",
-        "finance": "Financial position for the period: cash, receivables, payables, inventory and profit. Each card opens details.\nCashboxes are below; each opens its statement. The equation must balance.",
-        "inventory": "Items with quantity and average cost. Sale, purchase and write-off are at the top.\n\"Purchase suggestions\" show what’s below minimum or selling fast; \"Apply\" opens a filled purchase invoice.",
-        "reports": "Period reports: technicians, profit per fault type, top models and shortages. Each exports to Excel or PDF.",
-        "partners": "Partners with share, capital and current account. Capital is equity, not debt. Distribute profit once per period.",
-        "settings": "Shop settings: details and logo, payments, technicians, lists, printing, assistant, messages, backup and appearance.",
-        "work": "Your work: devices assigned to you in order. Open one, start the step, record what you did, and finish with the final check.",
-        "other": "Press \"?\" outside a field for all shortcuts, and Ctrl+K for search and commands."
-      }
+    "help": {
+      "dashboard": "Today at a glance: devices received, under repair, late and ready.\nClick a card to open its list. Alt+2 opens intake.",
+      "intake": "1) Type the phone: a registered customer appears.\n2) Pick the brand, type the model, then the fault.\n3) Under the fault you see this model’s most common faults in your shop and their average cost: tap to fill.\n4) Ctrl+Enter saves, then print the sticker and receipt.",
+      "devices": "All devices. Search by order no., phone or IMEI, and use the status tabs and filters.\nArrow keys and Enter open a device. \"Export\" gives exactly what’s shown as Excel or PDF.",
+      "device": "Change status, record cost and payments, print sticker, receipt and invoice, and message the customer on WhatsApp.\nDelivery needs a final cost and the balance paid.",
+      "customers": "Customers with device counts and total paid. Open one to see devices, statement and send a message.",
+      "finance": "Financial position for the period: cash, receivables, payables, inventory and profit. Each card opens details.\nCashboxes are below; each opens its statement. The equation must balance.",
+      "inventory": "Items with quantity and average cost. Sale, purchase and write-off are at the top.\n\"Purchase suggestions\" show what’s below minimum or selling fast; \"Put into a purchase invoice\" opens it filled.",
+      "reports": "Period reports: technicians, profit per fault type, top models and shortages. Each exports to Excel or PDF.",
+      "partners": "Partners with share, capital and current account. Capital is equity, not debt. Distribute profit once per period.",
+      "settings": "Shop settings: details and logo, payments, technicians, lists, printing, messages, backup and appearance.",
+      "work": "Your work: devices assigned to you in order. Open one, start the step, record what you did, and finish with the final check.",
+      "other": "Press \"?\" outside a field for all shortcuts, and Ctrl+K for search and commands."
     }
   },
-  "assistSet": {
-    "status": "Status",
-    "ready": "The assistant is running on the server.",
-    "setup": "It is turned on once on the server. Ask technical support to turn it on.",
-    "usage": "Used today: {{used}} of {{limit}} questions.",
-    "where": "Where it works",
-    "enabled": "Assistant on in the app",
-    "areas": {
-      "tech": "Diagnosis hints for technicians",
-      "intake": "Intake suggestions",
-      "inventory": "Purchase suggestions",
-      "finance": "Finance questions and weekly summary",
-      "customers": "WhatsApp message drafts",
-      "reports": "Report summaries",
-      "screen": "Floating help button on every screen"
-    },
-    "areaHints": {
-      "tech": "Model and fault description only.",
-      "intake": "Model, fault and this model’s past faults in the shop.",
-      "inventory": "Item names and quantities.",
-      "finance": "Aggregated numbers only. Off by default.",
-      "customers": "Purpose and status. Name and number are filled on your device.",
-      "reports": "Report numbers; technicians coded.",
-      "screen": "Screen name and the question."
-    },
-    "financeWarnTitle": "Before turning on finance",
-    "financeWarn": "The assistant uses Gemini’s free tier, and Google may use submitted data to improve its services. Finance sends aggregated numbers only (no customer or supplier names or transactions), but keep it off if you’re not comfortable.",
-    "never": "Everywhere: no customer name, number or address is ever sent, and suggestions only apply when you press \"Apply\".",
-    "who": "Who can use it",
-    "staff": {
-      "reception": "Reception",
-      "technician": "Technicians"
-    },
-    "whoHint": "The owner always can. Technicians never reach finance, reports or purchasing, whatever the settings.",
-    "limit": "Daily limit",
-    "limitLabel": "Max questions per day for the shop",
-    "limitHint": "Empty = plan limit ({{n}}). Higher than the plan is capped to the plan.",
-    "limitBad": "Enter a whole number"
+  "purchaseHints": {
+    "title": "Purchase suggestions",
+    "local": "From minimum stock and last 30 days sales:",
+    "none": "Nothing needs buying right now.",
+    "apply": "Put into a purchase invoice",
+    "have": "have {{n}}, sold {{s}}"
   },
   "kpi": {
     "search": "Search details",

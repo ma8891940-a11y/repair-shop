@@ -48,11 +48,14 @@ test('المرحلة 2: قالب رسالة ← استلام بفحص ← وات
   expect(text).toContain('أهلًا سارة، ورشتنا استلمت iPhone 12 Pro');
   const token = (text.match(/#\/t\/([0-9a-f]{24})/) ?? [])[1];
   expect(token).toBeTruthy();
+  // تعديل بإيدك بيفضل وبيتبعت
+  await dlg.getByLabel('معاينة').fill(`${text}\nشكرًا ليك`);
   await dlg.getByRole('button', { name: 'افتح واتساب' }).click();
   await expect(page.getByText('اتسجلت الرسالة')).toBeVisible();
   const opened = await page.evaluate(() => (window as unknown as { __opened: string[] }).__opened);
   expect(opened[0]).toMatch(/^https:\/\/wa\.me\/201122334455\?text=/);
   expect(decodeURIComponent(opened[0].split('text=')[1])).toContain(`#/t/${token}`);
+  expect(decodeURIComponent(opened[0].split('text=')[1])).toContain('شكرًا ليك');
 
   // 4) الفحص ← في انتظار الموافقة
   for (const s of ['جاري الفحص', 'في انتظار موافقة العميل']) {

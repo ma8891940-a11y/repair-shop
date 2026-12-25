@@ -31,7 +31,7 @@ import { newInternalEan13 } from '../../lib/barcode';
 import { plainPounds, toCsv } from '../../lib/ledger';
 import { ExportMenu } from '../../app/exporting';
 import { shouldQueue, useSync } from '../../offline/sync';
-import { PurchaseAssist } from '../../app/assist/PurchaseAssist';
+import { PurchaseHints } from '../../app/PurchaseHints';
 import type { ExportTable } from '../../lib/xlsx';
 import { Checkbox } from '../../ui/Checkbox';
 import { ItemPicker } from '../../app/ItemPicker';
@@ -243,7 +243,7 @@ export function InventoryScreen() {
       ) : tab === 'items' ? (
         <>
         {owner && (
-          <PurchaseAssist
+          <PurchaseHints
             items={data.items}
             onApply={(p) => {
               setPreset(p);

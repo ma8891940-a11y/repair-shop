@@ -59,7 +59,6 @@ const NEEDS: Record<string, [string, string]> = {
   intake: ['intake', 'add'],
   devices: ['devices', 'view'],
   technicians: ['technicians', 'view'],
-  videos: ['devices', 'view'],
   sale: ['sales', 'add'],
   used: ['sales', 'add'],
   inventory: ['inventory', 'view'],
@@ -87,7 +86,6 @@ export function navGroups({ role, isAdmin, perms, branchKind }: NavAccess): NavG
       items: [
         ...e(tech, { key: 'work', to: '/work', path: '/work', icon: 'Wrench' }),
         ...e(staff, { key: 'dashboard', to: '/', path: '/', end: true, icon: 'Gauge', shortcut: 'nav.dashboard' }),
-        ...e(owner || tech, { key: 'assistant', to: '/assistant', path: '/assistant', icon: 'Bot' }),
       ],
     },
     {
@@ -96,8 +94,6 @@ export function navGroups({ role, isAdmin, perms, branchKind }: NavAccess): NavG
         ...e(front, { key: 'intake', to: '/intake', path: '/intake', icon: 'PackagePlus', shortcut: 'nav.intake' }),
         ...e(staff, { key: 'devices', to: '/devices', path: '/devices', end: true, icon: 'ClipboardList', shortcut: 'nav.devices' }),
         ...e(owner, { key: 'technicians', to: '/settings?tab=tech', path: '/settings?tab=tech', icon: 'Wrench' }),
-        ...e(role !== 'reception', { key: 'videos', to: '/videos', path: '/videos', icon: 'Film' }),
-        ...e(staff, { key: 'community', to: '/community', path: '/community', icon: 'MessagesSquare' }),
       ],
     },
     {

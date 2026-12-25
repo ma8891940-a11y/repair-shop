@@ -7,7 +7,6 @@ import { ArrowDownUp, Banknote, Boxes, CheckCircle2, HandCoins, Landmark, PiggyB
 import { PageHeader, useLiveRefresh } from '../../app/AppShell';
 import { useLoad } from '../../app/useLoad';
 import { ExportMenu } from '../../app/exporting';
-import { FinanceAssist } from '../../app/assist/FinanceAssist';
 import { KpiSheet, type KpiKey } from '../../app/finance/KpiSheet';
 import { previousRange, resultSentence } from '../../lib/financeSummary';
 import { ReadyReports } from '../../app/finance/ReadyReports';
@@ -237,14 +236,13 @@ export function FinanceScreen() {
           </Panel>
 
           {/* حقوق الملكية: رأس مال صاحب المحل والشركاء والأرباح المحتجزة والسحوبات. دي مش ديون على المحل */}
-          {/* حقوق الملكية والشركاء ومقارنة الفروع والمساعد: لصاحب المحل بس */}
+          {/* حقوق الملكية والشركاء ومقارنة الفروع: لصاحب المحل بس */}
           {owner && p?.equity_parts && <EquityPanel p={p} money={money} cur={cur} />}
           {owner && <BranchCompare from={range.from} to={range.to} />}
 
           {/* N: المتأخر والقريب من الأقساط ومواعيد التحصيل */}
           <UpcomingDues />
           <ReadyReports query={query} lastDay={range.days.at(-1)!} />
-          {owner && <FinanceAssist p={p} period={periodLine} />}
 
           {/* عمليات سريعة */}
           <div className="mt-4 flex flex-wrap gap-2">
