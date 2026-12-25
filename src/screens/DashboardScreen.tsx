@@ -30,7 +30,7 @@ import { FitNumber, Ring, Sparkline } from '../ui/viz';
 import { EmptyState, ErrorState, Skeleton } from '../ui/Feedback';
 import { cn } from '../ui/cn';
 
-type Row = Pick<DeviceListRow, 'id' | 'order_no' | 'brand' | 'model' | 'status' | 'received_at' | 'delivered_at' | 'customer_name'>;
+type Row = Pick<DeviceListRow, 'id' | 'order_no' | 'brand' | 'model' | 'status' | 'received_at' | 'delivered_at' | 'customer_name' | 'branch_id' | 'transfer_to'>;
 
 export function DashboardScreen() {
   const { t } = useTranslation();
@@ -57,17 +57,18 @@ export function DashboardScreen() {
       const [rows, events] = await Promise.all([
         supabase
           .from('devices_list')
-          .select('id, order_no, brand, model, status, received_at, delivered_at, customer_name')
+          .select('id, order_no, brand, model, status, received_at, delivered_at, customer_name, branch_id, transfer_to')
           .is('deleted_at', null)
           .or(`status.neq.delivered,delivered_at.gte."${since}"`)
           .order('received_at', { ascending: true })
           .limit(5000),
-        supabase.from('status_log').select('new_status, created_at').eq('new_status', 'ready').gte('created_at', since).limit(5000),
+        supabase.from('status_log').select('device_id, new_status, created_at').eq('new_status', 'ready').gte('created_at', since).limit(5000),
       ]);
-      return { rows: must(rows) as Row[], events: must(events) as StatusEvent[] };
+      return { rows: must(rows) as Row[], events: must(events) as (StatusEvent & { device_id: string })[] };
     },
-    [],
-    { pollMs: 120_000, cacheKey: `dashboard:${profile.id}` },
+    [br.filter],
+    // "كل الفروع" والمحل بفرع واحد بنفس المفتاح القديم، عشان النسخة المحفوظة على الجهاز تفضل شغالة من غير نت
+    { pollMs: 120_000, cacheKey: `dashboard:${profile.id}${br.filter ? `:${br.filter}` : ''}` },
   );
 
   // تحديث لحظي: أي تغيير في الأجهزة أو الأسعار أو الحالات بيحدّث اللوحة
@@ -75,9 +76,11 @@ export function DashboardScreen() {
   useLiveRefresh(profit.reload);
 
   const now = new Date();
-  const rows = data?.rows ?? [];
+  // الجهاز اللي في الطريق بيتحسب على الفرع المستلم بس، فمجموع الفروع = كل الفروع
+  const rows = (data?.rows ?? []).filter((d) => !br.filter || (d.transfer_to ?? d.branch_id) === br.filter);
+  const ids = new Set(rows.map((d) => d.id));
   const stats = data ? computeDashboard(rows, now) : null;
-  const series = data ? computeSeries(rows, data.events, now) : null;
+  const series = data ? computeSeries(rows, br.filter ? data.events.filter((e) => ids.has(e.device_id)) : data.events, now) : null;
   const active = rows.filter((d) => d.status !== 'delivered');
   const late = active.filter((d) => isLate(d, now)).slice(0, 6);
   const ready = active.filter((d) => d.status === 'ready').slice(0, 6);
