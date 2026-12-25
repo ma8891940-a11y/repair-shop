@@ -75,7 +75,7 @@ d('المرحلة 6: النمو', () => {
   });
   afterAll(async () => db?.end());
 
-  it('مدير التسويق ما يشوفش أي حاجة في المحل غير الفيديوهات', async () => {
+  it('مدير التسويق ما يشوفش أي جدول من جداول المحل', async () => {
     for (const t of ['devices', 'customers', 'device_costs', 'journal_lines', 'payments', 'device_notes', 'status_log', 'repair_steps', 'accounts', 'audit_log', 'shop_branding'])
       expect((await as(mkt, `select * from ${t}`)).rowCount, t).toBe(0);
     await expect(as(mkt, `select financial_position(now() - interval '1 day', now())`)).rejects.toThrow(/E_FORBIDDEN|E_NO_SHOP/);

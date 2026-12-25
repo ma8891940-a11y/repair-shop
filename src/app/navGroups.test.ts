@@ -19,6 +19,10 @@ describe('القايمة الجانبية في مجموعات بالصلاحيا
     // مجموعات فاضية ما بتظهرش
     expect(navGroups({ role: 'technician', isAdmin: false }).map((g) => g.key)).not.toContain('finance');
   });
+  it('مدير التسويق: التذكيرات والإعدادات بس (حتى بجدول صلاحيات فاضي)، والبند ده مش لحد غيره', () => {
+    for (const perms of [undefined, {}]) expect(keys({ role: 'marketing', isAdmin: false, perms })).toEqual(['marketing', 'settings']);
+    for (const role of ['owner', 'reception', 'technician'] as const) expect(keys({ role, isAdmin: false }), role).not.toContain('marketing');
+  });
   it('P: كاشير المبيعات (جدول صلاحيات) ما بيشوفش الأجهزة ولا الاستلام ولا الفنيين في القايمة، وبيشوف البيع والمخزون والعملاء', () => {
     const cashier = { customers: ['view', 'add'], inventory: ['view'], sales: ['view', 'add', 'edit'], cashbox: ['view', 'add'] };
     const k = keys({ role: 'reception', isAdmin: false, perms: cashier });
