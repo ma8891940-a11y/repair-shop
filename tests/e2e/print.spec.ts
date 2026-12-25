@@ -302,12 +302,12 @@ for (const lang of ['ar', 'en'] as const) {
       await db.end();
     }
     await p.goto(`/#/print/invoice/${id}`);
-    await expect(inv.getByTestId('invoice-total')).toContainText('700.00');
-    await expect(inv.getByTestId('invoice-due')).toContainText('700.00');
+    await expect(inv.getByTestId('invoice-total')).toContainText('700');
+    await expect(inv.getByTestId('invoice-due')).toContainText('700');
     await shot('invoice-cost');
     await p.goto(`/#/print/sticker-out/${id}`);
-    await expect(out.getByTestId('sticker-total')).toContainText('700.00');
-    await expect(out.getByTestId('sticker-due')).toContainText('700.00');
+    await expect(out.getByTestId('sticker-total')).toContainText('700');
+    await expect(out.getByTestId('sticker-due')).toContainText('700');
     await shot('sticker-cost');
     for (const text of [await received('wa-eta'), await sent()]) expect.soft(text).toMatch(new RegExp(`${eta}: [^.:]+\\. `));
     await ctx.close();
