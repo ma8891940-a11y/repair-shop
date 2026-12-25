@@ -1,4 +1,4 @@
-// المرحلة 6: مدير التسويق والفيديوهات، والتقييمات، والمجتمع، والخطط والحدود، ولوحة المشرف (migration 0017)
+// المرحلة 6: مدير التسويق، والتقييمات، والخطط والحدود، ولوحة المشرف (migration 0017)، واللي اتشال في 0102
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
@@ -80,7 +80,6 @@ d('المرحلة 6: النمو', () => {
       expect((await as(mkt, `select * from ${t}`)).rowCount, t).toBe(0);
     await expect(as(mkt, `select financial_position(now() - interval '1 day', now())`)).rejects.toThrow(/E_FORBIDDEN|E_NO_SHOP/);
     await expect(as(mkt, `insert into customers(id, shop_id, name, phone) values ($1, gen_random_uuid(), 'x', '01000000001')`, [id()])).rejects.toThrow();
-    await expect(as(mkt, `select community_post($1, 'سؤال')`, [id()])).rejects.toThrow(/E_FORBIDDEN/);
     // حالة الحساب: دوره ومحله بس، من غير أي بيانات تانية
     const acc = (await as(mkt, `select my_account() as a`)).rows[0].a;
     expect(acc.profile).toMatchObject({ id: mkt, role: 'marketing' });
@@ -89,14 +88,9 @@ d('المرحلة 6: النمو', () => {
     await expect(as(null, `select my_account()`)).rejects.toThrow();
   });
 
-  it('الفيديوهات: الفني بيرفع، ومدير التسويق بيراجع، والمقبول بيزوّد نقاط الفني', async () => {
-    const v = id();
-    await expect(as(tech, `select add_video($1, 'تغيير شاشة', $2)`, [id(), `not-my-shop/x.mp4`])).rejects.toThrow(/E_BAD_INPUT/);
-    await expect(as(tech, `select add_video($1, 'رقم العميل 01012345678', $2)`, [id(), `${shop}/x.mp4`])).rejects.toThrow(/E_PRIVATE_DATA/);
-    await as(tech, `select add_video($1, 'تغيير شاشة A54', $2, $3)`, [v, `${shop}/v1.mp4`, dev]);
-    expect((await as(mkt, `select title, status from repair_videos`)).rows).toEqual([{ title: 'تغيير شاشة A54', status: 'pending' }]);
-    await expect(as(tech, `select review_video($1, true, 10)`, [v])).rejects.toThrow(/E_FORBIDDEN/);
-    await as(mkt, `select review_video($1, true, 15, 'ممتاز')`, [v]);
+  it('الفيديوهات القديمة: باقية ومعزولة لكل محل، ونقاطها لسه في تقرير الفنيين', async () => {
+    await admin(`insert into repair_videos(id, shop_id, technician_id, device_id, title, storage_path, status, points) values ($1, $2, $3, $4, 'تغيير شاشة A54', $5, 'approved', 15)`, [id(), shop, tech, dev, `${shop}/v1.mp4`]);
+    expect((await as(mkt, `select title, status from repair_videos`)).rows).toEqual([{ title: 'تغيير شاشة A54', status: 'approved' }]);
     const rep = (await as(owner, `select points from tech_report(now() - interval '1 day', now() + interval '1 day') where tech_id = $1`, [tech])).rows[0];
     expect(rep.points).toBe(15);
     // محل تاني ما يشوفش فيديوهات المحل ده
@@ -120,26 +114,16 @@ d('المرحلة 6: النمو', () => {
     await expect(admin(`update device_ratings set stars = 5 where device_id = $1`, [dev])).rejects.toThrow(/E_LEDGER_IMMUTABLE/);
   });
 
-  it('المجتمع: مشترك بين المحلات، ومن غير بيانات عملاء، والمشرف بيخفي المنشور المبلّغ عنه', async () => {
-    const p = id();
-    await as(tech, `select community_post($1, 'إزاي أعرف إن الـ IC بايظ؟', 'سؤال عن IC')`, [p]);
-    await expect(as(tech, `select community_post($1, 'كلمني 01012345678')`, [id()])).rejects.toThrow(/E_PRIVATE_DATA/);
-    await expect(as(tech, `select community_post($1, 'IMEI 490154203237518')`, [id()])).rejects.toThrow(/E_PRIVATE_DATA/);
-    // محل تاني بيشوفه ويرد
-    const feed = (await as(other, `select id, author, shop from community_feed()`)).rows.find((r) => r.id === p);
-    expect(feed).toEqual({ id: p, author: 'فني', shop: SHOP });
-    await as(other, `select community_post($1, 'جرّب تقيس الجهد', null, $2)`, [id(), p]);
-    expect((await as(tech, `select replies from community_feed() where id = $1`, [p])).rows[0].replies).toBe(1);
-    // بلاغ ومراجعة
-    await as(other, `select community_report($1, 'إعلان')`, [p]);
-    await expect(as(owner, `select * from admin_reports()`)).rejects.toThrow(/E_FORBIDDEN/);
-    const reps = (await as(plat, `select post_id, reports from admin_reports()`)).rows;
-    expect(reps).toContainEqual({ post_id: p, reports: 1 });
-    await as(plat, `select admin_moderate($1, true)`, [p]);
-    expect((await as(other, `select id from community_feed() where id = $1`, [p])).rowCount).toBe(0);
-    expect((await as(tech, `select hidden from community_feed() where id = $1`, [p])).rows[0].hidden).toBe(true); // الكاتب بيشوفه مخفي
-    // محدش يكتب في الجدول مباشرة
-    await expect(as(tech, `insert into community_posts(id, shop_id, author_id, body) values ($1, $2, $3, 'x')`, [id(), shop, tech])).rejects.toThrow(/permission denied/);
+  it('0102: جداول ودوال المساعد والفيديوهات والمجتمع مش موجودة، واللي لسه بيتقري موجود', async () => {
+    const gone = ['community_feed', 'community_post', 'community_report', 'admin_reports', 'admin_moderate', 'add_video', 'review_video', 'ai_take', 'ai_take_area', 'assistant_info', 'assistant_settings', 'assistant_area_roles', 'has_private_data'];
+    expect((await admin(`select proname from pg_proc where pronamespace = 'public'::regnamespace and proname = any($1)`, [gone])).rows).toEqual([]);
+    expect((await admin(`select tablename from pg_tables where schemaname = 'public' and tablename like 'community%'`)).rows).toEqual([]);
+    // ولا دالة باقية بتنادي حاجة اتشالت
+    const calls = `(${[...gone, 'community_posts', 'community_reports'].join('|')})`;
+    expect((await admin(`select proname from pg_proc where pronamespace = 'public'::regnamespace and prosrc ~ ('\\m' || $1 || '\\M')`, [calls])).rows).toEqual([]);
+    expect((await admin(`select tablename from pg_tables where schemaname = 'public' and tablename in ('ai_usage', 'repair_videos') order by 1`)).rowCount).toBe(2);
+    expect((await admin(`select id from storage.buckets where id = 'repair-videos'`)).rowCount).toBe(1);
+    expect((await admin(`select column_name from information_schema.columns where table_schema = 'public' and table_name = 'plans' and column_name in ('ai_daily', 'max_videos')`)).rowCount).toBe(2);
   });
 
   it('الخطط والحدود: الحد بيتطبق في القاعدة، وصاحب المحل ما يغيّرش خطته', async () => {
@@ -147,15 +131,11 @@ d('المرحلة 6: النمو', () => {
     await expect(as(owner, `update shops set plan_code = 'pro'`)).rejects.toThrow(/E_FORBIDDEN/);
     await expect(as(owner, `select admin_set_plan($1, 'pro')`, [shop])).rejects.toThrow(/E_FORBIDDEN/);
     await as(plat, `select admin_set_plan($1, $2)`, [shop, `tiny-${tag}`]);
+    await admin(`insert into ai_usage(shop_id, user_id) values ($1, $2)`, [shop, tech]);
     const u = (await as(owner, `select plan_usage() as u`)).rows[0].u;
-    expect(u).toMatchObject({ plan: `tiny-${tag}`, max_devices_month: 1, devices_month: 1, staff: 3 });
+    expect(u).toMatchObject({ plan: `tiny-${tag}`, max_devices_month: 1, devices_month: 1, staff: 3, ai_daily: 1, ai_today: 1, max_videos: 1, videos: 1 });
     await expect(as(owner, `insert into devices(id, customer_id, brand, model, issue) values ($1, $2, 'a', 'b', 'c')`, [id(), cust])).rejects.toThrow(/E_PLAN_LIMIT/);
     await expect(as(owner, `insert into staff_invites(shop_id, email, full_name, role) values (gen_random_uuid(), $1, 'x', 'technician')`, [`more-${tag}@g6.test`])).rejects.toThrow(/E_PLAN_LIMIT/);
-    await expect(as(tech, `select add_video($1, 'تاني', $2)`, [id(), `${shop}/v2.mp4`])).rejects.toThrow(/E_PLAN_LIMIT/);
-    // المساعد الذكي: سؤال واحد في اليوم
-    expect((await as(tech, `select ai_take() as r`)).rows[0].r).toEqual({ left: 0 });
-    await expect(as(tech, `select ai_take()`)).rejects.toThrow(/E_PLAN_LIMIT/);
-    await expect(as(mkt, `select ai_take()`)).rejects.toThrow(/E_FORBIDDEN/);
     await as(plat, `select admin_set_plan($1, 'pro')`, [shop]);
     await as(owner, `insert into devices(id, customer_id, brand, model, issue) values ($1, $2, 'a', 'b', 'c')`, [id(), cust]);
   });

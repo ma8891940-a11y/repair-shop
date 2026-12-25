@@ -186,6 +186,8 @@ export function PrintScreen() {
   const rcCost = rcFinal ?? data?.k?.estimated_cost ?? null;
   const rcPaid = Number(data?.money?.paid ?? 0);
   const rcDue = ticketMoney(rcCost, rcPaid).remaining;
+  // الفاتورة بالتكلفة النهائية بس (من غير المتوقعة)
+  const invDue = ticketMoney(rcFinal, rcPaid).remaining;
   const freeValues = (): Partial<Record<string, ReactNode>> => {
     if (!data) return {};
     const money = (n: number | null | undefined) => (n == null ? '' : <span className="num" dir="ltr">{f.money(Number(n))} {cur}</span>);
@@ -206,9 +208,9 @@ export function PrintScreen() {
       warranty: shop.warranty_days > 0 ? tl('print.warrantyDays', { n: shop.warranty_days }) : '',
       terms: terms.join(' - '),
       qr: qr ? <img src={qr} alt="" style={{ height: '100%', width: 'auto' }} /> : null,
-      price: isReceipt ? (rcCost != null ? money(rcCost) : tl('print.awaitPricing')) : money(total),
+      price: isReceipt ? (rcCost != null ? money(rcCost) : tl('print.awaitPricing')) : total != null ? money(total) : tl('print.awaitPricing'),
       paid: money(data.money?.paid),
-      remaining: !data.money ? '' : isReceipt ? (rcDue != null ? money(rcDue) : tl('print.awaitPricing')) : money(ticketMoney(data.money.final, Number(data.money.paid)).remaining ?? 0),
+      remaining: !data.money ? '' : (isReceipt ? rcDue : invDue) != null ? money(isReceipt ? rcDue : invDue) : tl('print.awaitPricing'),
       parts: data.parts.map((x) => `${x.name} × ${Number(x.qty)}`).join(tl('common.sep')),
     };
   };
@@ -218,7 +220,7 @@ export function PrintScreen() {
     const cost = data.money?.final != null ? Number(data.money.final) : (data.k?.estimated_cost ?? null);
     const paid = Number(data.money?.paid ?? 0);
     const due = ticketMoney(cost, paid).remaining;
-    const money = (n: number | null) => <span className="num" dir="ltr">{n == null ? '—' : f.money(n)}</span>;
+    const money = (n: number | null) => (n == null ? null : <span className="num" dir="ltr">{f.money(n)}</span>);
     return { ...freeValues(), orderNo: <span dir="ltr">{noOverride || data.d.order_no}</span>, date: f.date(data.d.received_at), price: money(cost), paid: money(paid), remaining: money(due) };
   };
   const ticketData = (): TicketData => {
@@ -405,11 +407,11 @@ export function PrintScreen() {
                       </Fragment>
                     );
                   }
-                  return row(x, t('print.total'), data.k?.final_cost != null ? `${f.money(data.k.final_cost)} ${cur}` : t('common.none'), { mono: true, testid: 'invoice-total' });
+                  return row(x, t('print.total'), data.k?.final_cost != null ? `${f.money(data.k.final_cost)} ${cur}` : t('print.awaitPricing'), { mono: data.k?.final_cost != null, testid: 'invoice-total' });
                 case 'paid':
                   return !isReceipt && data.money ? row(x, t('print.paid'), `${f.money(rcPaid)} ${cur}`, { mono: true, testid: 'invoice-paid' }) : null;
                 case 'remaining':
-                  return !isReceipt && data.money ? row(x, t('print.remaining'), `${f.money(ticketMoney(data.money.final, Number(data.money.paid)).remaining ?? 0)} ${cur}`, { mono: true, testid: 'invoice-due' }) : null;
+                  return !isReceipt && data.money ? row(x, t('print.remaining'), invDue != null ? `${f.money(invDue)} ${cur}` : t('print.awaitPricing'), { mono: invDue != null, testid: 'invoice-due' }) : null;
                 case 'warranty':
                   return !isReceipt ? row(x, t('print.warranty'), shop.warranty_days > 0 ? t('print.warrantyDays', { n: shop.warranty_days }) : t('print.noWarranty')) : null;
                 case 'terms':

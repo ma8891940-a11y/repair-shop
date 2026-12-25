@@ -1,9 +1,9 @@
--- جوالك / Gawalak: ترقية مشروع Supabase لآخر نسخة، الجزء 3 من 9 (الملفات 0034_branches.sql لـ 0038_roles_grant.sql).
+-- جوالك / Gawalak: ترقية مشروع Supabase لآخر نسخة، الجزء 3 من 10 (الملفات 0033_assistant.sql لـ 0038_roles_grant.sql).
 -- بيتولد تلقائيًا: npm run db:setup-file. ما تعدّلوش بإيدك.
--- شغّل الأجزاء بالترتيب في SQL Editor (كل جزء لوحده: New query ← الصق ← Run): upgrade_part_1.sql ثم upgrade_part_2.sql ثم upgrade_part_3.sql ثم upgrade_part_4.sql ثم upgrade_part_5.sql ثم upgrade_part_6.sql ثم upgrade_part_7.sql ثم upgrade_part_8.sql ثم upgrade_part_9.sql.
+-- شغّل الأجزاء بالترتيب في SQL Editor (كل جزء لوحده: New query ← الصق ← Run): upgrade_part_1.sql ثم upgrade_part_2.sql ثم upgrade_part_3.sql ثم upgrade_part_4.sql ثم upgrade_part_5.sql ثم upgrade_part_6.sql ثم upgrade_part_7.sql ثم upgrade_part_8.sql ثم upgrade_part_9.sql ثم upgrade_part_10.sql.
 -- آمن تشغّل أي جزء أكتر من مرة: اللي اتطبق قبل كده بيتخطى. ولو ملف فشل، اللي قبله بيفضل، وصلّح السبب وشغّل نفس الجزء تاني.
 -- لو لقى ملف أحدث موجود وأقدم منه ناقص بيقف (E_UPGRADE_GAP). ولو جزء قبله لسه ما اتطبقش بيقف (E_UPGRADE_ORDER). الاتنين من غير تغيير.
--- ملفات الجزء ده: 0034_branches.sql, 0035_lists_everywhere.sql, 0036_roles.sql, 0037_item_details.sql, 0038_roles_grant.sql
+-- ملفات الجزء ده: 0033_assistant.sql, 0034_branches.sql, 0035_lists_everywhere.sql, 0036_roles.sql, 0037_item_details.sql, 0038_roles_grant.sql
 
 -- سجل الترقية (للنظام بس، من غير أي بيانات محلات)
 create table if not exists public.app_migrations (version text primary key, applied_at timestamptz not null default now(), how text not null);
@@ -313,12 +313,15 @@ begin
   if not exists (select 1 from public.app_migrations where version = '0101_branch_net_worth.sql') and (exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'financial_position' and position('+ coalesce(sum(greatest(-b, 0)) filter (where kind = ''inventory'' and p_branch is null), 0))::bigint as payables,' in p.prosrc) > 0)) then
     insert into public.app_migrations(version, how) values ('0101_branch_net_worth.sql', 'found: function financial_position');
   end if;
+  if not exists (select 1 from public.app_migrations where version = '0102_drop_unused_modules.sql') and (to_regclass('public.community_reports') is null and to_regclass('public.community_posts') is null and not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = any(array['community_feed', 'community_post', 'community_report', 'admin_reports', 'admin_moderate', 'add_video', 'review_video', 'ai_take', 'ai_take_area', 'assistant_info', 'assistant_settings', 'assistant_area_roles', 'has_private_data']::text[])) and exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'financial_position' and position('+ coalesce(sum(greatest(-b, 0)) filter (where kind = ''inventory'' and p_branch is null), 0))::bigint as payables,' in p.prosrc) > 0)) then
+    insert into public.app_migrations(version, how) values ('0102_drop_unused_modules.sql', 'found: dropped community_reports, community_posts, community_feed, community_post, community_report, admin_reports, admin_moderate, add_video, review_video, ai_take, ai_take_area, assistant_info, assistant_settings, assistant_area_roles, has_private_data');
+  end if;
   if not exists (select 1 from public.app_migrations where version = '0103_marketing_role.sql') and (exists (select 1 from pg_policies where policyname = 'mkt_templates_select')) then
     insert into public.app_migrations(version, how) values ('0103_marketing_role.sql', 'found: policy mkt_templates_select');
   end if;
   insert into public.app_migrations(version, how) select v, 'inferred' from unnest(array['0022_security_review.sql', '0096_bank_overdraft.sql']::text[]) v
     where v < (select max(version) from public.app_migrations) on conflict (version) do nothing;
-  select min(v) into first_missing from unnest(array['0001_phase1.sql', '0002_storage.sql', '0003_shop_profile_realtime.sql', '0004_error_codes.sql', '0005_device_passcode.sql', '0006_invite_name.sql', '0007_phase2_customer.sql', '0008_ledger.sql', '0009_tracking_guess_limit.sql', '0010_default_cashboxes.sql', '0011_finance_drilldown.sql', '0012_spec_completion.sql', '0013_tracking_ambiguous.sql', '0014_technicians.sql', '0015_offline_backup.sql', '0016_shop_identity.sql', '0017_growth.sql', '0018_account_state.sql', '0019_extras.sql', '0020_admin_paging.sql', '0021_spec_rules.sql', '0022_security_review.sql', '0023_restore.sql', '0024_signout.sql', '0025_integrity.sql', '0026_edit_delete.sql', '0027_inventory.sql', '0028_opening.sql', '0029_partners.sql', '0030_party_links.sql', '0031_partner_capital.sql', '0032_lists.sql', '0033_assistant.sql', '0034_branches.sql', '0035_lists_everywhere.sql', '0036_roles.sql', '0037_item_details.sql', '0038_roles_grant.sql', '0039_payment_plans.sql', '0040_branch_books.sql', '0041_analytics.sql', '0042_app_brand.sql', '0043_printing.sql', '0044_capture.sql', '0045_checklists.sql', '0046_master.sql', '0047_mfa.sql', '0048_used.sql', '0049_commissions.sql', '0050_insights.sql', '0051_demo.sql', '0052_catalog.sql', '0053_portal.sql', '0054_telegram.sql', '0055_eta_placeholder.sql', '0056_branch_features.sql', '0057_categories.sql', '0058_web_push.sql', '0059_counters_branch.sql', '0060_sale_lines.sql', '0061_attendance.sql', '0062_vat.sql', '0063_cheques.sql', '0064_day_report.sql', '0065_cheque_pending.sql', '0066_commission_net.sql', '0067_idem_lock.sql', '0068_stock_adjust.sql', '0069_sale_errors.sql', '0070_perm_matrix.sql', '0071_device_children.sql', '0072_sale_line_return.sql', '0073_shop_extras.sql', '0074_idem_cheque_plan.sql', '0075_delete_by_section.sql', '0076_debt_aging.sql', '0077_period_lock.sql', '0078_accountant_export.sql', '0079_purchase_orders.sql', '0080_stock_count.sql', '0081_repair_invoice.sql', '0082_order_prefix.sql', '0083_print_perm.sql', '0084_party_branch.sql', '0085_finance_branch.sql', '0086_finance_cards.sql', '0087_private_finance.sql', '0088_print_layout.sql', '0089_print_background.sql', '0090_print_versions.sql', '0091_print_sticker.sql', '0092_customer_debt.sql', '0093_customer_money.sql', '0094_pickup_date.sql', '0095_drawer_nonnegative.sql', '0096_bank_overdraft.sql', '0097_allow_negative.sql', '0098_print_full_design.sql', '0099_equity_scope.sql', '0100_tech_report_branch.sql', '0101_branch_net_worth.sql', '0103_marketing_role.sql']) v where v not in (select version from public.app_migrations);
+  select min(v) into first_missing from unnest(array['0001_phase1.sql', '0002_storage.sql', '0003_shop_profile_realtime.sql', '0004_error_codes.sql', '0005_device_passcode.sql', '0006_invite_name.sql', '0007_phase2_customer.sql', '0008_ledger.sql', '0009_tracking_guess_limit.sql', '0010_default_cashboxes.sql', '0011_finance_drilldown.sql', '0012_spec_completion.sql', '0013_tracking_ambiguous.sql', '0014_technicians.sql', '0015_offline_backup.sql', '0016_shop_identity.sql', '0017_growth.sql', '0018_account_state.sql', '0019_extras.sql', '0020_admin_paging.sql', '0021_spec_rules.sql', '0022_security_review.sql', '0023_restore.sql', '0024_signout.sql', '0025_integrity.sql', '0026_edit_delete.sql', '0027_inventory.sql', '0028_opening.sql', '0029_partners.sql', '0030_party_links.sql', '0031_partner_capital.sql', '0032_lists.sql', '0033_assistant.sql', '0034_branches.sql', '0035_lists_everywhere.sql', '0036_roles.sql', '0037_item_details.sql', '0038_roles_grant.sql', '0039_payment_plans.sql', '0040_branch_books.sql', '0041_analytics.sql', '0042_app_brand.sql', '0043_printing.sql', '0044_capture.sql', '0045_checklists.sql', '0046_master.sql', '0047_mfa.sql', '0048_used.sql', '0049_commissions.sql', '0050_insights.sql', '0051_demo.sql', '0052_catalog.sql', '0053_portal.sql', '0054_telegram.sql', '0055_eta_placeholder.sql', '0056_branch_features.sql', '0057_categories.sql', '0058_web_push.sql', '0059_counters_branch.sql', '0060_sale_lines.sql', '0061_attendance.sql', '0062_vat.sql', '0063_cheques.sql', '0064_day_report.sql', '0065_cheque_pending.sql', '0066_commission_net.sql', '0067_idem_lock.sql', '0068_stock_adjust.sql', '0069_sale_errors.sql', '0070_perm_matrix.sql', '0071_device_children.sql', '0072_sale_line_return.sql', '0073_shop_extras.sql', '0074_idem_cheque_plan.sql', '0075_delete_by_section.sql', '0076_debt_aging.sql', '0077_period_lock.sql', '0078_accountant_export.sql', '0079_purchase_orders.sql', '0080_stock_count.sql', '0081_repair_invoice.sql', '0082_order_prefix.sql', '0083_print_perm.sql', '0084_party_branch.sql', '0085_finance_branch.sql', '0086_finance_cards.sql', '0087_private_finance.sql', '0088_print_layout.sql', '0089_print_background.sql', '0090_print_versions.sql', '0091_print_sticker.sql', '0092_customer_debt.sql', '0093_customer_money.sql', '0094_pickup_date.sql', '0095_drawer_nonnegative.sql', '0096_bank_overdraft.sql', '0097_allow_negative.sql', '0098_print_full_design.sql', '0099_equity_scope.sql', '0100_tech_report_branch.sql', '0101_branch_net_worth.sql', '0102_drop_unused_modules.sql', '0103_marketing_role.sql']) v where v not in (select version from public.app_migrations);
   select max(version) into later_present from public.app_migrations where first_missing is not null and version > first_missing;
   if later_present is not null then raise exception 'E_UPGRADE_GAP: % موجود، بس % ناقص قبله. ابعت الرسالة دي للمطوّر.', later_present, first_missing; end if;
 end $chk$;
@@ -326,15 +329,172 @@ end $chk$;
 -- 2) الأجزاء اللي قبل الجزء ده لازم تكون اتطبقت
 do $ord$
 declare
-  files text[] := array['0001_phase1.sql', '0002_storage.sql', '0003_shop_profile_realtime.sql', '0004_error_codes.sql', '0005_device_passcode.sql', '0006_invite_name.sql', '0007_phase2_customer.sql', '0008_ledger.sql', '0009_tracking_guess_limit.sql', '0010_default_cashboxes.sql', '0011_finance_drilldown.sql', '0012_spec_completion.sql', '0013_tracking_ambiguous.sql', '0014_technicians.sql', '0015_offline_backup.sql', '0016_shop_identity.sql', '0017_growth.sql', '0018_account_state.sql', '0019_extras.sql', '0020_admin_paging.sql', '0021_spec_rules.sql', '0022_security_review.sql', '0023_restore.sql', '0024_signout.sql', '0025_integrity.sql', '0026_edit_delete.sql', '0027_inventory.sql', '0028_opening.sql', '0029_partners.sql', '0030_party_links.sql', '0031_partner_capital.sql', '0032_lists.sql', '0033_assistant.sql', '0034_branches.sql', '0035_lists_everywhere.sql', '0036_roles.sql', '0037_item_details.sql', '0038_roles_grant.sql', '0039_payment_plans.sql', '0040_branch_books.sql', '0041_analytics.sql', '0042_app_brand.sql', '0043_printing.sql', '0044_capture.sql', '0045_checklists.sql', '0046_master.sql', '0047_mfa.sql', '0048_used.sql', '0049_commissions.sql', '0050_insights.sql', '0051_demo.sql', '0052_catalog.sql', '0053_portal.sql', '0054_telegram.sql', '0055_eta_placeholder.sql', '0056_branch_features.sql', '0057_categories.sql', '0058_web_push.sql', '0059_counters_branch.sql', '0060_sale_lines.sql', '0061_attendance.sql', '0062_vat.sql', '0063_cheques.sql', '0064_day_report.sql', '0065_cheque_pending.sql', '0066_commission_net.sql', '0067_idem_lock.sql', '0068_stock_adjust.sql', '0069_sale_errors.sql', '0070_perm_matrix.sql', '0071_device_children.sql', '0072_sale_line_return.sql', '0073_shop_extras.sql', '0074_idem_cheque_plan.sql', '0075_delete_by_section.sql', '0076_debt_aging.sql', '0077_period_lock.sql', '0078_accountant_export.sql', '0079_purchase_orders.sql', '0080_stock_count.sql', '0081_repair_invoice.sql', '0082_order_prefix.sql', '0083_print_perm.sql', '0084_party_branch.sql', '0085_finance_branch.sql', '0086_finance_cards.sql', '0087_private_finance.sql', '0088_print_layout.sql', '0089_print_background.sql', '0090_print_versions.sql', '0091_print_sticker.sql', '0092_customer_debt.sql', '0093_customer_money.sql', '0094_pickup_date.sql', '0095_drawer_nonnegative.sql', '0096_bank_overdraft.sql', '0097_allow_negative.sql', '0098_print_full_design.sql', '0099_equity_scope.sql', '0100_tech_report_branch.sql', '0101_branch_net_worth.sql', '0103_marketing_role.sql'];
-  parts int[] := array[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 9, 9];
+  files text[] := array['0001_phase1.sql', '0002_storage.sql', '0003_shop_profile_realtime.sql', '0004_error_codes.sql', '0005_device_passcode.sql', '0006_invite_name.sql', '0007_phase2_customer.sql', '0008_ledger.sql', '0009_tracking_guess_limit.sql', '0010_default_cashboxes.sql', '0011_finance_drilldown.sql', '0012_spec_completion.sql', '0013_tracking_ambiguous.sql', '0014_technicians.sql', '0015_offline_backup.sql', '0016_shop_identity.sql', '0017_growth.sql', '0018_account_state.sql', '0019_extras.sql', '0020_admin_paging.sql', '0021_spec_rules.sql', '0022_security_review.sql', '0023_restore.sql', '0024_signout.sql', '0025_integrity.sql', '0026_edit_delete.sql', '0027_inventory.sql', '0028_opening.sql', '0029_partners.sql', '0030_party_links.sql', '0031_partner_capital.sql', '0032_lists.sql', '0033_assistant.sql', '0034_branches.sql', '0035_lists_everywhere.sql', '0036_roles.sql', '0037_item_details.sql', '0038_roles_grant.sql', '0039_payment_plans.sql', '0040_branch_books.sql', '0041_analytics.sql', '0042_app_brand.sql', '0043_printing.sql', '0044_capture.sql', '0045_checklists.sql', '0046_master.sql', '0047_mfa.sql', '0048_used.sql', '0049_commissions.sql', '0050_insights.sql', '0051_demo.sql', '0052_catalog.sql', '0053_portal.sql', '0054_telegram.sql', '0055_eta_placeholder.sql', '0056_branch_features.sql', '0057_categories.sql', '0058_web_push.sql', '0059_counters_branch.sql', '0060_sale_lines.sql', '0061_attendance.sql', '0062_vat.sql', '0063_cheques.sql', '0064_day_report.sql', '0065_cheque_pending.sql', '0066_commission_net.sql', '0067_idem_lock.sql', '0068_stock_adjust.sql', '0069_sale_errors.sql', '0070_perm_matrix.sql', '0071_device_children.sql', '0072_sale_line_return.sql', '0073_shop_extras.sql', '0074_idem_cheque_plan.sql', '0075_delete_by_section.sql', '0076_debt_aging.sql', '0077_period_lock.sql', '0078_accountant_export.sql', '0079_purchase_orders.sql', '0080_stock_count.sql', '0081_repair_invoice.sql', '0082_order_prefix.sql', '0083_print_perm.sql', '0084_party_branch.sql', '0085_finance_branch.sql', '0086_finance_cards.sql', '0087_private_finance.sql', '0088_print_layout.sql', '0089_print_background.sql', '0090_print_versions.sql', '0091_print_sticker.sql', '0092_customer_debt.sql', '0093_customer_money.sql', '0094_pickup_date.sql', '0095_drawer_nonnegative.sql', '0096_bank_overdraft.sql', '0097_allow_negative.sql', '0098_print_full_design.sql', '0099_equity_scope.sql', '0100_tech_report_branch.sql', '0101_branch_net_worth.sql', '0102_drop_unused_modules.sql', '0103_marketing_role.sql'];
+  parts int[] := array[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 9, 10, 10];
   miss text;
 begin
-  select min(v) into miss from unnest(files) v where v < '0034_branches.sql' and v not in (select version from public.app_migrations);
+  select min(v) into miss from unnest(files) v where v < '0033_assistant.sql' and v not in (select version from public.app_migrations);
   if miss is not null then raise exception 'E_UPGRADE_ORDER: الملف % لسه ما اتطبقش. شغّل upgrade_part_%.sql الأول، وبعدين الجزء ده (3).', miss, parts[array_position(files, miss)]; end if;
 end $ord$;
 
 -- 3) ملفات الجزء 3 بالترتيب، كل ملف في transaction لوحده
+-- ============================== 0033_assistant.sql ==============================
+begin;
+do $run$ begin
+  if exists (select 1 from public.app_migrations where version = '0033_assistant.sql') then return; end if;
+  execute $m0033$
+-- ============================================================
+-- 0033: المساعد الذكي في البرنامج كله (S3)
+--
+-- الإعدادات في shops.extras -> 'assistant' (صاحب المحل بيغيّرها من الإعدادات ← المساعد):
+--   enabled  : المساعد كله شغال ولا لأ (الافتراضي شغال)
+--   areas    : كل مكان لوحده. المالية مقفولة افتراضيًا (فيها تنبيه عن الطبقة المجانية)
+--   staff    : مين من الموظفين يستخدمه (الاستقبال، والفني). صاحب المحل دايمًا
+--   daily    : حد يومي للمحل (أقل من حد الخطة أو زيه)
+--
+-- القواعد دي بتتأكد هنا في قاعدة البيانات (مش في الشاشة بس): الـ Edge Function بتنادي
+-- ai_take_area قبل أي سؤال، ولو المكان مقفول أو الموظف مش مسموح له أو الحد خلص بترفض.
+-- السؤال والإجابة ما بيتخزنوش. اللي بيتسجل: المحل، والمستخدم، والمكان، والوقت بس.
+-- ============================================================
+
+alter table public.ai_usage add column if not exists area text not null default 'tech';
+
+-- الأماكن، ومين يقدر يستخدم كل واحد حسب دوره (فوق إعدادات صاحب المحل)
+--   tech      : تلميحات التشخيص للجهاز            (كل الموظفين)
+--   intake    : اقتراحات وقت الاستلام               (صاحب المحل والاستقبال)
+--   inventory : اقتراحات الشراء                    (صاحب المحل)
+--   finance   : أسئلة المالية والملخص الأسبوعي      (صاحب المحل)
+--   customers : مسودة رسالة واتساب                  (صاحب المحل والاستقبال)
+--   reports   : ملخص مكتوب للتقارير                 (صاحب المحل)
+--   screen    : الزرار العايم (شرح الشاشة)          (كل الموظفين)
+create or replace function public.assistant_area_roles(p_area text) returns text[]
+language sql immutable set search_path = public as $$
+  select case p_area
+    when 'tech' then array['owner', 'reception', 'technician']
+    when 'screen' then array['owner', 'reception', 'technician']
+    when 'intake' then array['owner', 'reception']
+    when 'customers' then array['owner', 'reception']
+    when 'inventory' then array['owner']
+    when 'finance' then array['owner']
+    when 'reports' then array['owner']
+    else array[]::text[] end
+$$;
+revoke all on function public.assistant_area_roles(text) from public, anon, authenticated;
+
+-- الإعدادات بعد الافتراضي (نفس الافتراضي في src/lib/assistantSettings.ts، وفيه اختبار بيقارنهم)
+create or replace function public.assistant_settings(s uuid) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'enabled', coalesce((a ->> 'enabled')::boolean, true),
+    'areas', jsonb_build_object(
+      'tech', coalesce((a -> 'areas' ->> 'tech')::boolean, true),
+      'intake', coalesce((a -> 'areas' ->> 'intake')::boolean, true),
+      'inventory', coalesce((a -> 'areas' ->> 'inventory')::boolean, true),
+      'finance', coalesce((a -> 'areas' ->> 'finance')::boolean, false),
+      'customers', coalesce((a -> 'areas' ->> 'customers')::boolean, true),
+      'reports', coalesce((a -> 'areas' ->> 'reports')::boolean, true),
+      'screen', coalesce((a -> 'areas' ->> 'screen')::boolean, true)),
+    'staff', jsonb_build_object(
+      'reception', coalesce((a -> 'staff' ->> 'reception')::boolean, true),
+      'technician', coalesce((a -> 'staff' ->> 'technician')::boolean, true)),
+    'daily', case when jsonb_typeof(a -> 'daily') = 'number' and (a ->> 'daily')::numeric >= 0 then floor((a ->> 'daily')::numeric)::int else null end)
+  from (select coalesce(extras -> 'assistant', '{}'::jsonb) a from public.shops where id = s) x
+$$;
+revoke all on function public.assistant_settings(uuid) from public, anon, authenticated;
+
+-- بتتنادى من الـ Edge Function قبل أي سؤال: الصلاحية، والإعدادات، والحد اليومي، وبتسجل الاستخدام
+create or replace function public.ai_take_area(p_area text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  s uuid := public.member_shop_id();
+  r text := public.member_role();
+  st jsonb;
+  pl public.plans;
+  lim int;
+  n int;
+begin
+  if s is null or r not in ('owner', 'reception', 'technician') then raise exception 'E_FORBIDDEN'; end if;
+  if not (r = any (public.assistant_area_roles(p_area))) then raise exception 'E_FORBIDDEN'; end if;
+  st := public.assistant_settings(s);
+  if not (st ->> 'enabled')::boolean or not coalesce((st -> 'areas' ->> p_area)::boolean, false) then raise exception 'E_AI_OFF'; end if;
+  if r <> 'owner' and not coalesce((st -> 'staff' ->> r)::boolean, false) then raise exception 'E_AI_OFF'; end if;
+  pl := public.shop_plan(s);
+  lim := least(pl.ai_daily, coalesce((st ->> 'daily')::int, pl.ai_daily));
+  -- قفل للمحل ده بس، عشان سؤالين في نفس اللحظة ما يعدّوش الحد
+  perform pg_advisory_xact_lock(hashtext('ai_take:' || s::text));
+  select count(*) into n from public.ai_usage
+    where shop_id = s and created_at >= date_trunc('day', now() at time zone 'Africa/Cairo') at time zone 'Africa/Cairo';
+  if n >= lim then raise exception 'E_PLAN_LIMIT'; end if;
+  insert into public.ai_usage(shop_id, user_id, area) values (s, auth.uid(), p_area);
+  return jsonb_build_object('left', lim - n - 1, 'limit', lim);
+end $$;
+revoke all on function public.ai_take_area(text) from public, anon;
+grant execute on function public.ai_take_area(text) to authenticated;
+
+-- (0033) نفس ai_take من 0017 والفرق: بقت بتمشي على إعدادات المساعد كمان (مكان "التشخيص")
+create or replace function public.ai_take() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r jsonb;
+begin
+  r := public.ai_take_area('tech');
+  return jsonb_build_object('left', (r ->> 'left')::int);
+end $$;
+
+-- للشاشة: الإعدادات، والمستخدم ده يقدر يستخدم أنهي أماكن، واستخدام النهارده من الحد
+create or replace function public.assistant_info() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  s uuid := public.member_shop_id();
+  r text := public.member_role();
+  st jsonb;
+  pl public.plans;
+  lim int;
+  used int;
+  allowed jsonb := '{}'::jsonb;
+  a text;
+begin
+  if s is null then raise exception 'E_FORBIDDEN'; end if;
+  st := public.assistant_settings(s);
+  pl := public.shop_plan(s);
+  lim := least(pl.ai_daily, coalesce((st ->> 'daily')::int, pl.ai_daily));
+  select count(*) into used from public.ai_usage
+    where shop_id = s and created_at >= date_trunc('day', now() at time zone 'Africa/Cairo') at time zone 'Africa/Cairo';
+  foreach a in array array['tech', 'intake', 'inventory', 'finance', 'customers', 'reports', 'screen'] loop
+    allowed := allowed || jsonb_build_object(a,
+      (st ->> 'enabled')::boolean
+      and coalesce((st -> 'areas' ->> a)::boolean, false)
+      and r = any (public.assistant_area_roles(a))
+      and (r = 'owner' or coalesce((st -> 'staff' ->> r)::boolean, false)));
+  end loop;
+  return jsonb_build_object('settings', st, 'allowed', allowed, 'used', used, 'limit', lim, 'plan_limit', pl.ai_daily);
+end $$;
+revoke all on function public.assistant_info() from public, anon;
+grant execute on function public.assistant_info() to authenticated;
+
+-- اقتراحات الشراء: اللي خرج من كل صنف آخر 30 يوم (بيع أو اتركب في جهاز)، من غير القيود الملغية. صاحب المحل بس
+create or replace function public.items_sold30() returns table(item_id uuid, qty bigint)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.ledger_require(array['owner']::public.app_role[]);
+  return query
+  select m.item_id, (-sum(m.qty))::bigint
+  from public.stock_moves m
+  join public.journal_entries e on e.id = m.entry_id
+  where e.shop_id = public.current_shop_id()
+    and m.qty < 0
+    and e.occurred_at >= now() - interval '30 days'
+    and e.reverses_id is null
+    and not exists (select 1 from public.journal_entries r where r.reverses_id = e.id)
+  group by m.item_id;
+end $$;
+revoke execute on function public.items_sold30() from public, anon;
+grant execute on function public.items_sold30() to authenticated;
+$m0033$;
+  insert into public.app_migrations(version, how) values ('0033_assistant.sql', 'applied');
+  raise notice 'applied %', '0033_assistant.sql';
+end $run$;
+commit;
+
 -- ============================== 0034_branches.sql ==============================
 begin;
 do $run$ begin
@@ -3551,7 +3711,7 @@ $m0038$;
 end $run$;
 commit;
 
-select 3 as part, 9 as parts, count(*) as applied_files, max(version) as latest,
+select 3 as part, 10 as parts, count(*) as applied_files, max(version) as latest,
   case when '0038_roles_grant.sql' in (select version from public.app_migrations) then
     'الجزء 3 خلص. اللي بعده: upgrade_part_4.sql'
   else 'فيه ملف ما اتطبقش' end as status
