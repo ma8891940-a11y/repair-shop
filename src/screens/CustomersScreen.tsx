@@ -208,9 +208,9 @@ export function CustomerProfileScreen() {
   const { data, error, loading, reload } = useLoad(async () => {
     const [c, d] = await Promise.all([
       supabase.from('customers').select('id, name, phone, area, category, marketing_ok').eq('id', id).maybeSingle(),
-      supabase.from('devices').select('id, order_no, brand, model, status, received_at, delivered_at, tracking_token, warranty_until').eq('customer_id', id).is('deleted_at', null).order('received_at', { ascending: false }),
+      supabase.from('devices').select('id, order_no, brand, model, status, received_at, delivered_at, tracking_token, warranty_until, est_minutes').eq('customer_id', id).is('deleted_at', null).order('received_at', { ascending: false }),
     ]);
-    const devices = (must(d) ?? []) as { id: string; order_no: string; brand: string; model: string; status: DeviceStatus; received_at: string; delivered_at: string | null; tracking_token: string; warranty_until: string | null }[];
+    const devices = (must(d) ?? []) as { id: string; order_no: string; brand: string; model: string; status: DeviceStatus; received_at: string; delivered_at: string | null; tracking_token: string; warranty_until: string | null; est_minutes: number | null }[];
     const costs = devices.length ? must(await supabase.from('device_costs').select('device_id, final_cost').in('device_id', devices.map((x) => x.id))) : [];
     return { customer: must(c) as CustomerRow | null, devices, costs: (costs ?? []) as { device_id: string; final_cost: number | null }[] };
   }, [id]);
@@ -224,7 +224,7 @@ export function CustomerProfileScreen() {
   const suggestion = suggestCategory({ devices: data.devices.length, spentMinor: spent });
   const last = data.devices[0];
   const target: MessageTarget | null = last
-    ? { deviceId: last.id, customerId: c.id, customerName: c.name, phone: c.phone, orderNo: last.order_no, device: `${last.brand} ${last.model}`, status: last.status, token: last.tracking_token, cost: null, warrantyUntil: last.warranty_until }
+    ? { deviceId: last.id, customerId: c.id, customerName: c.name, phone: c.phone, orderNo: last.order_no, device: `${last.brand} ${last.model}`, status: last.status, token: last.tracking_token, cost: null, warrantyUntil: last.warranty_until, etaMinutes: last.est_minutes }
     : null;
 
   async function update(patch: Partial<CustomerRow>) {
