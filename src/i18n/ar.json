@@ -75,7 +75,8 @@
     "used": "الأجهزة المستعملة",
     "categories": "التصنيفات",
     "attendance": "الحضور",
-    "cheques": "الشيكات"
+    "cheques": "الشيكات",
+    "marketing": "تذكيرات التسويق"
   },
   "roles": {
     "owner": "صاحب المحل",

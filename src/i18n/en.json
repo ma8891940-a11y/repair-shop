@@ -75,7 +75,8 @@
     "used": "Used devices",
     "categories": "Categories",
     "attendance": "Attendance",
-    "cheques": "Cheques"
+    "cheques": "Cheques",
+    "marketing": "Marketing reminders"
   },
   "roles": {
     "owner": "Owner",

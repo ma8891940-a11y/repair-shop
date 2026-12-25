@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { useMe } from './auth';
 import { rpc } from './ledgerApi';
 import { useLoad } from './useLoad';
 import { WhatsAppDialog, type MessageTarget } from './messaging';
@@ -31,8 +32,20 @@ export function MarketingPanel() {
   const { t } = useTranslation();
   const f = useFormat();
   const location = useLocation();
+  // مدير التسويق ملوش شاشة عملاء: الاسم من غير رابط
+  const { profile } = useMe();
   const [target, setTarget] = useState<MessageTarget | null>(null);
   const { data, error, loading, reload } = useLoad(() => rpc<Due[]>('marketing_due', { p_days: 180 }), []);
+  const info = (d: Due) => (
+    <>
+      <div className="truncate text-fg hover:text-accent">
+        <bdi>{d.customer_name}</bdi>
+      </div>
+      <div className="truncate text-2xs text-fg-3">
+        {d.brand} {d.model} · {f.date(d.delivered_at)}
+      </div>
+    </>
+  );
   return (
     <Panel className="flex min-w-0 flex-col" data-testid="marketing-due">
       <PanelHeader index="05" title={t('marketingDue.title')} />
@@ -49,14 +62,13 @@ export function MarketingPanel() {
         <ul className="divide-y divide-glass-border">
           {data.map((d) => (
             <li key={d.device_id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-              <Link to={`/customers/${d.customer_id}`} state={{ bg: location }} className="min-w-0 flex-1">
-                <div className="truncate text-fg hover:text-accent">
-                  <bdi>{d.customer_name}</bdi>
-                </div>
-                <div className="truncate text-2xs text-fg-3">
-                  {d.brand} {d.model} · {f.date(d.delivered_at)}
-                </div>
-              </Link>
+              {profile.role === 'marketing' ? (
+                <div className="min-w-0 flex-1">{info(d)}</div>
+              ) : (
+                <Link to={`/customers/${d.customer_id}`} state={{ bg: location }} className="min-w-0 flex-1">
+                  {info(d)}
+                </Link>
+              )}
               <Button
                 size="sm"
                 variant="secondary"

@@ -272,7 +272,7 @@ export function AppShell() {
         {/* شريط سفلي (موبايل) */}
         <nav aria-label={t('nav.menu')} className="glass fixed inset-x-0 bottom-0 z-30 flex rounded-none border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] md:hidden">
           {/* أول 4: المفضلة لو فيه، وإلا أهم الشاشات */}
-          {(favItems.length ? favItems : nav.filter((n) => ['work', 'dashboard', 'devices', 'intake', 'customers'].includes(n.key))).slice(0, 4).map((n) => {
+          {(favItems.length ? favItems : nav.filter((n) => ['work', 'dashboard', 'devices', 'intake', 'customers', 'marketing'].includes(n.key))).slice(0, 4).map((n) => {
             const I = NAV_ICONS[n.icon] ?? Gauge;
             return (
               <NavLink key={n.key} to={n.to} end={n.end} className={({ isActive }) => cn('flex flex-1 flex-col items-center gap-0.5 py-2 text-2xs transition-colors', isActive ? 'text-accent' : 'text-fg-3')}>
