@@ -124,10 +124,16 @@ export function markers(root = process.cwd()) {
         m = { kind: 'constraint', sql: `exists (select 1 from pg_constraint where conname = ${q(n)})`, what: `constraint ${n}` };
         break;
       }
-    // 7) ملف بيشيل جدول بس: الجدول مش موجود، والملف اللي قبله موجود (عشان قاعدة قديمة لسه ما عملتش الجدول ما تتحسبش)
+    // 7) ملف بيشيل بس: كل جدول ودالة شالهم مش موجودين، والملف اللي قبله موجود (عشان قاعدة قديمة لسه ما عملتهمش ما تتحسبش)
     const prev = res.at(-1)?.marker;
-    const cut = /drop\s+table\s+(?:if\s+exists\s+)?public\.(\w+)/i.exec(t)?.[1].toLowerCase();
-    if (!m && prev && cut) m = { kind: 'dropped', sql: `to_regclass('public.${cut}') is null and ${prev.sql}`, what: `dropped table ${cut}` };
+    const cut = (kind) => [...t.matchAll(new RegExp(`^drop\\s+${kind}\\s+(?:if\\s+exists\\s+)?public\\.(\\w+)`, 'gim'))].map((x) => x[1].toLowerCase());
+    const [tables, fns] = [cut('table'), cut('function')];
+    if (!m && prev && tables.length)
+      m = {
+        kind: 'dropped',
+        sql: `${tables.map((n) => `to_regclass(${q(`public.${n}`)}) is null and `).join('')}not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = any(array[${fns.map(q).join(', ')}]::text[])) and ${prev.sql}`,
+        what: `dropped ${[...tables, ...fns].join(', ')}`,
+      };
     res.push({ file: files[i], marker: m, text: t });
   }
   return res;
