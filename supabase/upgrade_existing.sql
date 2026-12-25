@@ -23440,7 +23440,9 @@ begin
       and (r = 'marketing' or public.all_my_branches() or public.can_branch(d.branch_id))
     order by d.customer_id, d.delivered_at desc
   )
-  select d.id, d.order_no, d.brand, d.model, d.issue, d.delivered_at, c.id, c.name, c.phone, d.tracking_token
+  select d.id, d.order_no, d.brand, d.model, d.issue, d.delivered_at, c.id, c.name, c.phone,
+         -- كود التتبع بيفتح صفحة فيها التكلفة والمتبقي، فمدير التسويق ما بياخدوش (قرار صاحب المشروع)
+         case when r <> 'marketing' then d.tracking_token end
   from last_dev d join public.customers c on c.id = d.customer_id and c.deleted_at is null
   where c.marketing_ok
     and d.delivered_at <= now() - make_interval(days => days)

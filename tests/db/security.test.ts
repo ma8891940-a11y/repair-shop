@@ -232,6 +232,9 @@ d('المراجعة الأمنية الشاملة', () => {
       const due = (await as(A.mkt, `select * from marketing_due()`)).rows;
       expect(due.map((x) => x.device_id)).toEqual([devA]);
       expect(Object.keys(due[0]).sort()).toEqual(['brand', 'customer_id', 'customer_name', 'delivered_at', 'device_id', 'issue', 'model', 'order_no', 'phone', 'tracking_token']);
+      // كود التتبع بيفتح صفحة فيها التكلفة: فاضي للدور ده، وموجود للاستقبال
+      expect(due[0].tracking_token).toBeNull();
+      expect((await as(A.rec, `select tracking_token from marketing_due()`)).rows).toEqual([{ tracking_token: tokenA }]);
       // محل تاني: لا بيشوف ولا بيسجّل
       expect((await as(B.mkt, `select * from marketing_due()`)).rows).toEqual([]);
       await expect(as(B.mkt, `select log_marketing_message($1, 'x')`, [devA])).rejects.toThrow(/E_NOT_FOUND/);

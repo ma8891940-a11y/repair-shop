@@ -154,10 +154,10 @@ d('قواعد المواصفات (0021)', () => {
     expect(list).not.toContain(no);
     expect(list).not.toContain(recent);
     await expect(as(tech, `select * from marketing_due()`)).rejects.toThrow(/E_FORBIDDEN/);
-    // مدير التسويق (0103): نفس صفوف الاستقبال، ومحل تاني ما بيشوفش منها حاجة
+    // مدير التسويق (0103): نفس صفوف الاستقبال (من غير كود التتبع)، ومحل تاني ما بيشوفش منها حاجة
     const mkt = await staff(owner, 'mkt', 'marketing');
     const all = `select * from marketing_due()`;
-    expect((await as(mkt, all)).rows).toEqual((await as(rec, all)).rows);
+    expect((await as(mkt, all)).rows).toEqual((await as(rec, all)).rows.map((r) => ({ ...r, tracking_token: null })));
     // حد الـ 180 يوم في القاعدة نفسها لمدير التسويق، والاستقبال زي ما هو (من 30)
     const from30 = async (u: string) => (await as(u, `select customer_id from marketing_due(30)`)).rows.map((r) => r.customer_id);
     expect(await from30(rec)).toContain(recent);

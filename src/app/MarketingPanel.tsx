@@ -20,7 +20,8 @@ interface Due {
   customer_id: string;
   customer_name: string;
   phone: string;
-  tracking_token: string;
+  /** فاضي لمدير التسويق (0103) */
+  tracking_token: string | null;
 }
 
 /**
