@@ -9,12 +9,12 @@ describe('القايمة الجانبية في مجموعات بالصلاحيا
   });
   it('الاستقبال: من غير المالية والتقارير والشركاء والموردين، وبيشوف الدرج بتاعه', () => {
     const k = keys({ role: 'reception', isAdmin: false });
-    for (const x of ['finance', 'partners', 'reports', 'audit', 'suppliers', 'purchases', 'stocktake', 'expenses', 'technicians', 'team', 'admin', 'assistant']) expect(k, x).not.toContain(x);
+    for (const x of ['finance', 'partners', 'reports', 'audit', 'suppliers', 'purchases', 'stocktake', 'expenses', 'technicians', 'team', 'admin']) expect(k, x).not.toContain(x);
     for (const x of ['intake', 'devices', 'sale', 'inventory', 'drawer', 'customers', 'settings']) expect(k, x).toContain(x);
   });
-  it('الفني: شغله والأجهزة والمخزون والمساعد، من غير فلوس ولا عملاء ولا بيع', () => {
+  it('الفني: شغله والأجهزة والمخزون، من غير فلوس ولا عملاء ولا بيع', () => {
     const k = keys({ role: 'technician', isAdmin: false });
-    expect(k).toEqual(expect.arrayContaining(['work', 'devices', 'inventory', 'assistant', 'videos']));
+    expect(k).toEqual(expect.arrayContaining(['work', 'devices', 'inventory']));
     for (const x of ['intake', 'customers', 'sale', 'finance', 'drawer', 'partners', 'reports', 'suppliers']) expect(k, x).not.toContain(x);
     // مجموعات فاضية ما بتظهرش
     expect(navGroups({ role: 'technician', isAdmin: false }).map((g) => g.key)).not.toContain('finance');
@@ -22,7 +22,7 @@ describe('القايمة الجانبية في مجموعات بالصلاحيا
   it('P: كاشير المبيعات (جدول صلاحيات) ما بيشوفش الأجهزة ولا الاستلام ولا الفنيين في القايمة، وبيشوف البيع والمخزون والعملاء', () => {
     const cashier = { customers: ['view', 'add'], inventory: ['view'], sales: ['view', 'add', 'edit'], cashbox: ['view', 'add'] };
     const k = keys({ role: 'reception', isAdmin: false, perms: cashier });
-    for (const x of ['intake', 'devices', 'technicians', 'videos']) expect(k, x).not.toContain(x);
+    for (const x of ['intake', 'devices', 'technicians']) expect(k, x).not.toContain(x);
     for (const x of ['sale', 'inventory', 'customers', 'drawer']) expect(k, x).toContain(x);
   });
   it('P: نوع الفرع: "صيانة بس" ما فيهاش بيع، و"مبيعات بس" ما فيهاش استلام ولا أجهزة', () => {

@@ -9,7 +9,7 @@ import { useShortcuts } from './shortcuts';
 import { effectiveShortcuts, type ShortcutAction } from './shortcutsRegistry';
 import { navGroups, type NavEntry } from './navGroups';
 import { MoreNav, NAV_ICONS, SideNav, useNavPrefs } from './SideNav';
-import { ScreenAssist } from './assist/ScreenAssist';
+import { ScreenHelp } from './ScreenHelp';
 import { LeaveGuardHost, useGuardedNavigate } from './leaveGuard';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { openMotionDiag } from './diagShortcut';
@@ -247,7 +247,7 @@ export function AppShell() {
                 {profile.role !== 'marketing' && <NotificationsBell />}
                 <ConnectionBadge live={live} />
                 <div className="flex items-center md:hidden">
-                  {profile.role !== 'marketing' && <ScreenAssist placement="header" />}
+                  {profile.role !== 'marketing' && <ScreenHelp placement="header" />}
                   {/* بأكتر من فرع: مكانهم في "المزيد"، عشان اسم الفرع يبان كله */}
                   {!br.multi && (
                     <>
@@ -304,7 +304,7 @@ export function AppShell() {
           </nav>
         </Dialog>
 
-        {profile.role !== 'marketing' && <ScreenAssist placement="float" />}
+        {profile.role !== 'marketing' && <ScreenHelp placement="float" />}
         <LeaveGuardHost />
         <ShortcutsDialog open={help} onOpenChange={setHelp} shortcuts={keys} />
         <MasterPrompt />

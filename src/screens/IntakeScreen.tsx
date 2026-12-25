@@ -44,8 +44,7 @@ import { ListCombo } from '../app/ListCombo';
 import { ChipAdd, ChipRemove } from '../app/ChipEdit';
 import { PrintSendPanel } from '../app/print/PrintSendPanel';
 import { CustomerDebtBanner } from '../app/CustomerDebtBanner';
-import { IntakeAssist } from '../app/assist/IntakeAssist';
-import { useSensitiveNames } from '../app/assist';
+import { IntakeHints } from '../app/IntakeHints';
 import { DraftBanner, useDraft } from '../app/useDraft';
 import { useLeaveGuard } from '../app/leaveGuard';
 import { hasContent } from '../lib/draft';
@@ -88,7 +87,6 @@ export function IntakeScreen() {
     wantName.current = false;
   }, [lookup.state]);
   const [custName, setCustName] = useState('');
-  useSensitiveNames([custName]);
   const [custArea, setCustArea] = useState('');
   const [brand, setBrand] = useState('');
   // C2: بنود الفحص حسب ماركة الجهاز (قالب صاحب المحل أو الجاهز)
@@ -660,11 +658,9 @@ export function IntakeScreen() {
                 </div>
               </div>
               <div className="sm:col-span-2">
-                <IntakeAssist
+                <IntakeHints
                   brand={brand}
                   model={model}
-                  issue={issue}
-                  names={[custName]}
                   onApply={(v) => {
                     setIssue(v.issue);
                     if (v.cost != null) setEstimate(formatPounds(v.cost));

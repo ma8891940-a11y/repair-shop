@@ -27,16 +27,8 @@ interface ShopRow {
   total: number;
 }
 const PAGE = 50;
-interface ReportRow {
-  post_id: string;
-  body: string;
-  author: string;
-  shop: string;
-  reports: number;
-  hidden: boolean;
-}
 
-/** لوحة المشرف (صاحب المنصة بس): المحلات واستخدامها من غير أي بيانات عملاء، والخطط، والإيقاف، ومراجعة المجتمع */
+/** لوحة المشرف (صاحب المنصة بس): المحلات واستخدامها من غير أي بيانات عملاء، والخطط، والإيقاف */
 export function AdminScreen() {
   const { t } = useTranslation();
   const f = useFormat();
@@ -53,12 +45,11 @@ export function AdminScreen() {
     return () => clearTimeout(tm);
   }, [query]);
   const { data, error, loading, reload } = useLoad(async () => {
-    const [shops, reports, plans] = await Promise.all([
+    const [shops, plans] = await Promise.all([
       rpc<ShopRow[]>('admin_shops', { p_search: search || null, p_limit: PAGE * pages, p_offset: 0 }),
-      rpc<ReportRow[]>('admin_reports'),
       supabase.from('plans').select('code').is('deleted_at', null).order('sort'),
     ]);
-    return { shops, reports, plans: (plans.data ?? []).map((p) => p.code as string), total: shops[0]?.total ?? 0 };
+    return { shops, plans: (plans.data ?? []).map((p) => p.code as string), total: shops[0]?.total ?? 0 };
   }, [search, pages]);
   async function run(fn: () => Promise<unknown>) {
     try {
@@ -133,28 +124,6 @@ export function AdminScreen() {
               {t('admin.more')}
             </Button>
           </div>
-        )}
-      </Panel>
-      <Panel>
-        <PanelHeader title={t('admin.reports')} />
-        {data.reports.length === 0 ? (
-          <EmptyState line="shield" title={t('admin.noReports')} />
-        ) : (
-          <ul className="divide-y divide-glass-border">
-            {data.reports.map((r) => (
-              <li key={r.post_id} className="flex flex-wrap items-start gap-3 px-4 py-3 text-sm">
-                <div className="min-w-0 flex-1">
-                  <p className="text-fg">{r.body}</p>
-                  <div className="text-2xs text-fg-3">
-                    {r.author} · {r.shop} · {t('admin.reportCount', { n: r.reports })}
-                  </div>
-                </div>
-                <Button size="sm" variant={r.hidden ? 'secondary' : 'danger'} onClick={() => void run(() => rpc('admin_moderate', { p_post: r.post_id, p_hide: !r.hidden }))}>
-                  {r.hidden ? t('admin.show') : t('admin.hide')}
-                </Button>
-              </li>
-            ))}
-          </ul>
         )}
       </Panel>
     </div>
