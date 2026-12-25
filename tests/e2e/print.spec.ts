@@ -236,13 +236,13 @@ for (const lang of ['ar', 'en'] as const) {
       await dlg.locator('select').selectOption('received');
       await expect(dlg.locator('textarea')).toHaveValue(/#\/t\//);
       await shot(name);
-      const text = await dlg.locator('textarea').inputValue();
-      await p.keyboard.press('Escape');
-      await expect(dlg).toHaveCount(0);
-      return text;
+      return dlg.locator('textarea').inputValue();
     };
     /** نفس الرسالة من زرار "طباعة وإرسال" */
     const sent = async () => {
+      // النافذة مفتوحة وبتسأل قبل القفل (القالب اتغيّر)
+      await p.reload();
+      await afterSplash(p);
       const n = await p.evaluate(() => (window as unknown as { __opened: string[] }).__opened.length);
       await p.getByTestId('print-send').getByTestId('ps-whatsapp').click();
       await expect.poll(() => p.evaluate(() => (window as unknown as { __opened: string[] }).__opened.length)).toBe(n + 1);
