@@ -82,7 +82,8 @@ test('لوحة التحكم: كروت الأجهزة والقايمتين للف
   await p.waitForTimeout(1000);
   await ctx.setOffline(true);
   await p.getByTestId('branch-switcher').selectOption({ label: MAADI });
-  await p.waitForTimeout(1500);
+  // مكتبة Supabase بتعيد الطلب 3 مرات (7 ثواني) قبل ما تقول فشل، وساعتها بس كانت رسالة الخطأ بتظهر
+  await p.waitForTimeout(9000);
   await expect.soft.poll(() => read(p), { message: 'من غير نت', timeout: 10_000 }).toEqual(WANT[MAADI]);
   await ctx.setOffline(false);
   await p.goto('/#/devices');
