@@ -9,14 +9,14 @@ const MAADI = 'فرع المعادي';
 const ALL = 'كل الفروع';
 
 // جوالك: جهاز متأخر (تحت الصيانة من 10 أيام). المعادي: جهاز جاهز. وجهاز اتحوّل من جوالك للمعادي بيتحسب على المعادي من أول ما يتبعت
-// منقول: جاهز من 11 يوم واتبعت من جوالك للمعادي، فمكانه في متابعة المعادي بس. follow = لوحة "جاهزة من 10 أيام أو أكتر"
+// منقول: جاهز من 11 يوم واتبعت من جوالك للمعادي، فمكانه في متابعة المعادي بس. قديم: جاهز في جوالك من 16 يوم، فأرقام كل فرع غير أرقام "كل الفروع". follow = لوحة "جاهزة من 10 أيام أو أكتر"
 const WANT = {
-  [MAIN]: { cards: [0, 1, 0, 1], late: ['متأخر'], ready: [], follow: [] },
+  [MAIN]: { cards: [1, 1, 1, 1], late: ['متأخر'], ready: ['قديم'], follow: ['قديم'] },
   [MAADI]: { cards: [3, 1, 2, 0], late: [], ready: ['جاهز', 'منقول'], follow: ['منقول'] },
-  [ALL]: { cards: [3, 2, 2, 1], late: ['متأخر'], ready: ['جاهز', 'منقول'], follow: ['منقول'] },
+  [ALL]: { cards: [4, 2, 3, 1], late: ['متأخر'], ready: ['جاهز', 'منقول', 'قديم'], follow: ['قديم', 'منقول'] },
 };
 
-const label = (x: string) => ['منقول', 'متأخر', 'جاهز', 'متحوّل'].find((m) => x.includes(m)) ?? x;
+const label = (x: string) => ['منقول', 'قديم', 'متأخر', 'جاهز', 'متحوّل'].find((m) => x.includes(m)) ?? x;
 
 /** [أجهزة اليوم، تحت الصيانة، جاهزة، متأخرة] والقايمتين ولوحة المتابعة */
 async function read(p: Page) {
@@ -62,20 +62,20 @@ test('لوحة التحكم: كروت الأجهزة والقايمتين ولو
   await act(b[MAIN]);
   await db.query(`insert into customers(id, shop_id, name, phone) values ($1, $2, 'عميل تجريبي', '01055556677')`, [cust, shop]);
   const dev: Record<string, string> = {};
-  for (const [model, branch] of [['متأخر', MAIN], ['جاهز', MAADI], ['متحوّل', MAIN], ['منقول', MAIN]] as const) {
+  for (const [model, branch] of [['متأخر', MAIN], ['جاهز', MAADI], ['متحوّل', MAIN], ['منقول', MAIN], ['قديم', MAIN]] as const) {
     dev[model] = randomUUID();
     await act(b[branch]);
     await db.query(`insert into devices(id, shop_id, customer_id, brand, model, issue, branch_id) values ($1, $2, $3, 'Samsung', $4, 'شاشة', $5)`, [dev[model], shop, cust, model, b[branch]]);
   }
-  for (const m of ['جاهز', 'منقول']) for (const s of ['inspecting', 'in_repair', 'repaired', 'ready']) await db.query(`update devices set status = $2 where id = $1`, [dev[m], s]);
+  for (const m of ['جاهز', 'منقول', 'قديم']) for (const s of ['inspecting', 'in_repair', 'repaired', 'ready']) await db.query(`update devices set status = $2 where id = $1`, [dev[m], s]);
   // تاريخ الاستلام مقفول في القاعدة، فالجهاز المتأخر بيتظبط والقواعد واقفة
   await db.query('begin');
   await db.query('alter table devices disable trigger user');
   await db.query(`update devices set received_at = now() - interval '10 days' where id = $1`, [dev['متأخر']]);
   await db.query('alter table devices enable trigger user');
-  // وسجل الحالات كمان ما بيتعدلش: "منقول" بقى جاهز من 11 يوم
+  // وسجل الحالات كمان ما بيتعدلش: "منقول" بقى جاهز من 11 يوم، و"قديم" من 16
   await db.query('alter table status_log disable trigger user');
-  await db.query(`update status_log set created_at = now() - interval '11 days' where device_id = $1`, [dev['منقول']]);
+  for (const [m, days] of [['منقول', 11], ['قديم', 16]] as const) await db.query(`update status_log set created_at = now() - make_interval(days => $2) where device_id = $1`, [dev[m], days]);
   await db.query('alter table status_log enable trigger user');
   await db.query('commit');
   await act(b[MAIN]);
@@ -117,7 +117,7 @@ test('لوحة التحكم: كروت الأجهزة والقايمتين ولو
       await expect.soft.poll(() => read(p), { message: `${when}: ${branch}`, timeout: 10_000 }).toEqual(WANT[branch]);
       // الرقم اللي بيخرج على واتساب = الرقم اللي على الكارت
       expect.soft(await summary(p), `${when}: ملخص ${branch}`).toEqual([WANT[branch].cards[0], WANT[branch].cards[2]]);
-      // خط "جاهزة" لآخر 14 يوم: جوالك مفيهوش أي جهاز جاهز، فالخط مستوي
+      // خط "جاهزة" لآخر 14 يوم: جوالك مفيهوش جهاز بقى جاهز فيهم، فالخط مستوي
       const ys = await p.locator('a[aria-label^="جاهزة للاستلام: "] svg path[stroke]').getAttribute('d').then((d) => new Set([...d!.matchAll(/[ML][\d.]+ ([\d.]+)/g)].map((m) => m[1])).size);
       expect.soft(ys > 1, `${when}: خط ${branch}`).toBe(branch !== MAIN);
       if (when === 'في الطريق')
