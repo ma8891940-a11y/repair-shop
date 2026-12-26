@@ -12,7 +12,7 @@ import { PageHeader, useLiveRefresh } from '../app/AppShell';
 import { supabase } from '../lib/supabase';
 import { buildSearchFilter } from '../lib/search';
 import { STATUSES, UNDER_REPAIR, isStatus, type DeviceStatus } from '../lib/status';
-import { isLate } from '../lib/dashboard';
+import { isLate, onBranch } from '../lib/dashboard';
 import { cairoDay, daysSince } from '../lib/dates';
 import type { DeviceListRow } from '../lib/types';
 import { useFormat } from '../i18n/format';
@@ -58,8 +58,9 @@ export function DevicesScreen() {
 
   const now = new Date();
   const br = useBranch();
-  // B: الفرع المختار (والجهاز اللي في الطريق له)
-  const all = useMemo(() => (data ?? []).filter((d) => !br.filter || d.branch_id === br.filter || d.transfer_to === br.filter), [data, br.filter]);
+  // نفس قاعدة لوحة التحكم: الجهاز اللي في الطريق على الفرع المستلم بس (وكمان للموظف اللي ليه فرع واحد في محل بفروع)
+  const branch = br.all.length > 1 && br.view !== 'all' ? br.view : null;
+  const all = useMemo(() => (data ?? []).filter((d) => onBranch(d, branch)), [data, branch]);
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: all.length };
     for (const s of STATUSES) c[s] = 0;

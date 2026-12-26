@@ -155,6 +155,16 @@ describe('لوحة التحكم', () => {
     );
     expect(s.today).toBe(1);
   });
+  it('الجهاز المنقول على الفرع المستلم بس، وفي كل الفروع مرة واحدة', () => {
+    const moved = dev({ branch_id: 'a', transfer_to: 'b' });
+    const lateReady = dev({ status: 'ready', received_at: '2026-10-20T08:00:00Z', branch_id: 'a', transfer_to: 'b' });
+    const stay = dev({ branch_id: 'a', transfer_to: null });
+    const list = [moved, lateReady, stay];
+    expect(computeDashboard([moved], now, 'a').today).toBe(0);
+    expect(computeDashboard(list, now, 'a')).toEqual({ today: 1, underRepair: 1, ready: 0, late: 0 });
+    expect(computeDashboard(list, now, 'b')).toEqual({ today: 1, underRepair: 1, ready: 1, late: 1 });
+    expect(computeDashboard(list, now, null)).toEqual({ today: 2, underRepair: 2, ready: 1, late: 1 });
+  });
 });
 
 describe('تنضيف البحث', () => {
