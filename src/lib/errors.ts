@@ -9,8 +9,8 @@ export function errorMessage(e: unknown): string {
   const t = i18n.t.bind(i18n);
   const msg =
     typeof e === 'string' ? e : e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : '';
-  // الخطوة 4 (0095): الخزنة هتبقى بالسالب: اسم الخزنة والمتاح من رسالة القاعدة نفسها
-  const cash = /\b(E_DRAWER(?:_CLOSE)?_NEGATIVE):(-?\d+):([^:]*):([^:]*):([\s\S]*)$/.exec(msg);
+  // الخطوة 4 (0095): الخزنة هتبقى بالسالب: اسم الخزنة والمتاح من رسالة القاعدة نفسها. ونفس الشكل للوردية المطلوبة والحد (0104)
+  const cash = /\b(E_DRAWER(?:_CLOSE)?_NEGATIVE|E_SHIFT_REQUIRED|E_CASH_LIMIT):(-?\d+):([^:]*):([^:]*):([\s\S]*)$/.exec(msg);
   if (cash) {
     const [, c, avail, code, method, name] = cash;
     const m = method ? t(`payments.${method}`, { defaultValue: method }) : '';

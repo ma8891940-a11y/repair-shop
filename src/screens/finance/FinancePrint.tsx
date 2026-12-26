@@ -6,6 +6,7 @@ import { useMe } from '../../app/auth';
 import { usePerms } from '../../app/perms';
 import { useLoad, must } from '../../app/useLoad';
 import { loadLink } from '../../app/finance/PartyLink';
+import type { ShiftReport } from '../../app/finance/shifts';
 import { rpc, useAccountName, type DayCash, type Position, type Statement, type StatementKind } from '../../app/ledgerApi';
 import { usePeriod } from '../../app/finance/PeriodFilter';
 import { supabase } from '../../lib/supabase';
@@ -602,6 +603,67 @@ export function SaleInvoicePrint() {
 }
 
 /** تقرير اليوم: الإيرادات والمصروفات والربح، والدفعات بكل طريقة، والأجهزة المسلّمة، وتقفيلات الدرج */
+/** ملخص وردية (A4): الأرقام من القاعدة. الوردية لسه مفتوحة: من غير المعدود والفرق */
+export function ShiftPrint() {
+  const { id = '' } = useParams();
+  const { t } = useTranslation();
+  const f = useFormat();
+  const accName = useAccountName();
+  const br = useBranch();
+  const { data: s, error, reload } = useLoad(() => rpc<ShiftReport>('shift_report', { p_shift: id }), [id]);
+  const money = (v: number | null) => `${f.money(Number(v))} ${f.currency()}`;
+  const diff = Number(s?.difference ?? 0);
+  const rows: [string, string, boolean?][] = s
+    ? [
+        [t('shift.openedBy'), s.opened_by ?? ''],
+        [t('shift.openedAt'), f.dateTime(s.opened_at)],
+        ...(s.closed_at
+          ? ([
+              [t('shift.closedBy'), s.closed_by ?? ''],
+              [t('shift.closedAt'), f.dateTime(s.closed_at)],
+            ] as [string, string][])
+          : []),
+        [t('shift.opening'), money(s.opening_count)],
+        [t('shift.in'), money(s.cash_in)],
+        [t('shift.out'), money(s.cash_out)],
+        [t('shift.moves'), f.number(Number(s.moves))],
+        [t('fin.expected'), money(s.closed_at ? s.expected : Number(s.opening_count) + Number(s.cash_in) - Number(s.cash_out)), true],
+        ...(s.closed_at
+          ? ([
+              [t('fin.counted'), money(s.closing_count), true],
+              [diff < 0 ? t('fin.shortage') : diff > 0 ? t('fin.overage') : t('fin.diff'), money(diff), true],
+            ] as [string, string, boolean][])
+          : []),
+        ...(s.notes ? ([[t('fin.note'), s.notes]] as [string, string][]) : []),
+      ]
+    : [];
+  return (
+    <PrintFrame ready={!!s && br.ready} error={error} onRetry={reload}>
+      {s && (
+        <div data-testid="print-shift">
+          <PrintHeader title={t(s.closed_at ? 'shift.report' : 'shift.reportOpen')} sub={accName(s.cashbox)} />
+          <table className="w-full border-collapse text-[13px]">
+            <tbody className="[&_td]:border-b [&_td]:border-dotted [&_td]:border-neutral-400 [&_td]:px-1 [&_td]:py-1.5">
+              {rows.map(([label, value, bold]) => (
+                <tr key={label} className={bold ? 'font-bold' : ''}>
+                  <td className="w-[35%]">{label}</td>
+                  <td>
+                    <bdi className="whitespace-pre-wrap">{value}</bdi>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="mt-10 grid grid-cols-2 gap-6">
+            <div>{t('voucher.signCashier')}: ..............................</div>
+            <div>{t('shift.signOwner')}: ..............................</div>
+          </div>
+        </div>
+      )}
+    </PrintFrame>
+  );
+}
+
 export function DayReportPrint() {
   const { day = '' } = useParams();
   const { t } = useTranslation();

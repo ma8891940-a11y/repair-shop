@@ -24,6 +24,7 @@ import { useToast } from '../ui/Toast';
 import { Dialog } from '../ui/Dialog';
 import { ConnectionBadge } from './ConnectionBadge';
 import { BranchSwitcher } from './BranchSwitcher';
+import { CashLimitWatch } from './finance/ShiftAlerts';
 import { NotificationsBell } from './NotificationsBell';
 import { AttendanceButton } from './AttendanceButton';
 import { usePerms } from './perms';
@@ -171,6 +172,7 @@ export function AppShell() {
 
   return (
     <LiveCtx.Provider value={{ live, subscribe }}>
+      {front && grant('cashbox') && <CashLimitWatch />}
       <div className="relative flex min-h-dvh">
 
         {/* الشريط الجانبي (كمبيوتر) */}

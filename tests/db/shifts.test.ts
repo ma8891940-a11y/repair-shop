@@ -11,14 +11,15 @@ const d = url ? describe : describe.skip;
 let db: pg.Client;
 let db2: pg.Client;
 const admin = (sql: string, params: unknown[] = []) => db.query(sql, params);
-async function begin(c: pg.Client, uid: string) {
+/** branch = الفرع الشغال اللي التطبيق بيبعته في الهيدر */
+async function begin(c: pg.Client, uid: string, branch?: string) {
   await c.query('begin');
-  await c.query(`select set_config('request.headers', '{}', true)`);
+  await c.query(`select set_config('request.headers', $1, true)`, [JSON.stringify(branch ? { 'x-branch-id': branch } : {})]);
   await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: uid, role: 'authenticated' })]);
   await c.query('set local role authenticated');
 }
-async function as(uid: string, sql: string, params: unknown[] = [], c = db) {
-  await begin(c, uid);
+async function as(uid: string, sql: string, params: unknown[] = [], c = db, branch?: string) {
+  await begin(c, uid, branch);
   try {
     const r = await c.query(sql, params);
     await c.query('commit');
@@ -133,7 +134,8 @@ d('وردية الخزنة (0104)', () => {
     // البيع: القيد بيتسجل قبل سطر الخزنة، ولازم يتربط برضه
     const it1 = id();
     await as(O, `insert into items(id, shop_id, kind, name, sale_price) values ($1, $2, 'service', 'خدمة', 1000)`, [it1, shop]);
-    const sale = (await as(O, `select record_sale($1, $2, $3) e`, [id(), JSON.stringify([{ item: it1, qty: 1, price: 1000 }]), b])).rows[0].e;
+    const br = (await admin(`select branch_id from accounts where id = $1`, [b])).rows[0].branch_id as string;
+    const sale = (await as(O, `select record_sale($1, $2, $3) e`, [id(), JSON.stringify([{ item: it1, qty: 1, price: 1000 }]), b], db, br)).rows[0].e;
     expect(await shiftOf(sale)).toBe(s);
     // القيد العكسي كمان حركة في الوردية
     const rev = (await as(O, `select reverse_entry($1, 'غلط') e`, [e2])).rows[0].e;
