@@ -30,7 +30,7 @@ import { FitNumber, Ring, Sparkline } from '../ui/viz';
 import { EmptyState, ErrorState, Skeleton } from '../ui/Feedback';
 import { cn } from '../ui/cn';
 
-type Row = Pick<DeviceListRow, 'id' | 'order_no' | 'brand' | 'model' | 'status' | 'received_at' | 'delivered_at' | 'customer_name'>;
+type Row = Pick<DeviceListRow, 'id' | 'order_no' | 'brand' | 'model' | 'status' | 'received_at' | 'delivered_at' | 'customer_name' | 'branch_id' | 'transfer_to'>;
 
 export function DashboardScreen() {
   const { t } = useTranslation();
@@ -51,33 +51,40 @@ export function DashboardScreen() {
     const day = cairoDay(new Date());
     return rpc<Position>('financial_position', { p_from: cairoDayStart(day).toISOString(), p_to: cairoDayEnd(day).toISOString(), p_branch: br.filter });
   }, [profile.role, br.filter]);
-  const { data, error, loading, reload, stale } = useLoad(
+  // فرع الأجهزة: زي br.filter، وكمان للموظف اللي ليه فرع واحد في محل بفروع (الجهاز اللي اتبعت لفرع تاني يختفي من عنده)
+  const branch = br.all.length > 1 && br.view !== 'all' ? br.view : null;
+  const { data, error, loading: fetching, reload, stale } = useLoad(
     async () => {
       const since = new Date(Date.now() - 14 * 86_400_000).toISOString();
       const [rows, events] = await Promise.all([
         supabase
           .from('devices_list')
-          .select('id, order_no, brand, model, status, received_at, delivered_at, customer_name')
+          .select('id, order_no, brand, model, status, received_at, delivered_at, customer_name, branch_id, transfer_to')
           .is('deleted_at', null)
           .or(`status.neq.delivered,delivered_at.gte."${since}"`)
           .order('received_at', { ascending: true })
           .limit(5000),
-        supabase.from('status_log').select('new_status, created_at').eq('new_status', 'ready').gte('created_at', since).limit(5000),
+        supabase.from('status_log').select('device_id, new_status, created_at').eq('new_status', 'ready').gte('created_at', since).limit(5000),
       ]);
-      return { rows: must(rows) as Row[], events: must(events) as StatusEvent[] };
+      return { rows: must(rows) as Row[], events: must(events) as (StatusEvent & { device_id: string })[] };
     },
-    [],
-    { pollMs: 120_000, cacheKey: `dashboard:${profile.id}` },
+    [branch],
+    // نسخة واحدة لكل الفروع (التصفية تحت)، عشان تبديل الفرع يشتغل من غير نت. v2: النسخ القديمة مفيهاش الفرع
+    { pollMs: 120_000, cacheKey: `dashboard:v2:${profile.id}` },
   );
+  // لحد ما الفروع تتعرف: من غير ما أرقام المحل كله تظهر لحظة مكان أرقام الفرع
+  const loading = fetching || !br.ready;
 
   // تحديث لحظي: أي تغيير في الأجهزة أو الأسعار أو الحالات بيحدّث اللوحة
   useLiveRefresh(reload);
   useLiveRefresh(profit.reload);
 
   const now = new Date();
-  const rows = data?.rows ?? [];
+  // الجهاز اللي في الطريق بيتحسب على الفرع المستلم بس، فمجموع الفروع = كل الفروع
+  const rows = (data?.rows ?? []).filter((d) => !branch || (d.transfer_to ?? d.branch_id) === branch);
+  const ids = new Set(rows.map((d) => d.id));
   const stats = data ? computeDashboard(rows, now) : null;
-  const series = data ? computeSeries(rows, data.events, now) : null;
+  const series = data ? computeSeries(rows, branch ? data.events.filter((e) => ids.has(e.device_id)) : data.events, now) : null;
   const active = rows.filter((d) => d.status !== 'delivered');
   const late = active.filter((d) => isLate(d, now)).slice(0, 6);
   const ready = active.filter((d) => d.status === 'ready').slice(0, 6);
