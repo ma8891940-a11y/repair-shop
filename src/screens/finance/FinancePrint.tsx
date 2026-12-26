@@ -633,7 +633,7 @@ export function ShiftPrint() {
               [diff < 0 ? t('fin.shortage') : diff > 0 ? t('fin.overage') : t('fin.diff'), money(diff), true],
             ] as [string, string, boolean][])
           : []),
-        ...(s.notes ? ([[t('fin.note'), s.notes]] as [string, string][]) : []),
+        ...(s.notes ? ([[t('audit.fields.notes'), s.notes]] as [string, string][]) : []),
       ]
     : [];
   return (

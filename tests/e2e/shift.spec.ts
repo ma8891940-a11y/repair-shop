@@ -79,6 +79,7 @@ test('وردية: كاش من غيرها مرفوض، وبعد الفتح بيت
   const paper = page.getByTestId('print-shift');
   await expect(paper).toContainText('ملخص قفل وردية');
   for (const x of ['محمود حسن', 'عجز', '990', '1,000', 'ناقص عشرة']) await expect(paper).toContainText(x);
+  await expect(paper).not.toContainText('اختياري');
   await shot(page, info, 'print');
 
   // تقفيل واحد في السجل، والدرج رجع من غير وردية ورصيده المعدود
