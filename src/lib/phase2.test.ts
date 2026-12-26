@@ -34,6 +34,26 @@ describe('قوالب واتساب', () => {
     // سطور ويندوز
     expect(fillTemplate('أهلًا {name}. المدة: {eta}. تابعه {link}\r\n{shop}', { name: 'منى', link: 'L', shop: 'محل' })).toBe('أهلًا منى. تابعه\nL\nمحل');
   });
+  it('من غير تكلفة: سطر التكلفة بيختفي، ولو معاه كلام تاني الكلام بيفضل، وبتكلفة زي ما هو', () => {
+    const v = { name: 'منى', device: 'A35', link: 'L', shop: 'محل' };
+    const line = 'أهلًا {name}\nالتكلفة: {cost}\n{shop}';
+    expect(fillTemplate(line, { ...v, cost: '' })).toBe('أهلًا منى\nمحل');
+    expect(fillTemplate(line, v)).toBe('أهلًا منى\nمحل');
+    expect(fillTemplate(line, { ...v, cost: '300 ج.م' })).toBe('أهلًا منى\nالتكلفة: 300 ج.م\nمحل');
+    // كلام تاني في نفس السطر: جملة أو جزء التكلفة بس
+    expect(fillTemplate('جهازك جاهز. التكلفة: {cost}. مستنيينك', { cost: '' })).toBe('جهازك جاهز. مستنيينك');
+    expect(fillTemplate('التكلفة: {cost}، شكرًا لثقتك', { cost: '' })).toBe('شكرًا لثقتك');
+    expect(fillTemplate('جهازك {device} جاهز، والتكلفة {cost}.', { device: 'A35', cost: '' })).toBe('جهازك A35 جاهز.');
+    // الفصل بشرطة: اللي جنب التكلفة بيفضل
+    expect(fillTemplate('التكلفة: {cost} - المتبقي: {balance}', { cost: '', balance: '50' })).toBe('المتبقي: 50');
+    expect(fillTemplate('طلب {order} - التكلفة: {cost}', { cost: '', order: '2026-0004' })).toBe('طلب 2026-0004');
+    // القالب الافتراضي لطلب الموافقة، ومن غير تكلفة ومدة سوا
+    expect(fillTemplate(ar.wa.defaults.approval, { ...v, cost: '' })).toBe('أهلًا منى. توافق؟ رد علينا أو وافق من هنا:\nL');
+    expect(fillTemplate(en.wa.defaults.approval, { ...v, cost: '' })).toBe('Hi منى. Do you approve? Reply or approve here:\nL');
+    expect(fillTemplate('أهلًا {name}\nالتكلفة: {cost}، المدة: {eta}\n{shop}', { ...v, cost: '', eta: '' })).toBe('أهلًا منى\nمحل');
+    // القالب كله تكلفة: ما نبعتش رسالة فاضية
+    expect(fillTemplate('التكلفة: {cost}', { cost: '' })).toBe('التكلفة:');
+  });
   it('رابط wa.me بالصيغة الدولية والرسالة متشفرة', () => {
     expect(waLink('٠١٠١٢٣٤٥٦٧٨', 'جهازك جاهز & شكرًا')).toBe(`https://wa.me/201012345678?text=${encodeURIComponent('جهازك جاهز & شكرًا')}`);
     expect(waLink('123', 'x')).toBeNull();

@@ -58,8 +58,9 @@ export function DevicesScreen() {
 
   const now = new Date();
   const br = useBranch();
-  // B: الفرع المختار (والجهاز اللي في الطريق له)
-  const all = useMemo(() => (data ?? []).filter((d) => !br.filter || d.branch_id === br.filter || d.transfer_to === br.filter), [data, br.filter]);
+  // نفس قاعدة لوحة التحكم: الجهاز اللي في الطريق على الفرع المستلم بس (وكمان للموظف اللي ليه فرع واحد في محل بفروع)
+  const branch = br.all.length > 1 && br.view !== 'all' ? br.view : null;
+  const all = useMemo(() => (data ?? []).filter((d) => !branch || (d.transfer_to ?? d.branch_id) === branch), [data, branch]);
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: all.length };
     for (const s of STATUSES) c[s] = 0;
