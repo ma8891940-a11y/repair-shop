@@ -82,7 +82,7 @@ export function DashboardScreen() {
 
   const now = new Date();
   const rows = data?.rows ?? [];
-  const stats = data ? computeDashboard(rows, now, branch) : null;
+  const stats = data && br.ready ? computeDashboard(rows, now, branch) : null;
   const series = data ? computeSeries(rows, data.events, now) : null;
   const active = rows.filter((d) => d.status !== 'delivered');
   const late = active.filter((d) => isLate(d, now)).slice(0, 6);
