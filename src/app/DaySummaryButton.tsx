@@ -3,9 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Send } from 'lucide-react';
 import { useMe } from './auth';
 import { useBranch } from './branch';
+import { must } from './useLoad';
 import { rpc, type DayCash, type Position } from './ledgerApi';
 import { supabase } from '../lib/supabase';
 import { cairoDay, cairoDayEnd, cairoDayStart } from '../lib/dates';
+import { onBranch, type DashboardDevice } from '../lib/dashboard';
 import { daySummaryText, readExtras, waShareUrl } from '../lib/extras';
 import { errorMessage } from '../lib/errors';
 import { useFormat } from '../i18n/format';
@@ -31,23 +33,18 @@ export function DaySummaryButton() {
       const day = cairoDay(new Date());
       const from = cairoDayStart(day).toISOString();
       const to = cairoDayEnd(day).toISOString();
-      const count = async (q: PromiseLike<{ count: number | null; error: unknown }>) => {
+      // B: الفرع المختار بس، بنفس قاعدة كروت لوحة التحكم (كل الفروع = عدد القاعدة نفسها)
+      const count = async (q: PromiseLike<{ data: Pick<DashboardDevice, 'branch_id' | 'transfer_to'>[] | null; count: number | null; error: unknown }>) => {
         const r = await q;
-        if (r.error) throw r.error;
-        return r.count ?? 0;
+        const rows = must(r);
+        return br.filter ? rows.filter((d) => onBranch(d, br.filter)).length : (r.count ?? 0);
       };
-      // B: الفرع المختار بس (أو كل الفروع)
-      let recQ = supabase.from('devices').select('id', { count: 'exact', head: true }).is('deleted_at', null).gte('received_at', from).lt('received_at', to);
-      let readyQ = supabase.from('devices').select('id', { count: 'exact', head: true }).is('deleted_at', null).eq('status', 'ready');
-      if (br.filter) {
-        recQ = recQ.eq('branch_id', br.filter);
-        readyQ = readyQ.eq('branch_id', br.filter);
-      }
+      const devices = () => supabase.from('devices').select('branch_id, transfer_to', { count: 'exact' }).is('deleted_at', null);
       const [p, cash, received, ready] = await Promise.all([
         rpc<Position>('financial_position', { p_from: from, p_to: to, p_branch: br.filter }),
         rpc<DayCash>('day_cash_report', { p_from: from, p_to: to, p_branch: br.filter }),
-        count(recQ),
-        count(readyQ),
+        count(devices().gte('received_at', from).lt('received_at', to)),
+        count(devices().eq('status', 'ready')),
       ]);
       const text = daySummaryText(
         shop.name,
@@ -74,7 +71,7 @@ export function DaySummaryButton() {
     }
   }
   return (
-    <Button variant="secondary" loading={busy} icon={<Send className="size-4" />} tip={t('extras.summary.tip')} onClick={() => void share()}>
+    <Button variant="secondary" loading={busy} disabled={!br.ready} icon={<Send className="size-4" />} tip={t('extras.summary.tip')} onClick={() => void share()}>
       {t('extras.summary.button')}
     </Button>
   );
