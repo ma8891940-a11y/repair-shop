@@ -13,7 +13,7 @@ import { DaySummaryButton } from '../app/DaySummaryButton';
 import { supabase } from '../lib/supabase';
 import { rpc, type Position } from '../app/ledgerApi';
 import { cairoDay, cairoDayEnd, cairoDayStart } from '../lib/dates';
-import { computeDashboard, computeSeries, isLate, type StatusEvent } from '../lib/dashboard';
+import { computeDashboard, computeSeries, isLate, onBranch, type StatusEvent } from '../lib/dashboard';
 import { daysSince } from '../lib/dates';
 import { STATUSES, type DeviceStatus } from '../lib/status';
 import type { DeviceListRow } from '../lib/types';
@@ -65,11 +65,11 @@ export function DashboardScreen() {
           .or(`status.neq.delivered,delivered_at.gte."${since}"`)
           .order('received_at', { ascending: true })
           .limit(5000),
-        supabase.from('status_log').select('new_status, created_at').eq('new_status', 'ready').gte('created_at', since).limit(5000),
+        supabase.from('status_log').select('device_id, new_status, created_at').eq('new_status', 'ready').gte('created_at', since).limit(5000),
       ]);
-      return { rows: must(rows) as Row[], events: must(events) as StatusEvent[] };
+      return { rows: must(rows) as Row[], events: must(events) as (StatusEvent & { device_id: string })[] };
     },
-    [],
+    [branch],
     // نسخة واحدة لكل الفروع (التصفية تحت)، عشان تبديل الفرع يشتغل من غير نت. v2: النسخ القديمة مفيهاش الفرع
     { pollMs: 120_000, cacheKey: `dashboard:v2:${profile.id}` },
   );
@@ -81,9 +81,11 @@ export function DashboardScreen() {
   useLiveRefresh(profit.reload);
 
   const now = new Date();
-  const rows = data?.rows ?? [];
+  // الجهاز اللي في الطريق بيتحسب على الفرع المستلم بس، فمجموع الفروع = كل الفروع
+  const rows = (data?.rows ?? []).filter((d) => onBranch(d, branch));
+  const ids = new Set(rows.map((d) => d.id));
   const stats = data && br.ready ? computeDashboard(rows, now, branch) : null;
-  const series = data ? computeSeries(rows, data.events, now) : null;
+  const series = data ? computeSeries(rows, branch ? data.events.filter((e) => ids.has(e.device_id)) : data.events, now) : null;
   const active = rows.filter((d) => d.status !== 'delivered');
   const late = active.filter((d) => isLate(d, now)).slice(0, 6);
   const ready = active.filter((d) => d.status === 'ready').slice(0, 6);
