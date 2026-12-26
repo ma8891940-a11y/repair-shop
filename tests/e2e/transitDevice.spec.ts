@@ -15,7 +15,8 @@ async function read(p: Page) {
   const dashboard = Number((await card.getAttribute('aria-label'))!.split(': ')[1]);
   await p.goto('/#/devices');
   const tab = async (name: RegExp) => Number(/\d+$/.exec((await p.getByRole('tab', { name }).innerText()).trim())?.[0]);
-  await expect(p.getByRole('tab', { name: /^الكل/ })).toBeVisible();
+  // كل فرع فيه جهاز واحد على الأقل: لحد ما القايمة تحمّل التابات بتقول صفر
+  await expect(p.locator('main').getByText(/جهاز (منقول|ثابت)/).filter({ visible: true }).first()).toBeVisible();
   return { dashboard, all: await tab(/^الكل/), received: await tab(/^تم الاستلام/), listed: await p.locator('main').getByText('جهاز منقول').filter({ visible: true }).count() };
 }
 
