@@ -166,7 +166,7 @@ d('وردية الخزنة (0104)', () => {
     expect({ st: row.status, c: Number(row.closing_count), e: Number(row.expected), f: Number(row.difference), n: row.notes, by: row.closed_by }).toEqual({ st: 'closed', c: 39000, e: 40000, f: -1000, n: 'ناقص عشرة', by: O });
     const dc = (await admin(`select dc.diff, e.source_type, e.shift_id, (select count(*) from journal_lines l where l.entry_id = e.id) n,
         (select a.code from journal_lines l join accounts a on a.id = l.account_id where l.entry_id = e.id and l.debit > 0) debit
-      from drawer_closings dc join journal_entries e on e.id = dc.entry_id where dc.id = $1`, [s])).rows[0];
+      from drawer_closings dc join journal_entries e on e.id = dc.entry_id where dc.id = (select closing_id from shifts where id = $1)`, [s])).rows[0];
     expect({ ...dc, n: Number(dc.n), diff: Number(dc.diff) }).toEqual({ diff: -1000, source_type: 'drawer_close', shift_id: s, n: 2, debit: 'shortage' });
     await expect(close(s, 39000)).rejects.toThrow(/E_SHIFT_CLOSED/);
     expect(Number((await admin(`select count(*) n from drawer_closings where cashbox_id = $1`, [b])).rows[0].n)).toBe(1);
@@ -184,7 +184,7 @@ d('وردية الخزنة (0104)', () => {
     expect((await close(s, 1500)).diff).toBe(500);
     const s2 = await open(b, 1500);
     expect((await close(s2, 1500)).diff).toBe(0);
-    expect((await admin(`select entry_id from drawer_closings where id = $1`, [s2])).rows[0].entry_id).toBeNull();
+    expect((await admin(`select entry_id from drawer_closings where id = (select closing_id from shifts where id = $1)`, [s2])).rows[0].entry_id).toBeNull();
   });
 
   it('عدّ البداية غير الدفتر: الفرق بيتسجل قبل الوردية، فما يتحسبش على اللي فتح', async () => {
@@ -215,6 +215,73 @@ d('وردية الخزنة (0104)', () => {
     await close(s, 0);
     await as(O, `select close_drawer($1, $2, 0)`, [id(), b]);
     await as(O, `select update_account(p_id => $1, p_active => false)`, [b]);
+  });
+
+  it('مسؤول الدرج ما يقدرش يخبّي العجز بتقفيل قديم بنفس رقم الوردية (قبل الفتح أو بعده)', async () => {
+    const [b, b2] = [await box(), await box()];
+    const planted = id();
+    await as(O, `select close_drawer($1, $2, 0)`, [planted, b2]);
+    await as(O, `select open_shift($1, $2, 0)`, [planted, b]);
+    await expect(as(O, `select close_drawer($1, $2, 0)`, [planted, b])).resolves.toBeTruthy(); // تكرار التقفيل القديم: من غير أي تسجيل
+    const s2 = await open(b2, 0);
+    await expect(as(O, `select close_drawer($1, $2, 0)`, [s2, b2])).rejects.toThrow(/E_SHIFT_OPEN/);
+    await capital(b, 5000);
+    expect(await close(planted, 4000)).toEqual({ expected: 5000, counted: 4000, diff: -1000 });
+    expect(await bal(b)).toBe(4000);
+  });
+
+  it('خزنة بالسالب من قيود قديمة: الناقص بيتسجل من غير وردية، والصرف لأ، وبعدها الوردية بتتفتح', async () => {
+    const b = await box();
+    await setting({ required: false });
+    await as(O, `select update_account(p_id => $1, p_allow_negative => true)`, [b]);
+    await expense(b, 500);
+    await as(O, `select update_account(p_id => $1, p_allow_negative => false)`, [b]);
+    await setting({ required: true });
+    await expect(open(b, 0)).rejects.toThrow(/E_DRAWER_CLOSE_NEGATIVE/);
+    await expect(expense(b, 100)).rejects.toThrow(/E_SHIFT_REQUIRED/);
+    await capital(b, 300);
+    await capital(b, 300);
+    await expect(capital(b, 300)).rejects.toThrow(/E_SHIFT_REQUIRED/);
+    await open(b, 100);
+  });
+
+  it('حركة استنت القفل وعدّت من غير وردية: ما بتتحسبش على الوردية المقفولة', async () => {
+    const b = await box();
+    const s = await open(b, 0);
+    await setting({ required: false });
+    try {
+      await begin(db2, O);
+      await db2.query('select now()'); // العملية بدأت قبل القفل
+      await close(s, 0);
+      await db2.query(`select owner_capital($1, $2, 700, 'سبب اختبار')`, [id(), b]);
+      await db2.query('commit');
+      expect((await as(O, `select shift_report($1) r`, [s])).rows[0].r).toMatchObject({ cash_in: 0, moves: 0, expected: 0 });
+    } finally {
+      await setting({ required: true });
+    }
+  });
+
+  it('الإلزام الافتراضي على باقي العمليات: بيع ومرتجعه وشرا ومسحوبات وتصحيح، من غير وردية مرفوضة وبيها بتتربط', async () => {
+    const b = await box();
+    const br = (await admin(`select branch_id from accounts where id = $1`, [b])).rows[0].branch_id as string;
+    const [svc, part, sup] = [id(), id(), id()];
+    await as(O, `insert into items(id, shop_id, kind, name, sale_price) values ($1, $3, 'accessory', 'جراب', 1000), ($2, $3, 'part', 'شاشة', 1000)`, [svc, part, shop]);
+    await as(O, `insert into suppliers(id, shop_id, name) values ($1, $2, 'مورد')`, [sup, shop]);
+    const run = async (sql: string, p: unknown[]) => (await as(O, sql, p, db, br)).rows[0].e as string;
+    const buy = () => run(`select record_purchase($1, $2, $3, $4) e`, [id(), sup, JSON.stringify([{ item: svc, qty: 5, unit_cost: 100 }]), b]);
+    const sell = () => run(`select record_sale($1, $2, $3) e`, [id(), JSON.stringify([{ item: svc, qty: 1, price: 1000 }]), b]);
+    const back = () => run(`select sale_return($1, $2, 1, 1000, $3) e`, [id(), svc, b]);
+    const draw = () => run(`select owner_drawing($1, $2, 100) e`, [id(), b]);
+    const s = await open(b, 0);
+    const cap = await capital(b, 10000);
+    for (const op of [buy, sell, back, draw]) await op();
+    const tagged = await admin(`select distinct e.source_type, e.shift_id from journal_entries e join journal_lines l on l.entry_id = e.id where l.account_id = $1`, [b]);
+    expect(tagged.rows.length).toBeGreaterThanOrEqual(5);
+    expect(tagged.rows.every((r) => r.shift_id === s)).toBe(true);
+    await close(s, await bal(b));
+    const before = await bal(b);
+    for (const op of [buy, sell, back, draw, () => run(`select reverse_entry($1, 'غلط') e`, [cap])]) await expect(op()).rejects.toThrow(/E_SHIFT_REQUIRED/);
+    expect(await bal(b)).toBe(before);
   });
 
   it('الإلزام مقفول من الإعدادات: الحركة بتتسجل من غير وردية، ولو فيه وردية بتتربط', async () => {

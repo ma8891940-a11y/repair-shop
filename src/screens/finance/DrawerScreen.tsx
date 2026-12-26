@@ -31,7 +31,7 @@ export function DrawerScreen() {
   const { data, error, loading, reload } = useLoad(async () => {
     const drawers = await loadDrawers();
     const closings = must(await supabase.from('drawer_closings').select('id, cashbox_id, expected, counted, diff, created_at').order('created_at', { ascending: false }).limit(20)) as { id: string; cashbox_id: string; expected: number; counted: number; diff: number; created_at: string }[];
-    const shifts = new Set(((await supabase.from('shifts').select('id').in('id', closings.map((c) => c.id))).data ?? []).map((s: { id: string }) => s.id));
+    const shifts = new Map(((await supabase.from('shifts').select('id, closing_id').in('closing_id', closings.map((c) => c.id))).data ?? []).map((s: { id: string; closing_id: string }) => [s.closing_id, s.id]));
     return { drawers, closings, shifts };
   }, []);
   useLiveRefresh(reload);
@@ -73,12 +73,12 @@ export function DrawerScreen() {
               </div>
               <div className="flex flex-wrap justify-end gap-2">
                 {!d.shift && (
-                  <Button size="sm" variant={d.shift === undefined ? 'primary' : 'secondary'} icon={<Lock className="size-4" />} onClick={() => setClosing(d)} disabled={owner && Number(d.expected) < 0}>
+                  <Button size="sm" variant={d.shift === undefined ? 'primary' : 'secondary'} icon={<Lock className="size-4" />} onClick={() => setClosing(d)} disabled={owner && Number(d.expected) < 0 && !d.allow_negative}>
                     {t('fin.closeDrawer')}
                   </Button>
                 )}
                 {d.shift !== undefined && (
-                  <Button size="sm" variant="primary" icon={d.shift ? <Lock className="size-4" /> : <LockOpen className="size-4" />} onClick={() => setShiftFor(d)} disabled={owner && Number(d.expected) < 0}>
+                  <Button size="sm" variant="primary" icon={d.shift ? <Lock className="size-4" /> : <LockOpen className="size-4" />} onClick={() => setShiftFor(d)} disabled={owner && Number(d.expected) < 0 && !d.allow_negative}>
                     {t(d.shift ? 'shift.close' : 'shift.open')}
                   </Button>
                 )}
@@ -127,7 +127,7 @@ export function DrawerScreen() {
                 <span className="num text-fg-2">{f.money(Number(c.counted))}</span>
                 <span className={cn('num w-24 text-end', Number(c.diff) < 0 ? 'text-danger' : Number(c.diff) > 0 ? 'text-warn' : 'text-ok')}>{f.money(Number(c.diff))}</span>
                 {data.shifts.has(c.id) && (
-                  <Link to={`/print/shift/${c.id}`} aria-label={t('shift.print')} title={t('shift.print')} className="grid size-8 place-items-center rounded-sm text-fg-2 hover:bg-raised hover:text-fg">
+                  <Link to={`/print/shift/${data.shifts.get(c.id)}`} aria-label={t('shift.print')} title={t('shift.print')} className="grid size-8 place-items-center rounded-sm text-fg-2 hover:bg-raised hover:text-fg">
                     <Printer className="size-4" aria-hidden />
                   </Link>
                 )}

@@ -31,17 +31,24 @@ export function ShiftSettings() {
   const [limits, setLimits] = useState<Record<string, string>>({});
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const { data, error, reload } = useLoad(async () => must(await supabase.from('accounts').select('id, code, name, method, branch_id, cash_limit').eq('kind', 'cash').eq('active', true).is('deleted_at', null).order('created_at')) as Row[], []);
+  const { data, error, reload } = useLoad(async () => {
+    const r = await supabase.from('accounts').select('id, code, name, method, branch_id, cash_limit').eq('kind', 'cash').eq('active', true).is('deleted_at', null).order('created_at');
+    // القاعدة لسه من غير 0104 (الموقع بيتنشر قبل ملف SQL): القسم ما يظهرش
+    return r.error?.code === '42703' ? 'old' : (must(r) as Row[]);
+  }, []);
   useEffect(() => {
     setRequired(cur.required);
     setBlock(cur.limit_block);
   }, [cur.required, cur.limit_block]);
   const text = (a: Row) => limits[a.id] ?? (a.cash_limit == null ? '' : formatPounds(Number(a.cash_limit)));
 
+  if (data === 'old') return null;
+  const rows = data;
+
   async function save() {
     setErr(null);
     const changed: { id: string; v: number | null }[] = [];
-    for (const a of data ?? []) {
+    for (const a of rows ?? []) {
       const s = text(a).trim();
       const v = s ? parsePounds(s) : null;
       if (s && !v) return setErr(`${accName(a)}: ${t('fin.errAmount')}`);
@@ -71,11 +78,11 @@ export function ShiftSettings() {
         <p className="text-xs text-fg-3">{t('shift.settings.requiredHint')}</p>
         {error ? (
           <Alert tone="danger">{error}</Alert>
-        ) : !data ? (
+        ) : !rows ? (
           <Skeleton className="h-20 w-full" />
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {data.map((a) => (
+            {rows.map((a) => (
               <Field key={a.id} label={t('shift.settings.limit', { name: accName(a) })}>
                 <Input mono dir="ltr" inputMode="decimal" value={text(a)} onChange={(e) => setLimits((l) => ({ ...l, [a.id]: e.target.value }))} placeholder={t('shift.settings.noLimit')} suffix={f.currency(shop.currency)} />
               </Field>
@@ -85,7 +92,7 @@ export function ShiftSettings() {
         <Checkbox checked={block} onChange={setBlock} label={t('shift.settings.block')} />
         {err && <Alert tone="danger">{err}</Alert>}
         <div>
-          <Button variant="primary" loading={busy} needsNet disabled={!data} onClick={() => void save()} data-testid="shift-save">
+          <Button variant="primary" loading={busy} needsNet disabled={!rows} onClick={() => void save()} data-testid="shift-save">
             {t('common.save')}
           </Button>
         </div>

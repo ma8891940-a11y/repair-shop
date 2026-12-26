@@ -21,6 +21,7 @@ export interface ShiftInfo {
 export type ShiftReport = ShiftInfo & { cashbox: Pick<Cashbox, 'code' | 'name' | 'method' | 'branch_id'> };
 export interface DrawerRow extends Pick<Cashbox, 'id' | 'code' | 'name' | 'method' | 'branch_id'> {
   expected: number;
+  allow_negative?: boolean;
   cash_limit?: number | null;
   over_limit?: boolean;
   /** null = مفيش وردية مفتوحة. undefined = القاعدة لسه من غير 0104 */

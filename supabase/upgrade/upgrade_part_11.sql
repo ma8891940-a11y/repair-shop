@@ -350,7 +350,7 @@ do $run$ begin
 -- * الربط والمنع والحد في triggers على سطور الدفتر نفسها، فأي دالة بتحرّك خزنة (حتى اللي هتتعمل بعدين) متغطية من غير ما تتعدل.
 -- * shops.extras.shift.required (الافتراضي true): كاش من غير وردية مفتوحة على خزنته بيترفض (E_SHIFT_REQUIRED).
 --   على خزن طريقة الدفع "كاش" بس. المحافظ والكارت والبنك: الوردية عليهم اختيارية. والرصيد الافتتاحي وبيانات التجربة برّه الإلزام.
--- * القفل بيعدي على close_drawer نفسها (بنفس رقم الوردية)، فالفرق وتقارير التقفيل زي ما هم.
+-- * القفل بيعدي على close_drawer نفسها (برقم جديد من القاعدة، محفوظ في closing_id)، فالفرق وتقارير التقفيل زي ما هم.
 -- * accounts.cash_limit: فاضي = من غير حد. shops.extras.shift.limit_block (الافتراضي false): تنبيه بس، ولو true الداخل اللي يعدّي الحد بيترفض.
 
 create table if not exists public.shifts (
@@ -366,6 +366,7 @@ create table if not exists public.shifts (
   closing_count bigint check (closing_count >= 0),
   expected bigint,
   difference bigint,
+  closing_id uuid,  -- سطر drawer_closings بتاع القفل (من غير FK: النسخة الاحتياطية بترجّع الورديات قبله)
   status text not null default 'open' check (status in ('open', 'closed')),
   notes text check (length(notes) <= 500),
   created_at timestamptz not null default now(),
@@ -429,10 +430,14 @@ begin
   if not found then
     select e.source_type into st from public.journal_entries e where e.id = new.entry_id;
     if a.method = 'cash' and st not in ('opening', 'drawer_close')
+       -- خزنة بالسالب من قيود قديمة ما ينفعش تتفتح عليها وردية قبل ما الناقص يتسجل: فالداخل ليها مسموح
+       and not (new.debit > 0 and public.ledger_balance(a.id) < 0)
        and coalesce(current_setting('app.no_shift', true), '') <> 'on'  -- بيانات التجربة
        and (select s.extras -> 'shift' -> 'required' from public.shops s where s.id = new.shop_id) is distinct from 'false'::jsonb then
       raise exception 'E_SHIFT_REQUIRED:0:%:%:%', coalesce(a.code, ''), coalesce(a.method, ''), coalesce(a.name, '');
     end if;
+    -- حركة استنت قفل الوردية وعدّت من غيرها: وقتها بعد القفل، فما تتحسبش على اللي اتقفلت
+    new.created_at := clock_timestamp();
     return new;
   end if;
   -- عملية بدأت قبل الفتح بلحظة وكملت بعده: تتحسب جوه الوردية
@@ -452,7 +457,7 @@ begin
   if public.restoring() then return null; end if;
   if (select s.extras -> 'shift' -> 'limit_block' from public.shops s where s.id = new.shop_id) is distinct from 'true'::jsonb then return null; end if;
   if (select e.source_type from public.journal_entries e where e.id = new.entry_id) in ('opening', 'drawer_close', 'reversal') then return null; end if;
-  select * into a from public.accounts where id = new.account_id and kind = 'cash' and cash_limit is not null for update;
+  select * into a from public.accounts where id = new.account_id and kind = 'cash' and cash_limit is not null for no key update;
   if not found then return null; end if;
   select coalesce(sum(debit - credit), 0) into bal from public.journal_lines where account_id = a.id;
   if bal > a.cash_limit then
@@ -471,7 +476,8 @@ begin
   if tg_table_name = 'accounts' then
     if (new.active or not old.active) and (new.deleted_at is null or old.deleted_at is not null) then return new; end if;
     if exists (select 1 from public.shifts where cashbox_id = new.id and status = 'open' and deleted_at is null) then raise exception 'E_SHIFT_OPEN'; end if;
-  elsif exists (select 1 from public.shifts where cashbox_id = new.cashbox_id and status = 'open' and deleted_at is null and id <> new.id) then
+  elsif coalesce(current_setting('app.closing_shift', true), '') <> new.cashbox_id::text  -- close_shift بس
+     and exists (select 1 from public.shifts where cashbox_id = new.cashbox_id and status = 'open' and deleted_at is null) then
     raise exception 'E_SHIFT_OPEN';
   end if;
   return new;
@@ -507,15 +513,18 @@ end $$;
 -- ---------- القفل ----------
 create or replace function public.close_shift(p_shift uuid, p_closing_count bigint, p_notes text default null) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare sh public.shifts; r jsonb;
+declare sh public.shifts; r jsonb; c uuid := gen_random_uuid();
 begin
   perform public.ledger_require(array['owner', 'reception']::public.app_role[]);
   select * into sh from public.shifts where id = p_shift and shop_id = public.current_shop_id() and deleted_at is null for update;
   if not found then raise exception 'E_NOT_FOUND'; end if;
   if sh.status = 'closed' then raise exception 'E_SHIFT_CLOSED'; end if;
   -- المتوقع = رصيد الدفتر = البداية + الداخل - الخارج (فرق البداية اتسجل قبلها). والصلاحية والفرق وقيده من close_drawer
-  r := public.close_drawer(sh.id, sh.cashbox_id, p_closing_count, left(p_notes, 500));
-  update public.shifts set status = 'closed', closed_by = auth.uid(), closed_at = clock_timestamp(), closing_count = p_closing_count,
+  -- برقم جديد مش من التطبيق: close_drawer بترجّع النتيجة القديمة لأي رقم اتسجل قبل كده، فرقم معروف كان ممكن يخبّي العجز
+  perform set_config('app.closing_shift', sh.cashbox_id::text, true);
+  r := public.close_drawer(c, sh.cashbox_id, p_closing_count, left(p_notes, 500));
+  perform set_config('app.closing_shift', '', true);
+  update public.shifts set status = 'closed', closed_by = auth.uid(), closed_at = clock_timestamp(), closing_count = p_closing_count, closing_id = c,
     expected = (r ->> 'expected')::bigint, difference = (r ->> 'diff')::bigint, notes = left(nullif(trim(p_notes), ''), 500)
   where id = sh.id;
   return r;
@@ -543,7 +552,7 @@ language plpgsql stable security definer set search_path = public as $$
 begin
   perform public.ledger_require(array['owner', 'reception']::public.app_role[]);
   return coalesce((
-    select jsonb_agg(jsonb_build_object('id', a.id, 'code', a.code, 'name', a.name, 'method', a.method, 'branch_id', a.branch_id, 'expected', b.bal,
+    select jsonb_agg(jsonb_build_object('id', a.id, 'code', a.code, 'name', a.name, 'method', a.method, 'branch_id', a.branch_id, 'expected', b.bal, 'allow_negative', a.allow_negative,
       'cash_limit', a.cash_limit, 'over_limit', coalesce(b.bal > a.cash_limit, false),
       'shift', (select public.shift_info(s.id) from public.shifts s where s.cashbox_id = a.id and s.status = 'open' and s.deleted_at is null)) order by a.created_at)
     from public.accounts a cross join lateral (select public.ledger_balance(a.id) bal) b

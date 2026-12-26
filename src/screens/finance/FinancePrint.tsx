@@ -602,7 +602,6 @@ export function SaleInvoicePrint() {
   );
 }
 
-/** تقرير اليوم: الإيرادات والمصروفات والربح، والدفعات بكل طريقة، والأجهزة المسلّمة، وتقفيلات الدرج */
 /** ملخص وردية (A4): الأرقام من القاعدة. الوردية لسه مفتوحة: من غير المعدود والفرق */
 export function ShiftPrint() {
   const { id = '' } = useParams();
@@ -664,6 +663,7 @@ export function ShiftPrint() {
   );
 }
 
+/** تقرير اليوم: الإيرادات والمصروفات والربح، والدفعات بكل طريقة، والأجهزة المسلّمة، وتقفيلات الدرج */
 export function DayReportPrint() {
   const { day = '' } = useParams();
   const { t } = useTranslation();

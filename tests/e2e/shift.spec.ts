@@ -5,6 +5,18 @@ import { addCapital, fillAmount, noHorizontalScroll, prefs, registerShop, uniq }
 const shot = (page: Page, info: TestInfo, name: string) => page.screenshot({ path: `test-results/screens/${info.project.name}-shift-${name}.png`, fullPage: true });
 const box = (page: Page) => page.getByTestId('drawer-card').filter({ hasText: 'كاش الدرج' });
 
+/** إضافة رأس مال متوقع تترفض: النافذة بتفضل مفتوحة بالرسالة */
+async function tryCapital(page: Page, amount: string) {
+  await page.goto('/#/finance');
+  await page.getByRole('button', { name: 'إضافة رأس مال', exact: true }).click();
+  const dlg = page.getByRole('dialog');
+  await dlg.getByLabel('الخزنة').selectOption({ label: 'كاش الدرج' });
+  await fillAmount(dlg, amount);
+  await dlg.getByLabel('السبب').fill('اختبار');
+  await dlg.getByRole('button', { name: 'سجّل' }).click();
+  return dlg;
+}
+
 test('وردية: كاش من غيرها مرفوض، وبعد الفتح بيتسجل، والقفل بفرق وملخص مطبوع', async ({ page }, info) => {
   test.setTimeout(180_000);
   await prefs(page, info);
@@ -14,11 +26,7 @@ test('وردية: كاش من غيرها مرفوض، وبعد الفتح بيت
   await shot(page, info, 'dashboard-none');
 
   // من غير وردية: رسالة بتقول يعمل إيه، ومفيش حاجة اتسجلت
-  await page.goto('/#/finance?do=capital');
-  const op = page.getByRole('dialog');
-  await fillAmount(op, '1000');
-  await op.getByLabel('ملاحظة').fill('بداية');
-  await op.getByRole('button', { name: 'تسجيل', exact: true }).click();
+  const op = await tryCapital(page, '1000');
   await expect(op).toContainText('مفيش وردية مفتوحة على «كاش الدرج»');
   await shot(page, info, 'refused');
 
@@ -108,10 +116,6 @@ test('الإعدادات: حد الخزنة بينبّه، ولو المحل ا�
   await st.getByRole('checkbox').last().click();
   await page.getByTestId('shift-save').click();
   await expect(page.getByText('اتحفظ').first()).toBeVisible();
-  await page.goto('/#/finance?do=capital');
-  const op = page.getByRole('dialog');
-  await fillAmount(op, '1');
-  await op.getByLabel('ملاحظة').fill('زيادة');
-  await op.getByRole('button', { name: 'تسجيل', exact: true }).click();
+  const op = await tryCapital(page, '1');
   await expect(op).toContainText('تعدّي الحد (500)');
 });
