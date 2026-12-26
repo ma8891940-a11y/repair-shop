@@ -10,6 +10,7 @@ import { Dialog } from '../../ui/Dialog';
 import { Field, Input, Textarea } from '../../ui/Field';
 import { Alert } from '../../ui/Feedback';
 import { useToast } from '../../ui/Toast';
+import { CountCell as Cell } from './CountCell';
 
 /**
  * تقفيل الدرج: الموظف بيعدّ الفلوس ويكتب المبلغ. المتوقع بيتحسب في قاعدة البيانات لحظة التقفيل،
@@ -103,14 +104,5 @@ export function CloseDrawerDialog({ open, onOpenChange, cashboxId, name, onDone 
         </form>
       )}
     </Dialog>
-  );
-}
-
-function Cell({ label, value, tone = 'text-fg' }: { label: string; value: string; tone?: string }) {
-  return (
-    <div className="rounded-md border border-glass-border bg-sunken/40 px-2 py-2">
-      <div className="readout-label">{label}</div>
-      <div className={`num mt-0.5 text-sm font-semibold ${tone}`}>{value}</div>
-    </div>
   );
 }

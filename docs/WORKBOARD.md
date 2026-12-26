@@ -16,7 +16,7 @@ State (24 Dec 2026): no open pull requests, before the item 5 PR and this board 
 9. Phone screens, Arabic text, dates, and the demo checkbox.
 10. The six icons that no part type can use.
 11. Warranty: search, duration, alert, repeat faults.
-12. Finance and shifts, phase one only.
+12. Finance and shifts, phase one only. In progress in its own PR (claude/cash-shifts, migration 0104): waiting for the owner's merge, then run supabase/upgrade/upgrade_part_11.sql right away.
 13. The public tracking page: a random token, and no money.
 14. Forgotten devices at 30 days, and the roles gap.
 15. The deal partner module.
@@ -286,6 +286,7 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
 19. Profit vs cash: accounting profit next to cash collected, plus "حلّل شغلي" (step 17).
 20. Warranty module: search, duration per fault type, 21-day alert, repeat-fault counter (step 11).
 21. Shifts phase 1: open and close per payment method, difference with a reason (step 12).
+    - Status: built in claude/cash-shifts (0104). One open shift per cashbox; every movement is tagged with the open shift by the database; cash is refused without a shift (default on, can be switched off); cash limit per cashbox (warning, or block if the shop chooses); closing shows counted, expected and difference before confirming, posts the difference, and prints a summary.
 
 ## Verified already working (Dec 1 code + live check; do NOT rebuild)
 - Customer tracking page with QR on the label.
@@ -307,7 +308,7 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
 - In-app tutorial videos per screen (QuickSale) and a changelog page.
 
 ## Check in the MobiCareX trial before it expires (about Dec 4)
-- Cash drawer shift closing: the exact flow (who closes, blind count or not, per-method breakdown).
+- Cash drawer shift closing, answered by the phase 1 brief: the owner or the cashbox holder opens and closes; the count is typed first, then the expected amount and the difference are shown before confirming; one shift per cashbox (so per method). Still open: whether reception should stay fully blind.
 - Technician commission statement: fields and settlement flow.
 - ETA e-invoicing: what data is sent, per invoice or bulk, and where it appears.
 - Online Store instalment companies setup.

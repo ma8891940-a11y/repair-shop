@@ -140,11 +140,31 @@ export async function finishWizard(page: Page) {
   await expect(page.getByRole('heading', { name: 'لوحة التحكم' })).toBeVisible();
 }
 
-export async function registerShop(page: Page, email: string, shopName = 'مركز الاختبار', opts: { branches?: { name: string; kind?: 'both' | 'repair' | 'sales' }[] } = {}) {
+/** 0104: الوردية مطلوبة افتراضيًا قبل أي كاش. الاختبارات القديمة مش عن الورديات، فالإلزام بيتقفل للمحل بعد التسجيل */
+async function shiftOptional(page: Page) {
+  const status = await page.evaluate(
+    async ([url, anon]) => {
+      const key = Object.keys(localStorage).find((k) => /^sb-.*-auth-token$/.test(k))!;
+      const token = JSON.parse(localStorage.getItem(key)!).access_token as string;
+      const r = await fetch(`${url}/rest/v1/rpc/set_shop_extras`, {
+        method: 'POST',
+        headers: { apikey: anon, authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ p_patch: { shift: { required: false } }, p_merge: true }),
+      });
+      return r.status;
+    },
+    [process.env.E2E_SUPABASE_URL ?? 'http://127.0.0.1:54321', process.env.E2E_SUPABASE_ANON_KEY ?? ''] as const,
+  );
+  expect(status).toBeLessThan(300);
+}
+
+/** shift: true = المحل بالسلوك الافتراضي الحقيقي (الوردية مطلوبة) */
+export async function registerShop(page: Page, email: string, shopName = 'مركز الاختبار', opts: { branches?: { name: string; kind?: 'both' | 'repair' | 'sales' }[]; shift?: boolean } = {}) {
   await startRegister(page, email, shopName);
   await page.locator('input[autocomplete=one-time-code]').click();
   await page.keyboard.type(await otpFor(email));
   await expect(page.getByRole('heading', { name: 'البلد والعملة' })).toBeVisible();
+  if (!opts.shift) await shiftOptional(page);
   await page.getByRole('button', { name: 'التالي' }).click();
   await expect(page.getByRole('heading', { name: 'طرق الدفع' })).toBeVisible();
   await page.getByRole('button', { name: 'التالي' }).click();

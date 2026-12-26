@@ -23,6 +23,7 @@ import { Panel, PanelHeader } from '../ui/Panel';
 import { FollowUpPanel } from '../app/FollowUpPanel';
 import { MarketingPanel } from '../app/MarketingPanel';
 import { OwnerAlerts } from '../app/OwnerAlerts';
+import { ShiftCards } from '../app/finance/ShiftAlerts';
 import { IntegrityAlert } from '../app/IntegrityAlert';
 import { OpeningCard } from '../app/OpeningCard';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -109,6 +110,7 @@ export function DashboardScreen() {
         <>
           {owner && <IntegrityAlert className="mb-4" />}
           {owner && <OpeningCard />}
+          {front && may('cashbox') && <ShiftCards />}
           {owner && <OwnerAlerts />}
           <div className={cn('grid gap-3', owner ? 'grid-cols-2 lg:grid-cols-6' : 'grid-cols-2 lg:grid-cols-4')}>
             {showDevices && (
