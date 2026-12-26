@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../lib/supabase';
 import { overdueReady } from '../lib/customers';
+import { onBranch } from '../lib/dashboard';
 import type { DeviceStatus } from '../lib/status';
 import { useFormat } from '../i18n/format';
 import { useLoad, must } from './useLoad';
@@ -22,16 +23,18 @@ interface Row {
   customer_name: string | null;
   customer_phone: string | null;
   final_cost: number | null;
+  branch_id: string;
+  transfer_to: string | null;
 }
 
-/** متابعة: أجهزة جاهزة من 10 أيام أو أكتر ولسه ما اتسلمتش، مع زرار تذكير على واتساب */
-export function FollowUpPanel() {
+/** متابعة: أجهزة جاهزة من 10 أيام أو أكتر ولسه ما اتسلمتش، مع زرار تذكير على واتساب. للفرع المختار في اللوحة (null = كل الفروع) */
+export function FollowUpPanel({ branch, branchReady }: { branch: string | null; branchReady: boolean }) {
   const { t } = useTranslation();
   const f = useFormat();
   const location = useLocation();
   const [target, setTarget] = useState<MessageTarget | null>(null);
   const { data, error, loading, reload } = useLoad(async () => {
-    const rows = must(await supabase.from('devices_list').select('id, order_no, brand, model, status, customer_id, customer_name, customer_phone, final_cost').eq('status', 'ready').is('deleted_at', null).limit(1000)) as Row[];
+    const rows = must(await supabase.from('devices_list').select('id, order_no, brand, model, status, customer_id, customer_name, customer_phone, final_cost, branch_id, transfer_to').eq('status', 'ready').is('deleted_at', null).limit(1000)) as Row[];
     if (!rows.length) return { rows, events: [], tokens: new Map<string, string>() };
     const ids = rows.map((r) => r.id);
     const [ev, tk] = await Promise.all([
@@ -42,14 +45,14 @@ export function FollowUpPanel() {
     return { rows, events: must(ev) as { device_id: string; new_status: string; created_at: string }[], tokens };
   }, []);
   useLiveRefresh(reload);
-  const list = useMemo(() => (data ? overdueReady(data.rows, data.events, new Date()) : []), [data]);
+  const list = useMemo(() => (data ? overdueReady(data.rows.filter((d) => onBranch(d, branch)), data.events, new Date()) : []), [data, branch]);
 
   return (
     <Panel className="flex min-w-0 flex-col">
       <PanelHeader index="04" title={t('follow.title')} />
       {error ? (
         <ErrorState message={error} onRetry={reload} />
-      ) : loading ? (
+      ) : loading || !branchReady ? (
         <div className="flex flex-col gap-2 p-3">
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
