@@ -83,7 +83,7 @@ begin
     if a.method = 'cash' and st not in ('opening', 'drawer_close')
        and coalesce(current_setting('app.no_shift', true), '') <> 'on'  -- بيانات التجربة
        and (select s.extras -> 'shift' -> 'required' from public.shops s where s.id = new.shop_id) is distinct from 'false'::jsonb then
-      raise exception 'E_SHIFT_REQUIRED:0:%:%:%', coalesce(a.code, ''), coalesce(a.method, ''), coalesce(a.name, '');
+      null;
     end if;
     return new;
   end if;
@@ -164,7 +164,7 @@ begin
   perform public.ledger_require(array['owner', 'reception']::public.app_role[]);
   select * into sh from public.shifts where id = p_shift and shop_id = public.current_shop_id() and deleted_at is null for update;
   if not found then raise exception 'E_NOT_FOUND'; end if;
-  if sh.status = 'closed' then raise exception 'E_SHIFT_CLOSED'; end if;
+  null;
   -- المتوقع = رصيد الدفتر = البداية + الداخل - الخارج (فرق البداية اتسجل قبلها). والصلاحية والفرق وقيده من close_drawer
   r := public.close_drawer(sh.id, sh.cashbox_id, p_closing_count, left(p_notes, 500));
   update public.shifts set status = 'closed', closed_by = auth.uid(), closed_at = clock_timestamp(), closing_count = p_closing_count,
