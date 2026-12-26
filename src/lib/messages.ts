@@ -15,17 +15,19 @@ const STOPS = '.!?\u061F';
  */
 function dropEmpty(body: string, key: 'eta' | 'cost'): string {
   const v = `{${key}}`;
+  // التكلفة ساعات بتتفصل عن اللي جنبها بشرطة أو خط مش بفاصلة
+  const seps = key === 'cost' ? `${COMMAS}|\u2022\u2013-` : COMMAS;
   const split = (text: string, ends: string) => text.match(new RegExp(`.+?(?:[${ends}]+(?=\\s|$)|$)\\s*`, 'g')) ?? [];
   const blank = (x: string) => x.replace(new RegExp(`\\s*\\(\\s*\\{${key}\\}\\s*\\)|\\s*\\{${key}\\}`, 'g'), '');
   const sentence = (s: string) => {
     if (!s.includes(v)) return s;
     // التكلفة: الكلام اللي بعد الفاصلة بيفضل حتى لو مفيش متغير تاني
     if (key === 'eta' && !/\{(?!eta\})\w+\}/.test(s)) return '';
-    const parts = split(s, COMMAS);
+    const parts = split(s, seps);
     const gone = (x: string) => x.includes(v) && !x.includes('{link}');
     const kept = blank(parts.filter((x) => !gone(x)).join(''));
     // آخر جزء اتشال: الفاصلة اللي قبله بتتشال، وعلامة آخر الجملة بتفضل
-    return kept && gone(parts.at(-1)!) ? kept.replace(new RegExp(`[${COMMAS}]\\s*$`), '') + new RegExp(`[${STOPS}]*\\s*$`).exec(s)![0] : kept;
+    return kept && gone(parts.at(-1)!) ? kept.replace(new RegExp(`[${seps}]\\s*$`), '') + new RegExp(`[${STOPS}]*\\s*$`).exec(s)![0] : kept;
   };
   const out = body
     .split(/\r?\n/)

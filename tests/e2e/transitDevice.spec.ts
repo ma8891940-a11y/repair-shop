@@ -32,9 +32,10 @@ test('الجهاز اللي في الطريق من فرع لفرع: على ال�
   const [a, b] = [await id(A), await id(B)];
   await db.query(`select set_config('request.jwt.claims', json_build_object('sub', id, 'role', 'authenticated')::text, false) from profiles where email = $1`, [email]);
   await db.query(`select set_config('request.headers', $1, false)`, [JSON.stringify({ 'x-branch-id': a })]);
-  const [cust, dev] = [randomUUID(), randomUUID()];
+  const [cust, dev, stay] = [randomUUID(), randomUUID(), randomUUID()];
   await db.query(`insert into customers(id, shop_id, name, phone) values ($1, $2, 'عميل تجريبي', '01055556677')`, [cust, shop]);
-  await db.query(`insert into devices(id, shop_id, customer_id, brand, model, issue, branch_id) values ($1, $2, $3, 'Samsung', 'جهاز منقول', 'شاشة', $4)`, [dev, shop, cust, a]);
+  // جهاز تاني فاضل في الفرع اللي بعت: الصفر وقت التحميل ما يعدّيش على إنه نتيجة
+  for (const [x, model] of [[dev, 'جهاز منقول'], [stay, 'جهاز ثابت']]) await db.query(`insert into devices(id, shop_id, customer_id, brand, model, issue, branch_id) values ($1, $2, $3, 'Samsung', $5, 'شاشة', $4)`, [x, shop, cust, a, model]);
   await db.query('select send_device($1, $2)', [dev, b]);
   // موظف بالفرع اللي بعت بس (من غير مبدّل فروع)
   const staff = uniq('transit-s');
@@ -44,18 +45,19 @@ test('الجهاز اللي في الطريق من فرع لفرع: على ال�
   );
   await db.end();
 
-  const HERE = { dashboard: 1, all: 1, received: 1, listed: 1 };
-  const NOT_HERE = { dashboard: 0, all: 0, received: 0, listed: 0 };
+  const TO = { dashboard: 1, all: 1, received: 1, listed: 1 };
+  const FROM = { dashboard: 1, all: 1, received: 1, listed: 0 };
+  const ALL = { dashboard: 2, all: 2, received: 2, listed: 1 };
   await page.goto('/#/');
   await page.reload();
   await afterSplash(page);
-  for (const [branch, want] of [[B, HERE], [A, NOT_HERE], ['كل الفروع', HERE]] as const) {
+  for (const [branch, want] of [[B, TO], [A, FROM], ['كل الفروع', ALL]] as const) {
     await page.getByTestId('branch-switcher').selectOption({ label: branch });
     await expect.soft.poll(() => read(page), { message: branch, timeout: 15_000 }).toEqual(want);
     await page.screenshot({ path: `test-results/screens/${info.project.name}-transit-${branch === B ? 'to' : branch === A ? 'from' : 'all'}.png`, animations: 'disabled' });
   }
   const S = await activateInvite(browser, info, staff);
   await expect(S.page.getByTestId('branch-switcher')).toHaveCount(0);
-  await expect.soft.poll(() => read(S.page), { message: 'موظف الفرع اللي بعت', timeout: 15_000 }).toEqual(NOT_HERE);
+  await expect.soft.poll(() => read(S.page), { message: 'موظف الفرع اللي بعت', timeout: 15_000 }).toEqual(FROM);
   await S.ctx.close();
 });

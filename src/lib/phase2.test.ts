@@ -44,6 +44,9 @@ describe('قوالب واتساب', () => {
     expect(fillTemplate('جهازك جاهز. التكلفة: {cost}. مستنيينك', { cost: '' })).toBe('جهازك جاهز. مستنيينك');
     expect(fillTemplate('التكلفة: {cost}، شكرًا لثقتك', { cost: '' })).toBe('شكرًا لثقتك');
     expect(fillTemplate('جهازك {device} جاهز، والتكلفة {cost}.', { device: 'A35', cost: '' })).toBe('جهازك A35 جاهز.');
+    // الفصل بشرطة: اللي جنب التكلفة بيفضل
+    expect(fillTemplate('التكلفة: {cost} - المتبقي: {balance}', { cost: '', balance: '50' })).toBe('المتبقي: 50');
+    expect(fillTemplate('طلب {order} - التكلفة: {cost}', { cost: '', order: '2026-0004' })).toBe('طلب 2026-0004');
     // القالب الافتراضي لطلب الموافقة، ومن غير تكلفة ومدة سوا
     expect(fillTemplate(ar.wa.defaults.approval, { ...v, cost: '' })).toBe('أهلًا منى. توافق؟ رد علينا أو وافق من هنا:\nL');
     expect(fillTemplate(en.wa.defaults.approval, { ...v, cost: '' })).toBe('Hi منى. Do you approve? Reply or approve here:\nL');
