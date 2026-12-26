@@ -1,7 +1,7 @@
 -- جوالك / Gawalak: إعداد قاعدة البيانات كاملة في خطوة واحدة.
 -- شغّل الملف ده مرة واحدة بس على مشروع Supabase جديد فاضي (SQL Editor ← New query ← الصق ← Run).
 -- الملف ده بيتولد تلقائيًا من supabase/migrations. ما تعدّلوش بإيدك: npm run db:setup-file
--- الملفات: 0001_phase1.sql, 0002_storage.sql, 0003_shop_profile_realtime.sql, 0004_error_codes.sql, 0005_device_passcode.sql, 0006_invite_name.sql, 0007_phase2_customer.sql, 0008_ledger.sql, 0009_tracking_guess_limit.sql, 0010_default_cashboxes.sql, 0011_finance_drilldown.sql, 0012_spec_completion.sql, 0013_tracking_ambiguous.sql, 0014_technicians.sql, 0015_offline_backup.sql, 0016_shop_identity.sql, 0017_growth.sql, 0018_account_state.sql, 0019_extras.sql, 0020_admin_paging.sql, 0021_spec_rules.sql, 0022_security_review.sql, 0023_restore.sql, 0024_signout.sql, 0025_integrity.sql, 0026_edit_delete.sql, 0027_inventory.sql, 0028_opening.sql, 0029_partners.sql, 0030_party_links.sql, 0031_partner_capital.sql, 0032_lists.sql, 0033_assistant.sql, 0034_branches.sql, 0035_lists_everywhere.sql, 0036_roles.sql, 0037_item_details.sql, 0038_roles_grant.sql, 0039_payment_plans.sql, 0040_branch_books.sql, 0041_analytics.sql, 0042_app_brand.sql, 0043_printing.sql, 0044_capture.sql, 0045_checklists.sql, 0046_master.sql, 0047_mfa.sql, 0048_used.sql, 0049_commissions.sql, 0050_insights.sql, 0051_demo.sql, 0052_catalog.sql, 0053_portal.sql, 0054_telegram.sql, 0055_eta_placeholder.sql, 0056_branch_features.sql, 0057_categories.sql, 0058_web_push.sql, 0059_counters_branch.sql, 0060_sale_lines.sql, 0061_attendance.sql, 0062_vat.sql, 0063_cheques.sql, 0064_day_report.sql, 0065_cheque_pending.sql, 0066_commission_net.sql, 0067_idem_lock.sql, 0068_stock_adjust.sql, 0069_sale_errors.sql, 0070_perm_matrix.sql, 0071_device_children.sql, 0072_sale_line_return.sql, 0073_shop_extras.sql, 0074_idem_cheque_plan.sql, 0075_delete_by_section.sql, 0076_debt_aging.sql, 0077_period_lock.sql, 0078_accountant_export.sql, 0079_purchase_orders.sql, 0080_stock_count.sql, 0081_repair_invoice.sql, 0082_order_prefix.sql, 0083_print_perm.sql, 0084_party_branch.sql, 0085_finance_branch.sql, 0086_finance_cards.sql, 0087_private_finance.sql, 0088_print_layout.sql, 0089_print_background.sql, 0090_print_versions.sql, 0091_print_sticker.sql, 0092_customer_debt.sql, 0093_customer_money.sql, 0094_pickup_date.sql, 0095_drawer_nonnegative.sql, 0096_bank_overdraft.sql, 0097_allow_negative.sql, 0098_print_full_design.sql, 0099_equity_scope.sql, 0100_tech_report_branch.sql, 0101_branch_net_worth.sql, 0102_drop_unused_modules.sql, 0103_marketing_role.sql, 0104_cash_shifts.sql
+-- الملفات: 0001_phase1.sql, 0002_storage.sql, 0003_shop_profile_realtime.sql, 0004_error_codes.sql, 0005_device_passcode.sql, 0006_invite_name.sql, 0007_phase2_customer.sql, 0008_ledger.sql, 0009_tracking_guess_limit.sql, 0010_default_cashboxes.sql, 0011_finance_drilldown.sql, 0012_spec_completion.sql, 0013_tracking_ambiguous.sql, 0014_technicians.sql, 0015_offline_backup.sql, 0016_shop_identity.sql, 0017_growth.sql, 0018_account_state.sql, 0019_extras.sql, 0020_admin_paging.sql, 0021_spec_rules.sql, 0022_security_review.sql, 0023_restore.sql, 0024_signout.sql, 0025_integrity.sql, 0026_edit_delete.sql, 0027_inventory.sql, 0028_opening.sql, 0029_partners.sql, 0030_party_links.sql, 0031_partner_capital.sql, 0032_lists.sql, 0033_assistant.sql, 0034_branches.sql, 0035_lists_everywhere.sql, 0036_roles.sql, 0037_item_details.sql, 0038_roles_grant.sql, 0039_payment_plans.sql, 0040_branch_books.sql, 0041_analytics.sql, 0042_app_brand.sql, 0043_printing.sql, 0044_capture.sql, 0045_checklists.sql, 0046_master.sql, 0047_mfa.sql, 0048_used.sql, 0049_commissions.sql, 0050_insights.sql, 0051_demo.sql, 0052_catalog.sql, 0053_portal.sql, 0054_telegram.sql, 0055_eta_placeholder.sql, 0056_branch_features.sql, 0057_categories.sql, 0058_web_push.sql, 0059_counters_branch.sql, 0060_sale_lines.sql, 0061_attendance.sql, 0062_vat.sql, 0063_cheques.sql, 0064_day_report.sql, 0065_cheque_pending.sql, 0066_commission_net.sql, 0067_idem_lock.sql, 0068_stock_adjust.sql, 0069_sale_errors.sql, 0070_perm_matrix.sql, 0071_device_children.sql, 0072_sale_line_return.sql, 0073_shop_extras.sql, 0074_idem_cheque_plan.sql, 0075_delete_by_section.sql, 0076_debt_aging.sql, 0077_period_lock.sql, 0078_accountant_export.sql, 0079_purchase_orders.sql, 0080_stock_count.sql, 0081_repair_invoice.sql, 0082_order_prefix.sql, 0083_print_perm.sql, 0084_party_branch.sql, 0085_finance_branch.sql, 0086_finance_cards.sql, 0087_private_finance.sql, 0088_print_layout.sql, 0089_print_background.sql, 0090_print_versions.sql, 0091_print_sticker.sql, 0092_customer_debt.sql, 0093_customer_money.sql, 0094_pickup_date.sql, 0095_drawer_nonnegative.sql, 0096_bank_overdraft.sql, 0097_allow_negative.sql, 0098_print_full_design.sql, 0099_equity_scope.sql, 0100_tech_report_branch.sql, 0101_branch_net_worth.sql, 0102_drop_unused_modules.sql, 0103_marketing_role.sql, 0104_cash_shifts.sql, 0105_tracking_token_only.sql
 
 -- ============================== 0001_phase1.sql ==============================
 -- =====================================================================
@@ -22792,3 +22792,88 @@ begin
   values (s, me, 'backup_restore', 'shops', s, jsonb_build_object('from_shop', old_shop, 'generated_at', p_data->>'generated_at', 'counts', counts));
   return jsonb_build_object('restored', true, 'counts', counts);
 end $$;
+
+-- ============================== 0105_tracking_token_only.sql ==============================
+-- صفحة التتبع العامة: الجهاز بيتفتح بالرمز العشوائي بتاعه بس، وبتعرض فلوس الجهاز ده بس (قرار صاحب المشروع 2026-12-03).
+-- - رقم الطلب + آخر 4 أرقام من الموبايل ما بقاش بيفتح أي حاجة، ولا حتى الحالة (كان ممكن يتخمّن).
+-- - الصفحة بتعرض: الحالة وتواريخها، والموديل، والإجمالي والمدفوع والمتبقي للجهاز ده.
+--   وعمرها ما بتعرض اسم العميل ولا رقمه ولا أجهزته التانية ولا دينه الكلي.
+-- - الرمز 24 حرف hex = 96 bit عشوائي من قاعدة البيانات، فمستحيل يتخمّن، وعشان كده الطول ما اتغيّرش
+--   (الملصقات والإيصالات المطبوعة عليها الرمز الحالي، وتغييره بيكسر رابط العميل).
+
+-- أي جهاز رمزه ناقص أو قصير (على قاعدة سليمة: صفر) بياخد رمز جديد. رمز الـ 24 حرف ما بيتلمسش أبدًا.
+do $bf$
+declare n int;
+begin
+  select count(*) into n from public.devices where tracking_token is null or length(tracking_token) < 24;
+  if n = 0 then return; end if;
+  -- الـ trigger ده بيمنع تغيير الرمز بعد الاستلام
+  execute 'alter table public.devices disable trigger device_warranty';
+  update public.devices set tracking_token = encode(gen_random_bytes(12), 'hex')
+    where tracking_token is null or length(tracking_token) < 24;
+  execute 'alter table public.devices enable trigger device_warranty';
+  raise notice '0105: rotated % tracking tokens', n;
+end $bf$;
+
+-- بالرمز بس. p_order وp_last4 موجودين ومتجاهلين: نسخة قديمة من الكاش لسه بتبعتهم بتاخد نتيجة فاضية بدل خطأ
+create or replace function public.tracking_find(p_order text, p_last4 text, p_token text)
+returns public.devices
+language plpgsql stable security definer set search_path = public as $$
+declare d public.devices;
+begin
+  if p_token is null or length(p_token) < 16 then return null; end if;
+  select * into d from public.devices where tracking_token = p_token and deleted_at is null;
+  if found then return d; end if;
+  return null;
+end $$;
+revoke execute on function public.tracking_find(text, text, text) from public, anon, authenticated;
+
+-- الأعمدة زادت (المدفوع وتواريخ الحالات)، فلازم الدالة تتشال وتتعمل من جديد
+drop function if exists public.get_tracking(text, text, text);
+create or replace function public.get_tracking(p_order text default null, p_last4 text default null, p_token text default null)
+returns table(
+  order_no text, status public.device_status, brand text, model text, received_at timestamptz, updated_at timestamptz,
+  estimated_cost integer, final_cost integer, paid bigint, due bigint, history jsonb,
+  shop_name text, shop_phone text, shop_logo text, currency text, warranty_until timestamptz,
+  can_decide boolean, decision text, technician text
+)
+language plpgsql security definer set search_path = public as $$
+declare
+  k text := public.tracking_guard(p_order);
+  d public.devices;
+  pd bigint;
+begin
+  d := public.tracking_find(p_order, p_last4, p_token);
+  if d.id is null then
+    -- من غير خطأ، عشان المحاولة الغلط تفضل متسجلة
+    insert into public.tracking_attempts(client_key, order_no, success, guess) values (k, trim(p_order), false, public.tracking_guess(p_order, p_last4));
+    return;
+  end if;
+  insert into public.tracking_attempts(shop_id, client_key, order_no, success) values (d.shop_id, k, d.order_no, true);
+  pd := public.device_paid(d.id);
+  return query
+  select d.order_no, d.status, d.brand, d.model, d.received_at,
+    coalesce((select max(l.created_at) from public.status_log l where l.device_id = d.id), d.updated_at),
+    dc.estimated_cost, dc.final_cost, pd,
+    -- طول ما فيه تقدير بس، مفيش متبقي (التقدير مش فاتورة)
+    case when dc.final_cost is not null then greatest(dc.final_cost - pd, 0)::bigint end,
+    -- الحالة وتاريخها بس (من غير اسم اللي غيّرها)، آخر 30 من الأقدم للأحدث
+    (select coalesce(jsonb_agg(jsonb_build_object('status', h.new_status, 'at', h.created_at) order by h.created_at), '[]'::jsonb)
+       from (select l.new_status, l.created_at from public.status_log l where l.device_id = d.id order by l.created_at desc limit 30) h),
+    s.name, s.phone,
+    -- لوجو المحل الملون (صورة صغيرة جاهزة)، مش مسار في Storage
+    (select b.logo_color from public.shop_branding b where b.shop_id = s.id and b.deleted_at is null),
+    s.currency, d.warranty_until,
+    d.status = 'awaiting_approval' and not exists (
+      select 1 from public.quote_decisions q where q.device_id = d.id and q.created_at > coalesce(
+        (select max(l.created_at) from public.status_log l where l.device_id = d.id and l.new_status = 'awaiting_approval'), d.received_at)),
+    (select q.decision from public.quote_decisions q where q.device_id = d.id order by q.created_at desc limit 1),
+    -- اسم الفني: آخر فني غيّر الحالة (الاسم الأول بس)
+    (select split_part(p.full_name, ' ', 1) from public.status_log l join public.profiles p on p.id = l.changed_by
+       where l.device_id = d.id and p.role = 'technician' order by l.created_at desc limit 1)
+  from public.shops s
+  left join public.device_costs dc on dc.device_id = d.id and dc.deleted_at is null
+  where s.id = d.shop_id;
+end $$;
+revoke execute on function public.get_tracking(text, text, text) from public;
+grant execute on function public.get_tracking(text, text, text) to anon, authenticated;

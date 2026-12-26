@@ -75,12 +75,12 @@ test('المرحلة 2: قالب رسالة ← استلام بفحص ← وات
   await noHorizontalScroll(cust);
   await cust.getByRole('button', { name: 'موافق، ابدأ الإصلاح' }).click();
   await expect(cust.getByText('شكرًا! اتسجلت موافقتك')).toBeVisible();
-  // رقم طلب غلط من الفورم = مش لاقيين
+  // من غير رمز: كلام محايد من غير أي خانات، ورمز متألّف = الرابط مش صالح
   await cust.goto('/#/t');
-  await cust.getByLabel('رقم الطلب').fill('2020-9999');
-  await cust.getByLabel('آخر 4 أرقام من الموبايل').fill('٤٤٥٥');
-  await cust.getByRole('button', { name: 'تتبع', exact: true }).click();
-  await expect(cust.getByText('مش لاقيين جهاز بالبيانات دي')).toBeVisible();
+  await expect(cust.getByTestId('track-no-token')).toBeVisible();
+  await expect(cust.locator('input')).toHaveCount(0);
+  await cust.goto('/#/t/ffffffffffffffffffffffff');
+  await expect(cust.getByTestId('track-not-found')).toBeVisible();
   await ctx.close();
 
   // 6) الموافقة نقلت الجهاز لجاري الصيانة، وبعدين فحص التسليم والمقارنة

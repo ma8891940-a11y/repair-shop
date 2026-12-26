@@ -1,17 +1,14 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { useCallback, useEffect, useState } from 'react';
+import { useParams } from 'react-router';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { Check, Phone, ShieldCheck, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { toLatinDigits } from '../lib/digits';
 import type { DeviceStatus } from '../lib/status';
 import { useFormat } from '../i18n/format';
-import { LineIcon } from '../ui/fx/LineIcon';
 import { LangToggle, ThemeToggle } from '../ui/ThemeToggle';
 import { Button } from '../ui/Button';
-import { Field, Input } from '../ui/Field';
-import { Alert, Skeleton } from '../ui/Feedback';
+import { Alert, EmptyState, ErrorState, Skeleton } from '../ui/Feedback';
 import { StatusBadge } from '../ui/StatusBadge';
 import { cn } from '../ui/cn';
 import { RatingBox } from './RatingBox';
@@ -34,8 +31,12 @@ interface Tracking {
   warranty_until: string | null;
   can_decide: boolean;
   decision: 'approved' | 'rejected' | null;
-  /** المتبقي على العميل (بعد التكلفة النهائية بس) */
+  /** المدفوع على الجهاز ده بس */
+  paid: number | string | null;
+  /** المتبقي على الجهاز ده (بعد التكلفة النهائية بس) */
   due: number | string | null;
+  /** من الأقدم للأحدث. ناقصة لو القاعدة لسه ما اترقّتش لـ 0105 */
+  history?: { status: DeviceStatus; at: string }[] | null;
 }
 
 /** المرحلة (من 4) اللي الجهاز فيها، لشريط التقدم */
@@ -46,65 +47,56 @@ function stage(s: DeviceStatus): number {
   return 1;
 }
 
-/** صفحة تتبع العميل: الصفحة العامة الوحيدة. من غير تسجيل دخول، ومن غير أي بيانات شخصية. */
+/** صفحة تتبع العميل: من غير تسجيل دخول، وبالرمز العشوائي اللي في الرابط بس. فلوس الجهاز ده بس، ومن غير أي بيانات شخصية. */
 export function TrackingScreen() {
+  const { token } = useParams();
+  // key: فتح رابط تاني في نفس التبويب بيبدأ من الأول (بيانات الجهاز اللي قبله ما تفضلش ظاهرة)
+  return <Tracker key={token ?? ''} token={token} />;
+}
+
+function Tracker({ token }: { token?: string }) {
   const { t } = useTranslation();
   const f = useFormat();
-  const { token } = useParams();
-  const navigate = useNavigate();
-  const [order, setOrder] = useState('');
-  const [last4, setLast4] = useState('');
   const [data, setData] = useState<Tracking | null>(null);
+  const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<{ msg: string; n: number } | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const [creds, setCreds] = useState<{ p_token?: string; p_order?: string; p_last4?: string } | null>(token ? { p_token: token } : null);
 
   const fail = (msg: string) => setErr((x) => ({ msg, n: (x?.n ?? 0) + 1 }));
 
-  const load = useCallback(
-    async (c: NonNullable<typeof creds>) => {
-      setBusy(true);
-      setErr(null);
-      const { data: rows, error } = await supabase.rpc('get_tracking', c);
-      setBusy(false);
-      if (error) return fail(/E_RATE_LIMIT/.test(error.message) ? t('track.rateLimit') : /E_TRACK_AMBIGUOUS/.test(error.message) ? t('track.ambiguous') : t('errors.network'));
-      const row = Array.isArray(rows) ? (rows[0] as Tracking | undefined) : undefined;
-      if (!row) {
-        setData(null);
-        return fail(t('track.notFound'));
-      }
-      setData(row);
-    },
-    [t],
-  );
+  const load = useCallback(async () => {
+    if (!token) return;
+    setBusy(true);
+    setErr(null);
+    const { data: rows, error } = await supabase.rpc('get_tracking', { p_token: token });
+    setBusy(false);
+    if (error) return fail(/E_RATE_LIMIT/.test(error.message) ? t('track.rateLimit') : t('errors.network'));
+    const row = Array.isArray(rows) ? (rows[0] as Tracking | undefined) : undefined;
+    setData(row ?? null);
+    setMissing(!row);
+  }, [token, t]);
 
   useEffect(() => {
-    if (creds) void load(creds);
-  }, [creds, load]);
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    const o = toLatinDigits(order).trim();
-    const l = toLatinDigits(last4).replace(/\D/g, '');
-    if (!o || l.length !== 4) return fail(t('track.notFound'));
-    setCreds({ p_order: o, p_last4: l });
-  }
+    void load();
+  }, [load]);
 
   async function decide(decision: 'approved' | 'rejected') {
-    if (!creds) return;
+    if (!token) return;
     setBusy(true);
-    const { error } = await supabase.rpc('decide_quote', { p_decision: decision, ...creds });
+    const { error } = await supabase.rpc('decide_quote', { p_decision: decision, p_token: token });
     setBusy(false);
-    if (error) return fail(/E_RATE_LIMIT/.test(error.message) ? t('track.rateLimit') : /E_TRACK_AMBIGUOUS/.test(error.message) ? t('track.ambiguous') : t('errors.generic'));
+    if (error) return fail(/E_RATE_LIMIT/.test(error.message) ? t('track.rateLimit') : t('errors.generic'));
     setDone(decision === 'approved' ? t('track.approved') : t('track.rejected'));
-    void load(creds);
+    void load();
   }
 
   const cost = data ? (data.final_cost ?? data.estimated_cost) : null;
   // لوجو المحل (صورة جاهزة من الهوية)، مش لوجو التطبيق
   const logo = data?.shop_logo?.startsWith('data:image/') ? data.shop_logo : null;
   const st = data ? stage(data.status) : 0;
+  const money = (v: number | string) => `${f.money(Number(v))} ${f.currency(data?.currency ?? '')}`;
+  const history = [...(data?.history ?? [])].reverse();
 
   return (
     <div className="relative min-h-dvh overflow-hidden">
@@ -122,44 +114,33 @@ export function TrackingScreen() {
 
         <AnimatePresence mode="wait">
           {!data ? (
-            <motion.form key="form" onSubmit={submit} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="glass edge-glow shadow-3 relative mt-6 flex flex-col gap-4 rounded-2xl p-6" noValidate>
-              <div className="flex justify-center">
-                <LineIcon name="scan" size={72} />
-              </div>
-              <div className="text-center">
-                <h1 className="text-xl font-semibold text-fg">{t('track.title')}</h1>
-                <p className="mt-1 text-sm text-fg-3">{t('track.sub')}</p>
-              </div>
-              {token && busy ? (
-                <Skeleton className="h-24 w-full rounded-lg" />
+            <motion.div key="empty" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="glass edge-glow shadow-3 relative mt-6 rounded-2xl p-4">
+              {!token ? (
+                <div data-testid="track-no-token">
+                  <EmptyState line="scan" title={<h1>{t('track.noTokenTitle')}</h1>}>
+                    {t('track.noTokenText')}
+                  </EmptyState>
+                </div>
+              ) : missing ? (
+                <div data-testid="track-not-found" role="status">
+                  <EmptyState line="scan" title={<h1>{t('track.notFound')}</h1>} />
+                </div>
+              ) : err ? (
+                <ErrorState message={err.msg} onRetry={() => void load()} />
               ) : (
-                <>
-                  <Field label={t('track.order')}>
-                    <Input dir="ltr" mono value={order} onChange={(e) => setOrder(e.target.value)} placeholder="2026-0001" className="h-11 text-center text-md" autoFocus />
-                  </Field>
-                  <Field label={t('track.last4')}>
-                    <Input dir="ltr" mono inputMode="numeric" maxLength={4} value={last4} onChange={(e) => setLast4(e.target.value)} placeholder="••••" className="h-11 text-center text-md tracking-[0.5em]" />
-                  </Field>
-                </>
-              )}
-              {err && (
-                <div key={err.n}>
-                  <Alert tone="danger">{err.msg}</Alert>
+                <div className="flex flex-col gap-3 p-2" aria-busy="true">
+                  <Skeleton className="h-8 w-40 rounded-md" />
+                  <Skeleton className="h-24 w-full rounded-lg" />
+                  <Skeleton className="h-24 w-full rounded-lg" />
                 </div>
               )}
-              <Button type="submit" variant="primary" size="lg" loading={busy} className="w-full justify-center">
-                {t('track.go')}
-              </Button>
-              <p className="flex items-center justify-center gap-1.5 text-2xs text-fg-3">
-                <ShieldCheck className="size-3.5" aria-hidden /> {t('track.privacy')}
-              </p>
-            </motion.form>
+            </motion.div>
           ) : (
             <motion.div key="result" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4 flex flex-col gap-4">
               <div className="glass edge-glow shadow-3 relative rounded-2xl p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="readout-label">{t('track.order')}</div>
+                    <div className="readout-label">{t('intake.orderNo')}</div>
                     <div className="num text-glow text-2xl text-fg" dir="ltr">
                       {data.order_no}
                     </div>
@@ -186,12 +167,29 @@ export function TrackingScreen() {
                     </li>
                   ))}
                 </ol>
+                {history.length > 0 && (
+                  <section className="mt-5">
+                    <h2 className="text-sm font-semibold text-fg">{t('track.history')}</h2>
+                    <p className="mt-0.5 text-2xs text-fg-3">{t('track.historyHint')}</p>
+                    <ol className="mt-2 divide-y divide-glass-border rounded-md border border-glass-border bg-sunken/40 px-3" data-testid="track-history">
+                      {history.map((h, i) => (
+                        <li key={`${h.at}-${i}`} data-status={h.status} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
+                          <span className="text-sm text-fg">{t(`status.${h.status}`)}</span>
+                          <time dateTime={h.at} className="text-xs text-fg-3">
+                            {f.dateTime(h.at)}
+                          </time>
+                        </li>
+                      ))}
+                    </ol>
+                  </section>
+                )}
                 <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
                   <Item label={t('track.updated')} value={f.dateTime(data.updated_at)} />
                   <Item label={t('track.received')} value={f.date(data.received_at)} />
-                  {cost != null && <Item label={data.final_cost != null ? t('track.final') : t('track.estimated')} value={`${f.money(cost)} ${f.currency(data.currency)}`} mono />}
-                  {data.due != null && Number(data.due) > 0 && <Item label={t('track.due')} value={`${f.money(Number(data.due))} ${f.currency(data.currency)}`} mono />}
-                  {data.due != null && Number(data.due) === 0 && data.final_cost != null && <Item label={t('track.due')} value={t('track.paidFull')} />}
+                  {data.final_cost != null && <Item label={t('track.total')} value={money(data.final_cost)} mono testId="track-total" />}
+                  {data.final_cost == null && data.estimated_cost != null && <Item label={t('track.estimated')} value={money(data.estimated_cost)} mono testId="track-estimated" />}
+                  {cost != null && data.paid != null && <Item label={t('track.paid')} value={money(data.paid)} mono testId="track-paid" />}
+                  {data.due != null && (Number(data.due) > 0 ? <Item label={t('track.due')} value={money(data.due)} mono testId="track-due" /> : <Item label={t('track.due')} value={t('track.paidFull')} testId="track-due" />)}
                   {data.technician && <Item label={t('track.tech')} value={data.technician} />}
                   {data.warranty_until && (
                     <Item
@@ -214,7 +212,7 @@ export function TrackingScreen() {
               {data.can_decide ? (
                 <div className="glass relative rounded-2xl border-[color-mix(in_srgb,var(--warn)_40%,var(--glass-border))] p-5">
                   <div className="text-md font-semibold text-fg">{t('track.approveTitle')}</div>
-                  <p className="mt-1 text-sm text-fg-2">{t('track.approveText', { cost: cost != null ? `${f.money(cost)} ${f.currency(data.currency)}` : t('common.none') })}</p>
+                  <p className="mt-1 text-sm text-fg-2">{t('track.approveText', { cost: cost != null ? money(cost) : t('common.none') })}</p>
                   <div className="mt-4 grid gap-2 sm:grid-cols-2">
                     <Button variant="primary" size="lg" loading={busy} icon={<Check className="size-4" />} className="justify-center" onClick={() => void decide('approved')}>
                       {t('track.approve')}
@@ -236,29 +234,21 @@ export function TrackingScreen() {
                     <Phone className="size-4 text-accent" /> {t('track.call')}
                   </a>
                 )}
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    setData(null);
-                    setCreds(null);
-                    setDone(null);
-                    if (token) navigate('/t', { replace: true });
-                  }}
-                >
-                  {t('track.another')}
-                </Button>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
+        <p className="mt-4 flex items-center justify-center gap-1.5 text-2xs text-fg-3">
+          <ShieldCheck className="size-3.5" aria-hidden /> {t('track.privacy')}
+        </p>
       </div>
     </div>
   );
 }
 
-function Item({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function Item({ label, value, mono, testId }: { label: string; value: string; mono?: boolean; testId?: string }) {
   return (
-    <div className="min-w-0 rounded-md border border-glass-border bg-sunken/40 px-3 py-2">
+    <div data-testid={testId} className="min-w-0 rounded-md border border-glass-border bg-sunken/40 px-3 py-2">
       <dt className="readout-label">{label}</dt>
       <dd className={cn('mt-0.5 truncate text-fg', mono && 'num')}>{value}</dd>
     </div>

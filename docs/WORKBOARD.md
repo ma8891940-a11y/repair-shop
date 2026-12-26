@@ -17,7 +17,8 @@ State (24 Dec 2026): no open pull requests, before the item 5 PR and this board 
 10. The six icons that no part type can use.
 11. Warranty: search, duration, alert, repeat faults.
 12. Finance and shifts, phase one only. In progress in its own PR (claude/cash-shifts, migration 0104): waiting for the owner's merge, then run supabase/upgrade/upgrade_part_11.sql right away.
-13. The public tracking page: a random token, and no money.
+13. The public tracking page: a random token only, and only this ticket's own money. In its own PR (claude/tracking-token), migration 0105, waiting for the owner's merge, then run supabase/upgrade/upgrade_part_12.sql.
+    - What changed: order number + last 4 phone digits opens nothing any more; the page shows the status with its dates, the model, and this ticket's total / paid / remaining, never the customer's name, phone, other tickets or overall debt.
 14. Forgotten devices at 30 days, and the roles gap.
 15. The deal partner module.
 16. Two extra themes: labni and ramadi.
@@ -216,7 +217,7 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
 
 ### Product features from the board and the market study (after F1, in this order)
 - Board items 4 (repair Kanban), 6 (warranty lookup), 5 (appointments), 8 (loading skeletons), 10 (mobile select truncation), and the "Next" list as it stands.
-- Customer tracking page (QR): version 1 shows device status only (received / inspection / ready). No money and no customer data on the public link until the access design is reviewed. Deposit/balance on the link and the customer statement link come later (F3), with expiring and revocable links. [SENSITIVE]
+- Customer tracking page (QR): opened by the ticket's random token only (owner decision, 3 Dec 2026; see item 13 in the current order). It shows the status and its dates, the model, and this ticket's own total / paid / remaining. Never the customer's name, phone, other tickets or overall debt. The customer statement link comes later (F3), with expiring and revocable links. [SENSITIVE]
 - Automatic WhatsApp on status change needs the WhatsApp Business API. [PAID] Owner decision; not started. The free one-tap wa.me path (board item 7) comes first.
 - Public pricing, free trial and plan tiers are business decisions, not code tasks. The study's price suggestion (349 / 649 / 1199 EGP per month) is a suggestion, not market fact. [OWNER]
 - ETA e-invoicing: paid/compliance track, owner decision (see "Later").
@@ -280,7 +281,7 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
     - Still open, owner decision: the policies videos_upload and videos_read on the repair-videos bucket still let a signed-in owner or technician upload directly.
     - Owner: delete the deployed "assistant" edge function and its secrets in the Supabase dashboard; decide whether the marketing role stays.
     - Marketing role (claude/marketing-role, SQL 0103): it stays, with one job: the marketing reminders list (consented customers, last delivery 180+ days ago) and Settings (appearance). No table access; the server gives it marketing_due, log_marketing_message and reading the message templates only.
-16. Tracking-page token: a long random token per ticket and no money on the public page by default (step 13).
+16. Tracking-page token: a long random token per ticket, the only way in, and this ticket's own amounts only (step 13).
 17. Deal partner: a partner share per device, from the final cost and price only (step 15).
 18. Themes: labni and ramadi, see R6b (step 16).
 19. Profit vs cash: accounting profit next to cash collected, plus "حلّل شغلي" (step 17).

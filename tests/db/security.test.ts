@@ -162,7 +162,7 @@ d('المراجعة الأمنية الشاملة', () => {
 
   it('صفحة التتبع بترجع الحقول المتفق عليها بس، من غير اسم العميل ولا رقمه ولا IMEI', async () => {
     const r = (await as(null, `select * from get_tracking(p_token => $1)`, [tokenA])).rows[0];
-    expect(Object.keys(r).sort()).toEqual(['brand', 'can_decide', 'currency', 'decision', 'due', 'estimated_cost', 'final_cost', 'model', 'order_no', 'received_at', 'shop_logo', 'shop_name', 'shop_phone', 'status', 'technician', 'updated_at', 'warranty_until']);
+    expect(Object.keys(r).sort()).toEqual(['brand', 'can_decide', 'currency', 'decision', 'due', 'estimated_cost', 'final_cost', 'history', 'model', 'order_no', 'paid', 'received_at', 'shop_logo', 'shop_name', 'shop_phone', 'status', 'technician', 'updated_at', 'warranty_until']);
     const text = JSON.stringify(r);
     for (const secret of ['عميل سري', PHONE, '356938035643809', 'ملاحظة داخلية']) expect(text).not.toContain(secret);
     const rs = (await as(null, `select rating_state($1) as s`, [tokenA])).rows[0].s;
