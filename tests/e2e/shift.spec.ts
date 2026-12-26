@@ -66,7 +66,7 @@ test('وردية: كاش من غيرها مرفوض، وبعد الفتح بيت
   await expect(page.getByTestId('shift-review')).toContainText('-100');
   await dlg.getByRole('button', { name: 'عدّ تاني' }).click();
   await dlg.getByRole('textbox').first().fill('990');
-  await dlg.getByLabel('ملاحظة').fill('ناقص عشرة');
+  await dlg.getByLabel('البيان').fill('ناقص عشرة');
   await page.getByTestId('shift-next').click();
   await expect(page.getByTestId('shift-review')).toContainText('1,000');
   await expect(page.getByTestId('shift-review')).toContainText('-10');

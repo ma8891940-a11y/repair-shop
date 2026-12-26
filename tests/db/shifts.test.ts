@@ -270,7 +270,7 @@ d('وردية الخزنة (0104)', () => {
     const run = async (sql: string, p: unknown[]) => (await as(O, sql, p, db, br)).rows[0].e as string;
     const buy = () => run(`select record_purchase($1, $2, $3, $4) e`, [id(), sup, JSON.stringify([{ item: svc, qty: 5, unit_cost: 100 }]), b]);
     const sell = () => run(`select record_sale($1, $2, $3) e`, [id(), JSON.stringify([{ item: svc, qty: 1, price: 1000 }]), b]);
-    const back = () => run(`select sale_return($1, $2, 1, 1000, $3) e`, [id(), svc, b]);
+    const back = () => run(`select sale_return($1, $2, 1, 1000, $3, p_reason => 'مرتجع') e`, [id(), svc, b]);
     const draw = () => run(`select owner_drawing($1, $2, 100) e`, [id(), b]);
     const s = await open(b, 0);
     const cap = await capital(b, 10000);
@@ -384,8 +384,8 @@ d('وردية الخزنة (0104)', () => {
        where e.shop_id = $1 and e.shift_id is null order by 1`,
       [shop],
     );
-    // capital: من اختبار "الإلزام مقفول"
-    expect(loose.rows.map((r) => r.source_type)).toEqual(['capital', 'drawer_close', 'opening']);
+    // capital وexpense: من اختبارات "الإلزام مقفول" و"خزنة بالسالب"
+    expect(loose.rows.map((r) => r.source_type)).toEqual(['capital', 'drawer_close', 'expense', 'opening']);
   });
 
   it('البيانات التجريبية بتتحمل وتتمسح في محل جديد من غير وردية', async () => {
