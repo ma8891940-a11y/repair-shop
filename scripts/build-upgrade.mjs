@@ -220,7 +220,7 @@ export function buildUpgrade(root = process.cwd()) {
 /** أقصى حجم لكل جزء بالبايت: SQL Editor بتاع Supabase بيرفض الطلب الكبير (حوالي 1MB)، فبنسيب هامش كبير */
 export const PART_MAX_BYTES = 300_000;
 /** ملفات بتبدأ جزء جديد حتى لو اللي قبله لسه فيه مكان: الجزء اللي قبلها صاحب المشروع شغّله خلاص */
-const PART_STARTS = ['0100_tech_report_branch.sql', '0101_branch_net_worth.sql', '0102_drop_unused_modules.sql'];
+const PART_STARTS = ['0100_tech_report_branch.sql', '0101_branch_net_worth.sql', '0102_drop_unused_modules.sql', '0104_cash_shifts.sql'];
 const bytes = (s) => Buffer.byteLength(s, 'utf8');
 
 /**

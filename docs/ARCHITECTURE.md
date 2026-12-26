@@ -25,7 +25,7 @@
 | `/used` | `UsedDevicesScreen` | شراء وبيع الأجهزة المستعملة |
 | `/work` | `WorkScreen` | شغل الفنيين |
 | `/reports` و`/analytics` | `ReportsScreen` / `AnalyticsScreen` | التقارير والتحليلات |
-| `/drawer` | `DrawerScreen` | تقفيل درج الخزائن |
+| `/drawer` | `DrawerScreen` | ورديات الخزائن (فتح وقفل) وتقفيل الدرج |
 | `/users` | `TeamScreen` | الفريق والدعوات والأدوار (صاحب المحل بس) |
 | `/attendance` | `AttendanceScreen` | حضور وانصراف الفريق |
 | `/audit` | `AuditScreen` | سجل التغييرات |
@@ -44,6 +44,7 @@
 - **منع التكرار:** `journal_entries.idem_key` بيمنع تسجيل نفس العملية مرتين لو اتبعتت مرتين.
 - **الخزنة:** حساب في `accounts` بـ `kind = 'cash'`، وله `method` (نقدي/محفظة/إنستاباي) و`branch_id` و`holder_id` (الموظف المسؤول). يعني كل فرع ليه خزنه.
 - **تقفيل الدرج:** `drawer_closings` لكل خزنة: المتوقع والمعدود والفرق.
+- **الوردية (0104):** جدول `shifts`، وواحدة بس مفتوحة لكل خزنة. الربط بيحصل لوحده من trigger على `journal_lines` (`tg_line_shift` بيملا `journal_entries.shift_id`)، فأي دالة فلوس جديدة بتتربط من غير كود زيادة. كاش من غير وردية مرفوض (`E_SHIFT_REQUIRED`) إلا لو المحل قفل `extras.shift.required`. القفل بيستخدم `close_drawer` نفسها. التحويل بين خزنتين: القيد بيتربط بوردية الخزنة المستلمة، ومجاميع كل وردية بتتحسب من سطور خزنتها.
 - كل عملية مالية دالة واحدة في القاعدة (transaction واحدة): يا كله يتسجل يا ولا حاجة.
 
 ## 4. الأدوار وفين بتتنفذ

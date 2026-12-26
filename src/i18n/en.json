@@ -589,7 +589,11 @@
       "E_CHEQUE_REVERSAL": "Cheque entries can't be reversed. If the cheque didn't clear, mark it as bounced from the Cheques screen",
       "E_BAD_QTY": "Quantity must be a whole number above zero",
       "E_BAD_PRICE": "Invalid price",
-      "E_FREE_SALE": "A free sale (zero price) needs the \"Inventory: amounts\" permission"
+      "E_FREE_SALE": "A free sale (zero price) needs the \"Inventory: amounts\" permission",
+      "E_SHIFT_REQUIRED": "No open shift on «{{name}}». Open one from the Drawer screen first. If you are not its holder, ask the owner.",
+      "E_CASH_LIMIT": "This would take «{{name}}» over its limit ({{available}}). Move money out first or pick another cash box.",
+      "E_SHIFT_OPEN": "This cash box has an open shift. Close it from the Drawer screen first.",
+      "E_SHIFT_CLOSED": "This shift is already closed."
     },
     "waitSeconds": "Wait {{s}} seconds and try again (protection against repeated sending).",
     "emailRate": "Too many emails were sent this hour (Supabase’s free limit, about 2 per hour). Wait a while, or set up a free custom email (Brevo) to raise the limit to 300 a day.",
@@ -844,7 +848,8 @@
       "push_sent": "Notification sent to device",
       "sale_lines": "Sale line",
       "attendance": "Attendance",
-      "cheques": "Cheques"
+      "cheques": "Cheques",
+      "shifts": "shift"
     },
     "actions": {
       "insert": "add",
@@ -963,7 +968,15 @@
       "section": "Section",
       "op": "Operation",
       "allow": "Allowed",
-      "role_ids": "Roles"
+      "role_ids": "Roles",
+      "opening_count": "Opening count",
+      "closing_count": "Closing count",
+      "opened_at": "Opened at",
+      "closed_at": "Closed at",
+      "expected": "Expected",
+      "difference": "Difference",
+      "notes": "Notes",
+      "cash_limit": "Cash limit"
     },
     "sentence": {
       "insert": "{{who}} added the {{target}}",
@@ -1267,6 +1280,48 @@
     "none": "You're not responsible for any drawer",
     "noneText": "The owner assigns each drawer's holder in Settings → Cashboxes & expenses.",
     "history": "Recent closings"
+  },
+  "shift": {
+    "title": "Shift",
+    "manage": "Drawer & shift",
+    "open": "Open shift",
+    "close": "Close shift",
+    "opened": "Shift opened",
+    "closed": "Shift closed",
+    "none": "No open shift. Open one before taking cash.",
+    "openHint": "Count the money in the drawer now and enter the amount. Every movement after this belongs to this shift.",
+    "closeHint": "Count the money actually in the drawer and enter the amount. You will see the expected amount and the difference before confirming.",
+    "diffOpen": "The count does not match the ledger balance. The difference is recorded before the shift starts, so it is not charged to it.",
+    "diffClose": "The difference will be recorded in the ledger as a shortage or overage in your name. If the count is wrong, go back and recount.",
+    "recount": "Recount",
+    "confirmOpen": "Confirm opening",
+    "confirmClose": "Confirm closing",
+    "openBy": "Opened by {{by}} · {{at}}",
+    "opening": "Opening count",
+    "in": "Cash in",
+    "out": "Cash out",
+    "moves": "Movements",
+    "over": "This cash box is over its limit ({{limit}}). Move the extra to the bank or the main cash box.",
+    "print": "Print summary",
+    "report": "Shift closing summary",
+    "reportOpen": "Shift summary (still open)",
+    "openedBy": "Opened by",
+    "openedAt": "Opened at",
+    "closedBy": "Closed by",
+    "closedAt": "Closed at",
+    "signOwner": "Owner signature",
+    "status": {
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "settings": {
+      "title": "Shift & cash limit",
+      "required": "Require an open shift before any cash movement",
+      "requiredHint": "Cash boxes only. Shifts are optional for wallets, cards and bank. The owner or the cash box holder opens and closes shifts.",
+      "limit": "{{name}} limit",
+      "noLimit": "No limit",
+      "block": "Block money that would pass the limit (unticked: warning only)"
+    }
   },
   "fin": {
     "balanceCredit": "Customer credit",
