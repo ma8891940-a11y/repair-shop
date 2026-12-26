@@ -24,6 +24,15 @@ describe('رابط البرنامج العام', () => {
     expect(fillTemplate('التفاصيل: {link}', { link })).toBe(`التفاصيل:\n${link}`);
     expect(fillTemplate('{link} شكرًا', { link })).toBe(`${link}\nشكرًا`);
     expect(linkOnOwnLine('من غير رابط', link)).toBe('من غير رابط');
+    // من غير رابط: سطره كله بيختفي (وبسطور ويندوز كمان)، والباقي زي ما هو
+    for (const vars of [{ link: '', name: 'منى', shop: 'محل' }, { name: 'منى', shop: 'محل' }]) {
+      expect(fillTemplate('أهلًا {name}\nتابع جهازك: {link}\n{shop}', vars)).toBe('أهلًا منى\nمحل');
+      expect(fillTemplate('أهلًا {name}\r\n{link}\r\n{shop}', vars)).toBe('أهلًا منى\nمحل');
+    }
+    // من غير رابط ومن غير مدة سوا
+    expect(fillTemplate('أهلًا {name}. المدة: {eta}.\nتابع: {link}\n{shop}', { name: 'منى', shop: 'محل', link: '', eta: '' })).toBe('أهلًا منى.\nمحل');
+    // القالب كله سطر واحد فيه الرابط: ما نبعتش رسالة فاضية
+    expect(fillTemplate('أهلًا {name} {link}', { name: 'منى', link: '' })).toBe('أهلًا منى');
     expect(fillTemplate('أهلًا {name}', { name: 'سامح' })).toBe('أهلًا سامح');
   });
 });

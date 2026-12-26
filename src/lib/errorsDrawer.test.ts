@@ -25,6 +25,19 @@ describe('رسالة الخزنة بالسالب', () => {
   });
 });
 
+describe('رسايل الوردية (0104)', () => {
+  it('الوردية المطلوبة باسم الخزنة، والحد بالمبلغ', async () => {
+    await i18n.changeLanguage('ar');
+    const m = errorMessage({ message: 'E_SHIFT_REQUIRED:0:cash_cash:cash:' });
+    expect(m).toContain('«كاش الدرج»');
+    expect(m).toContain('افتح وردية');
+    const l = errorMessage({ message: 'E_CASH_LIMIT:500000:cash_cash:cash:' });
+    expect(l).toContain('«كاش الدرج»');
+    expect(l).toContain('5,000');
+    expect(errorMessage({ message: 'E_SHIFT_CLOSED' })).toContain('اتقفلت قبل كده');
+  });
+});
+
 describe('اسم الخزنة الأساسية', () => {
   it('كاش الدرج (من الكود) من غير تكرار "كاش"', async () => {
     await i18n.changeLanguage('ar');

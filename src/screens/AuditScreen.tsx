@@ -16,10 +16,10 @@ import { Input, Select } from '../ui/Field';
 import { EmptyState, ErrorState, Skeleton } from '../ui/Feedback';
 
 
-const ENTITIES = ['devices', 'device_costs', 'customers', 'device_notes', 'device_photos', 'device_passcodes', 'device_checks', 'payments', 'journal_entries', 'accounts', 'suppliers', 'items', 'purchases', 'partners', 'profiles', 'staff_invites', 'routes', 'shop_lists', 'shops'];
+const ENTITIES = ['devices', 'device_costs', 'customers', 'device_notes', 'device_photos', 'device_passcodes', 'device_checks', 'payments', 'shifts', 'journal_entries', 'accounts', 'suppliers', 'items', 'purchases', 'partners', 'profiles', 'staff_invites', 'routes', 'shop_lists', 'shops'];
 /** الحقول اللي قيمها أكواد، ومكان ترجمتها */
 const CODED: Record<string, string> = { locale: 'audit.codes.locale', theme: 'audit.codes.theme', method: 'payments', priority: 'tech.priorities', category: 'customers.categories', source_type: 'fin.src', currency: 'currency', type: 'audit.codes.type', kind: 'audit.codes.kind', stage: 'checks' };
-const MONEY = new Set(['estimated_cost', 'final_cost', 'amount', 'sale_price', 'est_cost', 'avg_cost']);
+const MONEY = new Set(['estimated_cost', 'final_cost', 'amount', 'sale_price', 'est_cost', 'avg_cost', 'opening_count', 'closing_count', 'expected', 'difference', 'cash_limit']);
 
 /** سجل النشاط: قراءة بس لصاحب المحل. مفيش أي زرار تعديل أو حذف. */
 export function AuditScreen() {
@@ -45,6 +45,7 @@ export function AuditScreen() {
     if (v === null || v === undefined || v === '') return t('common.none');
     if (MONEY.has(field) && typeof v === 'number') return `${f.money(v)} ${f.currency()}`;
     if (field === 'status' && isStatus(v)) return t(`status.${v}`);
+    if (field === 'status' && (v === 'open' || v === 'closed')) return t(`shift.status.${v}`);
     if (field === 'role' && typeof v === 'string') return t(`roles.${v}`, { defaultValue: t('common.none') });
     if (typeof v === 'boolean') return v ? t('audit.yes') : t('audit.no');
     // أكواد بتتخزن بالإنجليزي: بتظهر بالعربي (ولو مالهاش ترجمة: "اتغيّرت" بدل الكود)

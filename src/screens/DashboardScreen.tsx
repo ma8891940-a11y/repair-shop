@@ -13,7 +13,7 @@ import { DaySummaryButton } from '../app/DaySummaryButton';
 import { supabase } from '../lib/supabase';
 import { rpc, type Position } from '../app/ledgerApi';
 import { cairoDay, cairoDayEnd, cairoDayStart } from '../lib/dates';
-import { computeDashboard, computeSeries, isLate, type StatusEvent } from '../lib/dashboard';
+import { computeDashboard, computeSeries, isLate, onBranch, type StatusEvent } from '../lib/dashboard';
 import { daysSince } from '../lib/dates';
 import { STATUSES, type DeviceStatus } from '../lib/status';
 import type { DeviceListRow } from '../lib/types';
@@ -23,6 +23,7 @@ import { Panel, PanelHeader } from '../ui/Panel';
 import { FollowUpPanel } from '../app/FollowUpPanel';
 import { MarketingPanel } from '../app/MarketingPanel';
 import { OwnerAlerts } from '../app/OwnerAlerts';
+import { ShiftCards } from '../app/finance/ShiftAlerts';
 import { IntegrityAlert } from '../app/IntegrityAlert';
 import { OpeningCard } from '../app/OpeningCard';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -81,9 +82,9 @@ export function DashboardScreen() {
 
   const now = new Date();
   // الجهاز اللي في الطريق بيتحسب على الفرع المستلم بس، فمجموع الفروع = كل الفروع
-  const rows = (data?.rows ?? []).filter((d) => !branch || (d.transfer_to ?? d.branch_id) === branch);
+  const rows = (data?.rows ?? []).filter((d) => onBranch(d, branch));
   const ids = new Set(rows.map((d) => d.id));
-  const stats = data ? computeDashboard(rows, now) : null;
+  const stats = data && br.ready ? computeDashboard(rows, now, branch) : null;
   const series = data ? computeSeries(rows, branch ? data.events.filter((e) => ids.has(e.device_id)) : data.events, now) : null;
   const active = rows.filter((d) => d.status !== 'delivered');
   const late = active.filter((d) => isLate(d, now)).slice(0, 6);
@@ -116,6 +117,7 @@ export function DashboardScreen() {
         <>
           {owner && <IntegrityAlert className="mb-4" />}
           {owner && <OpeningCard />}
+          {front && may('cashbox') && <ShiftCards />}
           {owner && <OwnerAlerts />}
           <div className={cn('grid gap-3', owner ? 'grid-cols-2 lg:grid-cols-6' : 'grid-cols-2 lg:grid-cols-4')}>
             {showDevices && (

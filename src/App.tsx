@@ -64,15 +64,17 @@ const AnalyticsScreen = lazyScreen(() => import('./screens/AnalyticsScreen').the
 const ReportsScreen = lazyScreen(() => import('./screens/ReportsScreen').then((m) => m.ReportsScreen));
 const DayReportPrint = lazyScreen(() => import('./screens/finance/FinancePrint').then((m) => m.DayReportPrint));
 const StatementPrint = lazyScreen(() => import('./screens/finance/FinancePrint').then((m) => m.StatementPrint));
+const ShiftPrint = lazyScreen(() => import('./screens/finance/FinancePrint').then((m) => m.ShiftPrint));
 const VoucherPrint = lazyScreen(() => import('./screens/finance/FinancePrint').then((m) => m.VoucherPrint));
 const SaleInvoicePrint = lazyScreen(() => import('./screens/finance/FinancePrint').then((m) => m.SaleInvoicePrint));
 const TablePrint = lazyScreen(() => import('./screens/TablePrint').then((m) => m.TablePrint));
 const AttendanceScreen = lazyScreen(() => import('./screens/AttendanceScreen').then((m) => m.AttendanceScreen));
+const MarketingScreen = lazyScreen(() => import('./screens/MarketingScreen').then((m) => m.MarketingScreen));
 const AdminScreen = lazyScreen(() => import('./screens/AdminScreen').then((m) => m.AdminScreen));
 
 /** الأساسية: لوحة التحكم، والأجهزة وتفاصيل الجهاز، والاستلام، والخزنة (الوضع المالي والدرج)، وشاشة الفني */
 const CORE = [AppShell, DashboardScreen, DevicesScreen, DeviceDetailScreen, IntakeScreen, FinanceScreen, DrawerScreen, WorkScreen];
-const REST = [CustomersScreen, CustomerProfileScreen, InventoryScreen, SettingsScreen, PrintScreen, TestPrint, StatementScreen, EntryScreen, BarcodePrint, OpeningScreen, PartnersScreen, BalancesScreen, ProfitScreen, VatReportScreen, ChequesScreen, TrialBalanceScreen, AnalyticsScreen, ReportsScreen, TeamScreen, AuditScreen, DayReportPrint, StatementPrint, VoucherPrint, SaleInvoicePrint, TablePrint, AttendanceScreen, AdminScreen];
+const REST = [CustomersScreen, CustomerProfileScreen, InventoryScreen, SettingsScreen, PrintScreen, TestPrint, StatementScreen, EntryScreen, BarcodePrint, OpeningScreen, PartnersScreen, BalancesScreen, ProfitScreen, VatReportScreen, ChequesScreen, TrialBalanceScreen, AnalyticsScreen, ReportsScreen, TeamScreen, AuditScreen, DayReportPrint, StatementPrint, VoucherPrint, ShiftPrint, SaleInvoicePrint, TablePrint, AttendanceScreen, AdminScreen, MarketingScreen];
 let preloaded = false;
 /** بعد الافتتاحية على طول: الأساسية مع بعض، وبعدها الباقي واحدة واحدة لما الجهاز يفضى (عشان كله يشتغل من غير نت كمان) */
 function preloadAll() {
@@ -191,13 +193,14 @@ function PreloadAfterSplash({ enabled }: { enabled: boolean }) {
   return null;
 }
 
-/** مدير التسويق: الإعدادات (المظهر) بس، ومفيش لوحة تحكم لدوره. أي رابط تاني بيرجّعه لها */
+/** مدير التسويق: تذكيرات التسويق والإعدادات (المظهر) بس، ومفيش لوحة تحكم لدوره. أي رابط تاني بيرجّعه للتذكيرات */
 function MarketingRoutes() {
   return (
     <Routes>
       <Route element={<AppShell />}>
+        <Route path="marketing" element={<MarketingScreen />} />
         <Route path="settings" element={<SettingsScreen />} />
-        <Route path="*" element={<Navigate to="/settings" replace />} />
+        <Route path="*" element={<Navigate to="/marketing" replace />} />
       </Route>
     </Routes>
   );
@@ -216,6 +219,7 @@ function AppRoutes({ role, admin }: { role: Role; admin: boolean }) {
       <Routes location={bg ?? location}>
         {grant('finance') && <Route path="print/statement/:kind/:id" element={<StatementPrint />} />}
         {grant('finance') && <Route path="print/voucher/:id" element={<VoucherPrint />} />}
+        {front && may('cashbox') && <Route path="print/shift/:id" element={<ShiftPrint />} />}
         <Route path="print/table" element={<TablePrint />} />
         {grant('finance') && <Route path="print/day/:day" element={<DayReportPrint />} />}
         {front && <Route path="print/barcode/:id" element={<BarcodePrint />} />}

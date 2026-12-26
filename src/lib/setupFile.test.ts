@@ -11,10 +11,10 @@ describe('ملف الإعداد الواحد', () => {
   it('supabase/setup_all.sql مطابق لكل الـ migrations بالترتيب (لو فشل: npm run db:setup-file)', () => {
     expect(readFileSync(join(root, 'supabase', 'setup_all.sql'), 'utf8')).toBe(buildSetup(root));
   });
-  it('supabase/upgrade_existing.sql مطابق لكل الـ migrations، وكل ملف ليه بصمة (ما عدا ملفين بيعدّلوا دوال بس اتعادت بعدهم)', () => {
+  it('supabase/upgrade_existing.sql مطابق لكل الـ migrations، وكل ملف ليه بصمة (ما عدا ملفات بتعدّل دوال بس اتعادت بعدها)', () => {
     expect(readFileSync(join(root, 'supabase', 'upgrade_existing.sql'), 'utf8')).toBe(buildUpgrade(root));
     const none = (markers(root) as { file: string; marker: unknown }[]).filter((x) => !x.marker).map((x) => x.file);
-    expect(none).toEqual(['0022_security_review.sql', '0096_bank_overdraft.sql']); // 0096: الدالتين اتعادوا في 0097، فبيتستنتج منها
+    expect(none).toEqual(['0013_tracking_ambiguous.sql', '0022_security_review.sql', '0096_bank_overdraft.sql']); // 0013: دالته اتعادت كلها في 0105. و0096: الدالتين اتعادوا في 0097. فبيتستنتجوا من اللي بعدهم
   });
   it('أجزاء الترقية (supabase/upgrade/upgrade_part_N.sql) مطابقة، وكل جزء أصغر من حد SQL Editor، وبتغطي كل الملفات بالترتيب مرة واحدة', () => {
     const parts = buildUpgradeParts(root) as { name: string; files: string[]; sql: string }[];

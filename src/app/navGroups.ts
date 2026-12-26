@@ -85,6 +85,7 @@ export function navGroups({ role, isAdmin, perms, branchKind }: NavAccess): NavG
       key: 'top',
       items: [
         ...e(tech, { key: 'work', to: '/work', path: '/work', icon: 'Wrench' }),
+        ...e(role === 'marketing', { key: 'marketing', to: '/marketing', path: '/marketing', icon: 'Megaphone' }),
         ...e(staff, { key: 'dashboard', to: '/', path: '/', end: true, icon: 'Gauge', shortcut: 'nav.dashboard' }),
       ],
     },

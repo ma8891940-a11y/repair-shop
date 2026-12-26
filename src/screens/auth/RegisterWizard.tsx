@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SelectMenu } from '../../ui/SelectMenu';
 import { Link } from 'react-router';
-import { AnimatePresence, motion } from 'motion/react';
+import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowRight, Banknote, Building2, Check, CreditCard, ImagePlus, Landmark, Moon, Smartphone, Sun, Wallet, Zap, type LucideIcon } from 'lucide-react';
 import { useAuth } from '../../app/auth';
@@ -64,7 +64,8 @@ export function RegisterWizard({ mode: modeProp, resume = false }: { mode?: Wiza
   const newRow = () => ({ id: crypto.randomUUID(), name: '', kind: 'both', address: '', phone: '' });
   const [branchRows, setBranchRows] = useState<{ id: string; name: string; kind: string; address: string; phone: string }[]>(() => [newRow(), newRow()]);
   const setRow = (i: number, p: Partial<{ name: string; kind: string; address: string; phone: string }>) => setBranchRows((rs) => rs.map((x, j) => (j === i ? { ...x, ...p } : x)));
-  const [dir, setDir] = useState(1);
+  // 0 = أول فتح (من غير حركة دخول)، و1 لقدّام، و-1 لورا
+  const [dir, setDir] = useState(0);
 
   const [shopName, setShopName] = useState(draft?.shopName ?? meta?.shop_name ?? '');
   const [ownerName, setOwnerName] = useState(draft?.ownerName ?? meta?.owner_name ?? '');
@@ -397,13 +398,11 @@ export function RegisterWizard({ mode: modeProp, resume = false }: { mode?: Wiza
           }}
         >
           <div className="relative min-h-[300px] px-7 py-5">
-            <AnimatePresence mode="wait" custom={dir} initial={false}>
+            {/* دخول بس، من غير AnimatePresence mode="wait": لو الخطوة اتغيّرت في لحظة خروج اللي قبلها، كان المعالج بيعلّق على خطوة قديمة تحت عنوان الجديدة */}
               <motion.div
                 key={key}
-                custom={dir}
-                initial={{ opacity: 0, x: 24 * dir * (rtl ? -1 : 1) }}
+                initial={dir ? { opacity: 0, x: 24 * dir * (rtl ? -1 : 1) } : false}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -24 * dir * (rtl ? -1 : 1) }}
                 transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
                 className="flex flex-col gap-4"
               >
@@ -666,7 +665,6 @@ export function RegisterWizard({ mode: modeProp, resume = false }: { mode?: Wiza
                   </>
                 )}
               </motion.div>
-            </AnimatePresence>
             {error && (
               <div key={attempt} className="mt-4">
                 <Alert tone="danger">{error}</Alert>

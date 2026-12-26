@@ -53,7 +53,6 @@ let cash = '';
 let cust = '';
 let dev = '';
 let token = '';
-let order = '';
 let sup1 = '';
 let sup2 = '';
 let part = '';
@@ -70,7 +69,6 @@ d('استكمال المواصفات', () => {
     [cust, dev, sup1, sup2, part] = [id(), id(), id(), id(), id()];
     await as(owner, `insert into customers(id, shop_id, name, phone) values ($1, gen_random_uuid(), 'عميل المواصفات', $2)`, [cust, PHONE]);
     const r = await as(rec, `insert into devices(id, customer_id, brand, model, issue) values ($1, $2, 'Samsung', 'A54', 'شاشة مكسورة وبطارية') returning order_no, tracking_token`, [dev, cust]);
-    order = r.rows[0].order_no;
     token = r.rows[0].tracking_token;
     await as(owner, `insert into device_costs(id, shop_id, device_id) values ($1, gen_random_uuid(), $2)`, [id(), dev]);
     await as(owner, `insert into suppliers(id, shop_id, name) values ($1, gen_random_uuid(), 'مورد أ'), ($2, gen_random_uuid(), 'مورد ب')`, [sup1, sup2]);
@@ -116,13 +114,11 @@ d('استكمال المواصفات', () => {
     expect((await as(tech, `select * from labor_rates`)).rowCount).toBe(0);
   });
 
-  it('صفحة التتبع بتعرض المتبقي بعد الدفعات', async () => {
+  it('صفحة التتبع بتعرض المدفوع والمتبقي بعد الدفعات', async () => {
     await as(owner, `update device_costs set final_cost = 89000 where device_id = $1`, [dev]);
     await as(rec, `select record_payment($1, $2, $3, 30000, $4)`, [id(), cust, cash, dev]);
-    const t = (await as(null, `select due, final_cost from get_tracking(p_token => $1)`, [token])).rows[0];
-    expect(t).toEqual({ due: '59000', final_cost: 89000 });
-    const t2 = (await as(null, `select order_no, due from get_tracking($1, $2)`, [order, PHONE.slice(-4)], '10.77.9.9')).rows[0];
-    expect(t2).toEqual({ order_no: order, due: '59000' });
+    const t = (await as(null, `select paid, due, final_cost from get_tracking(p_token => $1)`, [token])).rows[0];
+    expect(t).toEqual({ paid: '30000', due: '59000', final_cost: 89000 });
   });
 
   it('التسليم بالآجل بيتسجل في السجل باسم صاحب المحل والمبلغ المتبقي', async () => {

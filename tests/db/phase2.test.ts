@@ -84,15 +84,15 @@ d('المرحلة 2: العميل', () => {
     await expect(as(owner, `update devices set tracking_token = 'x' where id = $1`, [dev])).rejects.toThrow(/E_RECEIPT_IMMUTABLE/);
   });
 
-  it('الزائر بيتتبع بالرمز (QR) أو برقم الطلب وآخر 4 أرقام، ومن غير أي بيانات شخصية', async () => {
+  it('الزائر بيتتبع بالرمز (QR) بس، ومن غير أي بيانات شخصية', async () => {
     const a = await as(null, `select * from get_tracking(p_token => $1)`, [token]);
     expect(a.rows[0]).toMatchObject({ order_no: order, status: 'received', brand: 'iPhone', estimated_cost: 160000, shop_name: 'محل التتبع' });
     const keys = Object.keys(a.rows[0]);
     for (const k of ['name', 'phone', 'customer_name', 'customer_phone', 'imei', 'issue']) expect(keys).not.toContain(k);
     expect(JSON.stringify(a.rows[0])).not.toContain('منى');
     expect(JSON.stringify(a.rows[0])).not.toContain(PHONE);
-    const b = await as(null, `select order_no from get_tracking($1, '${L4}')`, [order]);
-    expect(b.rows[0].order_no).toBe(order);
+    // 0105: رقم الطلب وآخر 4 أرقام (الصح) ما بقوش بيفتحوا حاجة
+    expect((await as(null, `select * from get_tracking($1, '${L4}')`, [order])).rowCount).toBe(0);
   });
 
   it('اسم الفني بيظهر (الاسم الأول بس) بعد ما يشتغل على الجهاز', async () => {
@@ -102,16 +102,15 @@ d('المرحلة 2: العميل', () => {
   });
 
   it('بيانات غلط = مفيش نتيجة، والزائر ما يقدرش يقرا الجداول مباشرة', async () => {
-    // آخر 4 أرقام مش موجودة عند أي عميل (القاعدة ممكن يبقى فيها محلات تانية بنفس رقم الطلب)
-    const unused = (await admin(`select lpad(n::text, 4, '0') as v from generate_series(0, 9999) n where lpad(n::text, 4, '0') not in (select right(phone, 4) from customers) limit 1`)).rows[0].v;
-    expect((await as(null, `select * from get_tracking($1, $2)`, [order, unused], `${NET}.9.1`)).rowCount).toBe(0);
     expect((await as(null, `select * from get_tracking(p_token => 'ffffffffffffffffffffffff')`, [], `${NET}.9.1`)).rowCount).toBe(0);
+    // المحاولة الغلط بتتسجل (عليها حد المحاولات)
+    expect((await admin(`select success from tracking_attempts where client_key = $1`, [`${NET}.9.1`])).rows).toEqual([{ success: false }]);
     for (const tbl of ['devices', 'customers', 'device_costs', 'tracking_attempts', 'quote_decisions']) {
       await expect(as(null, `select * from ${tbl}`)).rejects.toThrow(/permission denied/);
     }
   });
 
-  it('لو رقم الطلب وآخر 4 أرقام مطابقين لجهازين في محلين، ما بيظهرش أي واحد فيهم (والموافقة كمان)', async () => {
+  it('لو رقم الطلب وآخر 4 أرقام مطابقين لجهازين في محلين، ما بيظهرش أي واحد فيهم (والموافقة كمان)، والـ QR شغال', async () => {
     // المحل التاني: نفس رقم الطلب ونفس آخر 4 أرقام لعميل تاني
     const c2 = randomUUID();
     await as(other, `insert into customers(id, shop_id, name, phone) values ($1, gen_random_uuid(), 'عميل محل تاني', $2)`, [c2, `0100000${L4}`]);
@@ -120,43 +119,15 @@ d('المرحلة 2: العميل', () => {
       o2 = (await as(other, `insert into devices(id, customer_id, brand, model, issue) values ($1, $2, 'x', 'y', 'z') returning order_no`, [randomUUID(), c2])).rows[0].order_no;
     }
     expect(o2).toBe(order);
-    await expect(as(null, `select * from get_tracking($1, '${L4}')`, [order], `${NET}.6.1`)).rejects.toThrow(/E_TRACK_AMBIGUOUS/);
-    await expect(as(null, `select decide_quote('approved', $1, '${L4}')`, [order], `${NET}.6.2`)).rejects.toThrow(/E_TRACK_AMBIGUOUS/);
+    expect((await as(null, `select * from get_tracking($1, '${L4}')`, [order], `${NET}.6.1`)).rowCount).toBe(0);
+    expect((await as(null, `select decide_quote('approved', $1, '${L4}') s`, [order], `${NET}.6.2`)).rows[0].s).toBeNull();
     // الـ QR لسه شغال
     expect((await as(null, `select order_no from get_tracking(p_token => $1)`, [token], `${NET}.6.3`)).rows[0].order_no).toBe(order);
   });
 
-  it('حد المحاولات: بعد 5 تخمينات مختلفة لنفس رقم الطلب بيقفل، حتى بالبيانات الصح', async () => {
-    const victim = randomUUID();
-    const r = await as<{ order_no: string }>(owner, `insert into devices(id, customer_id, brand, model, issue) values ($1, $2, 'Oppo', 'A78', 'x') returning order_no`, [victim, customer]);
-    const o = r.rows[0].order_no;
-    // رقم الطلب مش فريد بين المحلات، فممكن يكون عليه تخمينات من تشغيلات قبل كده: بنكمّل لحد 5 مختلفين
-    const seen = new Set((await admin(`select distinct guess from tracking_attempts where order_no = $1 and not success and guess is not null and created_at > now() - interval '15 minutes'`, [o])).rows.map((x) => x.guess));
-    for (let v = 1000; seen.size < 5; v++) {
-      if (String(v) === L4) continue;
-      const h = (await admin(`select tracking_guess($1, $2) as h`, [o, String(v)])).rows[0].h;
-      if (seen.has(h)) continue;
-      expect((await as(null, `select * from get_tracking($1, $2)`, [o, String(v)], `${NET}.1.${v % 250}`)).rowCount).toBe(0);
-      seen.add(h);
-    }
-    await expect(as(null, `select * from get_tracking($1, '${L4}')`, [o], `${NET}.1.251`)).rejects.toThrow(/E_RATE_LIMIT/);
-    // التخمين نفسه ما بيتخزنش، بيتخزن hash بس
-    const stored = await admin(`select guess from tracking_attempts where order_no = $1 and guess is not null limit 1`, [o]);
-    expect(stored.rows[0].guess).toMatch(/^[0-9a-f]{64}$/);
-  });
-
-  it('حد المحاولات: تكرار نفس الغلطة ما بيقفلش رقم الطلب (عشان عميل محل تاني بنفس الرقم ما يتأثرش)', async () => {
-    const x = randomUUID();
-    const r = await as<{ order_no: string }>(owner, `insert into devices(id, customer_id, brand, model, issue) values ($1, $2, 'Oppo', 'A16', 'x') returning order_no`, [x, customer]);
-    const o = r.rows[0].order_no;
-    const wrong = '1234'; // ثابت عشان التشغيلات المتكررة تبقى نفس الغلطة
-    for (let i = 0; i < 8; i++) await as(null, `select * from get_tracking($1, $2)`, [o, wrong], `${NET}.5.${i}`);
-    expect((await as(null, `select order_no from get_tracking($1, '${L4}')`, [o], `${NET}.5.99`)).rows[0].order_no).toBe(o);
-  });
-
   it('حد المحاولات: بعد 10 محاولات غلط من نفس الجهاز بيقفل', async () => {
     const ip = `${NET}.2.2`;
-    for (let i = 0; i < 10; i++) await as(null, `select * from get_tracking($1, '1111')`, [`2099-${String(i).padStart(4, '0')}`], ip);
+    for (let i = 0; i < 10; i++) await as(null, `select * from get_tracking(p_token => $1)`, [`${String(i).padStart(2, '0')}ffffffffffffffffffffff`], ip);
     await expect(as(null, `select * from get_tracking(p_token => $1)`, [token], ip)).rejects.toThrow(/E_RATE_LIMIT/);
     // جهاز تاني لسه يقدر
     expect((await as(null, `select order_no from get_tracking(p_token => $1)`, [token], `${NET}.2.3`)).rowCount).toBe(1);

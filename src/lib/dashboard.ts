@@ -7,6 +7,8 @@ export interface DashboardDevice {
   status: DeviceStatus;
   received_at: string;
   delivered_at: string | null;
+  branch_id?: string;
+  transfer_to?: string | null;
 }
 
 export interface DashboardStats {
@@ -21,13 +23,19 @@ export function isLate(d: Pick<DashboardDevice, 'status' | 'received_at'>, now: 
   return d.status !== 'delivered' && daysSince(d.received_at, now) > LATE_AFTER_DAYS;
 }
 
-export function computeDashboard(devices: DashboardDevice[], now: Date): DashboardStats {
+/** الجهاز على الفرع ده؟ اللي في الطريق على الفرع المستلم بس (null = كل الفروع). نفس القاعدة للوحة التحكم وصفحة الأجهزة */
+export function onBranch(d: Pick<DashboardDevice, 'branch_id' | 'transfer_to'>, branch: string | null): boolean {
+  return !branch || (d.transfer_to ?? d.branch_id) === branch;
+}
+
+export function computeDashboard(devices: DashboardDevice[], now: Date, branch: string | null = null): DashboardStats {
   const todayKey = cairoDay(now);
   let today = 0;
   let underRepair = 0;
   let ready = 0;
   let late = 0;
   for (const d of devices) {
+    if (!onBranch(d, branch)) continue;
     if (cairoDay(d.received_at) === todayKey) today++;
     if (UNDER_REPAIR.includes(d.status)) underRepair++;
     if (d.status === 'ready') ready++;

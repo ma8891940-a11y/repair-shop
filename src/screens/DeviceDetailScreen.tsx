@@ -389,7 +389,7 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
               {/* "طباعة وإرسال": نفس أزرار شاشة الاستلام، عشان تطبع أو تبعت تاني بعدين */}
               {front && (
                 <Panel className="p-4">
-                  <PrintSendPanel deviceId={id} />
+                  <PrintSendPanel deviceId={id} estMinutes={d.est_minutes} />
                 </Panel>
               )}
               {(profile.role !== 'reception' || !readExtras(shop.extras).link_inventory) && (

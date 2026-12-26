@@ -507,10 +507,8 @@ begin
   foreach f in array array['marketing_shop_id()', 'shop_plan(uuid)'] loop
     execute format('revoke execute on function public.%s from public, anon, authenticated', f);
   end loop;
-  foreach f in array array['is_platform_admin()', 'member_shop_id()', 'member_role()', 'plan_usage()', 'add_video(uuid, text, text, uuid, text)',
-                           'review_video(uuid, boolean, integer, text)', 'community_post(uuid, text, text, uuid, text[])', 'community_report(uuid, text)',
-                           'community_feed(uuid, integer)', 'ai_take()', 'tech_report(timestamptz, timestamptz)', 'admin_shops()', 'admin_set_plan(uuid, text)',
-                           'admin_suspend(uuid, boolean)', 'admin_reports()', 'admin_moderate(uuid, boolean)'] loop
+  foreach f in array array['is_platform_admin()', 'member_shop_id()', 'member_role()', 'plan_usage()',
+                           'tech_report(timestamptz, timestamptz)', 'admin_shops()', 'admin_set_plan(uuid, text)', 'admin_suspend(uuid, boolean)'] loop
     execute format('revoke execute on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;

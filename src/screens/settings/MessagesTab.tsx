@@ -27,7 +27,7 @@ export function MessagesTab() {
 
   // معاينة ببيانات تجريبية
   const sample = useMemo(
-    () => ({ name: t('settingsMsg.sample.name'), order: '2026-0042', device: 'iPhone 13', status: t('status.ready'), cost: `1,250 ${t(`currency.${shop.currency}`)}`, link: 'https://…/#/t/…', shop: shop.name, tech: t('settingsMsg.sample.tech'), days: '12', warranty: '2026-12-31' }),
+    () => ({ name: t('settingsMsg.sample.name'), order: '2026-0042', device: 'iPhone 13', status: t('status.ready'), cost: `1,250 ${t(`currency.${shop.currency}`)}`, link: 'https://…/#/t/…', shop: shop.name, tech: t('settingsMsg.sample.tech'), days: '12', warranty: '2026-12-31', eta: t('tech.dur.hour', { count: 2, n: 2 }) }),
     [t, shop],
   );
 
