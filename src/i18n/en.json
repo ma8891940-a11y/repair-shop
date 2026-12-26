@@ -3165,6 +3165,7 @@
     "goalProgress": "Monthly goal progress",
     "goalSet": "Set a monthly revenue goal",
     "goalChange": "Change goal",
+    "crossPeriod": "This period includes reversals of entries from an earlier period, so revenue, cost and margin here may not be this period's work alone. Margin isn't used for strengths or weaknesses.",
     "hint": "All numbers come from the books, devices and stock, with no AI. Ratios come from the totals (not an average of ratios), and the change compares with the previous period of the same length."
   },
   "appBrand": {

@@ -93,16 +93,20 @@ export interface Insight {
   params: Record<string, string | number>;
 }
 
+/** أقل إيراد (بالقروش) يتحسب منه هامش له معنى: 5,000 ج. تحته عملية واحدة بتقلب النسبة */
+export const MARGIN_MIN_REVENUE = 500_000;
+
 /**
  * نقاط القوة والضعف لفرع مقارنة بالمحل كله (والفترة اللي فاتت).
+ * skipMargin: الفترة فيها عكس قيود من قبلها، فالهامش مش بتاعها وما بيتحسبش.
  * pct = نسبة مئوية صحيحة جاهزة للعرض. الحدود: 5 نقط في الهامش والمصروفات والمرتجعات، و25% في مدة الإصلاح، و10% في نمو الإيرادات.
  */
-export function insights(k: Kpi, all: Kpi, prev?: Kpi | null, opts: { top?: boolean } = {}): Insight[] {
+export function insights(k: Kpi, all: Kpi, prev?: Kpi | null, opts: { top?: boolean; skipMargin?: boolean } = {}): Insight[] {
   const out: Insight[] = [];
   const pts = (x: number) => Math.round(Math.abs(x) / 100);
   if (k.revenue <= 0 && k.devices_in === 0) return [{ kind: 'weakness', key: 'noActivity', params: {} }];
   if (opts.top) out.push({ kind: 'strength', key: 'topRevenue', params: {} });
-  if (k.margin != null && all.margin != null) {
+  if (!opts.skipMargin && Math.min(k.revenue, all.revenue) >= MARGIN_MIN_REVENUE && k.margin != null && all.margin != null) {
     const d = k.margin - all.margin;
     if (d <= -500) {
       // السبب: تكلفة البضاعة ولا المصروفات (اللي زايد عن المتوسط أكتر)

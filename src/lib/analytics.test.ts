@@ -42,6 +42,23 @@ describe('مؤشرات أداء الفروع (حساب يدوي)', () => {
     expect(ia.every((i) => i.kind === 'strength')).toBe(true);
     expect(insights(derive(raw({})), t)).toEqual([{ kind: 'weakness', key: 'noActivity', params: {} }]);
   });
+  const margins = (l: { key: string }[]) => l.map((i) => i.key).filter((x) => x.startsWith('margin'));
+  it('فترة فيها عكس قيود من قبلها: الهامش ما بيتحسبش قوة ولا ضعف، والباقي زي ما هو', () => {
+    const t = total([a, b]);
+    expect(margins(insights(derive(a), t))).toEqual(['marginHigh']);
+    expect(margins(insights(derive(a), t, null, { skipMargin: true }))).toEqual([]);
+    expect(margins(insights(derive(b), t, null, { skipMargin: true }))).toEqual([]);
+    expect(insights(derive(b), t, null, { skipMargin: true }).map((i) => i.key)).toEqual(insights(derive(b), t).map((i) => i.key).filter((x) => !x.startsWith('margin')));
+  });
+  it('إيراد أقل من الحد: الهامش ما بيتحسبش، سواء إيراد الفرع أو المحل كله', () => {
+    const t = total([a, b]);
+    // هامش 80% على إيراد 4,999.99 ج، وعلى 5,000 ج بالظبط
+    const small = (revenue: number) => derive(raw({ revenue, cogs: Math.round(revenue / 5), devices_in: 1 }));
+    expect(margins(insights(small(499_999), t))).toEqual([]);
+    expect(margins(insights(small(500_000), t))).toEqual(['marginHigh']);
+    // فرع كبير، بس متوسط المحل نفسه من إيراد صغير (فرع تاني إيراده بالسالب)
+    expect(margins(insights(derive(a), total([a, raw({ revenue: -900_000 })])))).toEqual([]);
+  });
   it('الترتيب والتغيّر عن الفترة اللي فاتت', () => {
     expect(rank([derive(b), derive(a)]).map((k) => k.branch_id)).toEqual(['a', 'b']);
     expect(change(1_200, 1_000)).toBe(2000);
