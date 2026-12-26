@@ -25,6 +25,11 @@ returns public.devices
 language plpgsql stable security definer set search_path = public as $$
 declare d public.devices;
 begin
+  if p_token is null and p_order is not null and p_last4 ~ '^[0-9]{4}$' then
+    select dv.* into d from public.devices dv join public.customers c on c.id = dv.customer_id
+    where dv.order_no = trim(p_order) and right(c.phone, 4) = p_last4 and dv.deleted_at is null limit 1;
+    return d;
+  end if;
   if p_token is null or length(p_token) < 16 then return null; end if;
   select * into d from public.devices where tracking_token = p_token and deleted_at is null;
   if found then return d; end if;

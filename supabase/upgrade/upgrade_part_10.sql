@@ -319,7 +319,7 @@ begin
   if not exists (select 1 from public.app_migrations where version = '0104_cash_shifts.sql') and (to_regclass('public.shifts') is not null) then
     insert into public.app_migrations(version, how) values ('0104_cash_shifts.sql', 'found: table shifts');
   end if;
-  if not exists (select 1 from public.app_migrations where version = '0105_tracking_token_only.sql') and (exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'tracking_find' and position('if p_token is null or length(p_token) < 16 then return null; end if;' in p.prosrc) > 0)) then
+  if not exists (select 1 from public.app_migrations where version = '0105_tracking_token_only.sql') and (exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'tracking_find' and position('if p_token is null and p_order is not null and p_last4 ~ ''^[0-9]{4}$'' then' in p.prosrc) > 0)) then
     insert into public.app_migrations(version, how) values ('0105_tracking_token_only.sql', 'found: function tracking_find');
   end if;
   insert into public.app_migrations(version, how) select v, 'inferred' from unnest(array['0013_tracking_ambiguous.sql', '0022_security_review.sql', '0096_bank_overdraft.sql']::text[]) v
