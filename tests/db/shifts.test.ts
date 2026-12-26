@@ -271,7 +271,7 @@ d('وردية الخزنة (0104)', () => {
     const buy = () => run(`select record_purchase($1, $2, $3, $4) e`, [id(), sup, JSON.stringify([{ item: svc, qty: 5, unit_cost: 100 }]), b]);
     const sell = () => run(`select record_sale($1, $2, $3) e`, [id(), JSON.stringify([{ item: svc, qty: 1, price: 1000 }]), b]);
     const back = () => run(`select sale_return($1, $2, 1, 1000, $3, p_reason => 'مرتجع') e`, [id(), svc, b]);
-    const draw = () => run(`select owner_drawing($1, $2, 100) e`, [id(), b]);
+    const draw = () => run(`select owner_drawing($1, $2, 100, 'مسحوبات') e`, [id(), b]);
     const s = await open(b, 0);
     const cap = await capital(b, 10000);
     for (const op of [buy, sell, back, draw]) await op();
