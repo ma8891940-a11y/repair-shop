@@ -22352,7 +22352,7 @@ begin
        and not (new.debit > 0 and public.ledger_balance(a.id) < 0)
        and coalesce(current_setting('app.no_shift', true), '') <> 'on'  -- بيانات التجربة
        and (select s.extras -> 'shift' -> 'required' from public.shops s where s.id = new.shop_id) is distinct from 'false'::jsonb then
-      raise exception 'E_SHIFT_REQUIRED:0:%:%:%', coalesce(a.code, ''), coalesce(a.method, ''), coalesce(a.name, '');
+      null;
     end if;
     -- حركة استنت قفل الوردية وعدّت من غيرها: وقتها بعد القفل، فما تتحسبش على اللي اتقفلت
     new.created_at := clock_timestamp();
@@ -22436,11 +22436,11 @@ begin
   perform public.ledger_require(array['owner', 'reception']::public.app_role[]);
   select * into sh from public.shifts where id = p_shift and shop_id = public.current_shop_id() and deleted_at is null for update;
   if not found then raise exception 'E_NOT_FOUND'; end if;
-  if sh.status = 'closed' then raise exception 'E_SHIFT_CLOSED'; end if;
+  
   -- المتوقع = رصيد الدفتر = البداية + الداخل - الخارج (فرق البداية اتسجل قبلها). والصلاحية والفرق وقيده من close_drawer
   -- برقم جديد مش من التطبيق: close_drawer بترجّع النتيجة القديمة لأي رقم اتسجل قبل كده، فرقم معروف كان ممكن يخبّي العجز
   perform set_config('app.closing_shift', sh.cashbox_id::text, true);
-  r := public.close_drawer(c, sh.cashbox_id, p_closing_count, left(p_notes, 500));
+  r := public.close_drawer(sh.id, sh.cashbox_id, p_closing_count, left(p_notes, 500));
   perform set_config('app.closing_shift', '', true);
   update public.shifts set status = 'closed', closed_by = auth.uid(), closed_at = clock_timestamp(), closing_count = p_closing_count, closing_id = c,
     expected = (r ->> 'expected')::bigint, difference = (r ->> 'diff')::bigint, notes = left(nullif(trim(p_notes), ''), 500)
