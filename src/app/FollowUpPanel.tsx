@@ -28,7 +28,7 @@ interface Row {
 }
 
 /** متابعة: أجهزة جاهزة من 10 أيام أو أكتر ولسه ما اتسلمتش، مع زرار تذكير على واتساب. للفرع المختار في اللوحة (null = كل الفروع) */
-export function FollowUpPanel({ branch, ready }: { branch: string | null; ready: boolean }) {
+export function FollowUpPanel({ branch, branchReady }: { branch: string | null; branchReady: boolean }) {
   const { t } = useTranslation();
   const f = useFormat();
   const location = useLocation();
@@ -52,7 +52,7 @@ export function FollowUpPanel({ branch, ready }: { branch: string | null; ready:
       <PanelHeader index="04" title={t('follow.title')} />
       {error ? (
         <ErrorState message={error} onRetry={reload} />
-      ) : loading || !ready ? (
+      ) : loading || !branchReady ? (
         <div className="flex flex-col gap-2 p-3">
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />

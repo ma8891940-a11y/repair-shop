@@ -34,6 +34,7 @@ export function DaySummaryButton() {
       const from = cairoDayStart(day).toISOString();
       const to = cairoDayEnd(day).toISOString();
       // B: الفرع المختار بس، بنفس قاعدة كروت لوحة التحكم (كل الفروع = عدد القاعدة نفسها)
+      // shortcut: القاعدة بترجّع 1000 صف بالكتير، فلو المحل كله فيه أكتر من 1000 جاهز رقم الفرع يقل. ساعتها نحمّل على دفعات
       const count = async (q: PromiseLike<{ data: Pick<DashboardDevice, 'branch_id' | 'transfer_to'>[] | null; count: number | null; error: unknown }>) => {
         const r = await q;
         const rows = must(r);
