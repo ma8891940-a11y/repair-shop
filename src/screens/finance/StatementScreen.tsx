@@ -38,6 +38,8 @@ interface Head {
   phone?: string;
   balance: number;
   fixed: OpFixed;
+  /** 0104: خزنة عليها وردية مفتوحة: تتقفل من الدرج مش بتقفيل لوحده */
+  onShift?: boolean;
   /** العميل بس: الدين والعربون والرصيد منفصلين (من غير دين بالسالب) */
   money?: { debt: number; deposits: number; credit: number };
 }
@@ -72,7 +74,8 @@ export function StatementScreen() {
     let head: Head;
     if (kind === 'cashbox') {
       const a = must(await supabase.from('accounts').select('id, code, name, method').eq('id', id).maybeSingle()) as { id: string; code: string | null; name: string | null; method: string } | null;
-      head = { title: accName(a), sub: a ? t(`payments.${a.method}`, { defaultValue: a.method }) : '', balance, fixed: { cashbox: id } };
+      const sh = await supabase.from('shifts').select('id').eq('cashbox_id', id).eq('status', 'open').limit(1);
+      head = { title: accName(a), sub: a ? t(`payments.${a.method}`, { defaultValue: a.method }) : '', balance, fixed: { cashbox: id }, onShift: !!sh.data?.length };
     } else if (kind === 'customer') {
       const c = must(await supabase.from('customers').select('id, name, phone').eq('id', id).maybeSingle()) as { id: string; name: string; phone: string } | null;
       // من غير صلاحية العملاء الدالة بترفض: الكشف يفضل شغال بالرصيد العادي
@@ -214,10 +217,16 @@ export function StatementScreen() {
             {t(`fin.ops.${o}`)}
           </Button>
         ))}
-        {kind === 'cashbox' && (
+        {kind === 'cashbox' && h && !h.onShift && (
           <Button size="sm" icon={<Lock className="size-4" />} onClick={() => setClosing(true)}>
             {t('fin.closeDrawer')}
           </Button>
+        )}
+        {kind === 'cashbox' && (
+          <Link to="/drawer" className="glass inline-flex h-8 items-center gap-1.5 rounded-sm px-3 text-sm text-fg">
+            <Wallet className="size-4" aria-hidden />
+            {t('shift.manage')}
+          </Link>
         )}
         {waTarget && h && h.balance > 0 && <WhatsAppButton onClick={() => setWa(true)} />}
         <div className="ms-auto flex flex-wrap gap-2">

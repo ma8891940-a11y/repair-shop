@@ -208,6 +208,8 @@ d('(34) مصفوفة الصلاحيات', () => {
     // صاحب المحل بس
     ['export_backup', `select export_backup()`, [], []],
     ['owner_capital', `select owner_capital($1, $2, 100, 'سبب اختبار')`, [id(), cash], []],
+    ['open_shift (مش مسؤول الدرج)', `select open_shift($1, $2, 0)`, [id(), cash], []],
+    ['set_cash_limit', `select set_cash_limit($1, 1000)`, [cash], []],
     ['give_advance', `select give_advance($1, $2, $3, 100)`, [id(), U.technician, cash], []],
     ['set_staff_override', `select set_staff_override($1, 'finance', 'view', true)`, [U.reception], []],
     ['set_can_correct', `select set_can_correct($1, true)`, [U.reception], []],

@@ -29,6 +29,13 @@ export function readAllowNegative(v: unknown): boolean {
   return o.allow_negative_stock === true;
 }
 
+/** 0104: إلزام الوردية قبل الكاش مفتوح افتراضيًا، ومنع اللي يعدّي الحد مقفول. نفس القيم اللي القاعدة بتقراها */
+export function readShift(v: unknown): { required: boolean; limit_block: boolean } {
+  const s = v && typeof v === 'object' ? (v as Record<string, unknown>).shift : null;
+  const o = s && typeof s === 'object' ? (s as Record<string, unknown>) : {};
+  return { required: o.required !== false, limit_block: o.limit_block === true };
+}
+
 export interface DayNumbers {
   received: number;
   delivered: number;
