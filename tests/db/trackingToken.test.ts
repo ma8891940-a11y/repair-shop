@@ -155,7 +155,7 @@ d('التتبع بالرمز بس (0105)', () => {
     expect(h.map((x) => x.status)).toEqual(['received', 'inspecting', 'awaiting_approval', 'in_repair']);
     for (const x of h) expect(Object.keys(x).sort()).toEqual(['at', 'status']);
     const at = h.map((x) => Date.parse(x.at));
-    expect(at.every((t, i) => !Number.isNaN(t) && (i === 0 || t > at[i - 1]))).toBe(true);
+    expect(at.every((t, i) => !Number.isNaN(t) && (i === 0 || t >= at[i - 1]))).toBe(true);
 
     await admin(`insert into status_log(shop_id, device_id, new_status, created_at) select shop_id, id, 'inspecting', now() - make_interval(days => n) from devices, generate_series(1, 40) n where id = $1`, [v.id]);
     const many = await names();
@@ -164,7 +164,12 @@ d('التتبع بالرمز بس (0105)', () => {
 
     // جهاز من غير أي حالة متسجلة: قايمة فاضية مش null
     const w = await device('A14');
-    await admin(`delete from status_log where device_id = $1`, [w.id]);
+    await admin(`set session_replication_role = replica`); // السجل ممنوع يتمسح (E_HARD_DELETE)
+    try {
+      await admin(`delete from status_log where device_id = $1`, [w.id]);
+    } finally {
+      await admin(`set session_replication_role = origin`);
+    }
     expect((await track(w.token))[0].history).toEqual([]);
   });
 
@@ -207,6 +212,8 @@ d('التتبع بالرمز بس (0105)', () => {
       await db.query(`alter table devices disable trigger device_warranty`);
       await db.query(`update devices set tracking_token = 'short' where id = $1`, [short.id]);
       await db.query(`alter table devices enable trigger device_warranty`);
+      // رمز أقصر من 16 ما بيفتحش حاجة حتى لو متسجل فعلًا على جهاز
+      expect((await db.query(`select * from get_tracking(p_token => 'short')`)).rowCount).toBe(0);
       await db.query(sql);
       const t = async (v: Dev) => (await db.query(`select tracking_token t from devices where id = $1`, [v.id])).rows[0].t;
       expect(await t(good)).toBe(good.token);

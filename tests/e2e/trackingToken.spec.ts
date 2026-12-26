@@ -83,7 +83,9 @@ test('صفحة التتبع: الرمز بيعرض الحالة وتواريخه
     // رمز غلط، أو مش شكل رمز، أو فاضي: نفس الكلام بالظبط، ومفيش أي بيانات (وبنفس التبويب بعد جهاز مفتوح)
     const bad: string[] = [];
     for (const t of ['0'.repeat(24), 'abc', '%20']) {
-      await p.goto(`/#/t/${t}`);
+      // رد الرمز ده نفسه الأول، عشان رسالة الرمز اللي قبله ما تتحسبش
+      const [r] = await Promise.all([p.waitForResponse((x) => x.url().includes('/rpc/get_tracking')), p.goto(`/#/t/${t}`)]);
+      expect(await r.json()).toEqual([]);
       await expect(p.getByTestId('track-not-found')).toBeVisible();
       await expect(p.getByText('A35')).toHaveCount(0);
       await expect(p.getByText(order)).toHaveCount(0);

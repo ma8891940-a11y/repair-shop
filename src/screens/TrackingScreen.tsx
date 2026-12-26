@@ -84,9 +84,10 @@ function Tracker({ token }: { token?: string }) {
   async function decide(decision: 'approved' | 'rejected') {
     if (!token) return;
     setBusy(true);
-    const { error } = await supabase.rpc('decide_quote', { p_decision: decision, p_token: token });
+    const { data: saved, error } = await supabase.rpc('decide_quote', { p_decision: decision, p_token: token });
     setBusy(false);
     if (error) return fail(/E_RATE_LIMIT/.test(error.message) ? t('track.rateLimit') : t('errors.generic'));
+    if (!saved) return void load(); // الرمز ما بقاش بيفتح جهاز: القرار ما اتسجلش، فمفيش "شكرًا"
     setDone(decision === 'approved' ? t('track.approved') : t('track.rejected'));
     void load();
   }
@@ -141,9 +142,9 @@ function Tracker({ token }: { token?: string }) {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="readout-label">{t('intake.orderNo')}</div>
-                    <div className="num text-glow text-2xl text-fg" dir="ltr">
+                    <h1 className="num text-glow text-2xl text-fg" dir="ltr">
                       {data.order_no}
-                    </div>
+                    </h1>
                     <div className="mt-0.5 text-sm text-fg-2">
                       {data.brand} {data.model}
                     </div>
