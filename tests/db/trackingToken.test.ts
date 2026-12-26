@@ -213,6 +213,8 @@ d('التتبع بالرمز بس (0105)', () => {
       await db.query(`update devices set tracking_token = 'short' where id = $1`, [short.id]);
       await db.query(`alter table devices enable trigger device_warranty`);
       // رمز أقصر من 16 ما بيفتحش حاجة حتى لو متسجل فعلًا على جهاز
+      // (headers زي PostgREST: بعد أي transaction الإعداد بيرجع نص فاضي مش null، وده مش JSON)
+      await db.query(`select set_config('request.headers', '{}', true)`);
       expect((await db.query(`select * from get_tracking(p_token => 'short')`)).rowCount).toBe(0);
       await db.query(sql);
       const t = async (v: Dev) => (await db.query(`select tracking_token t from devices where id = $1`, [v.id])).rows[0].t;
