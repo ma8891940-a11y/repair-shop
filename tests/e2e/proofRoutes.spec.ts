@@ -109,7 +109,7 @@ test('الاسم المكتوب: استلام وتسليم بالكيبورد ب
 
   // مرتجع ضمان: مفيش إثبات تاني
   await page.goto(`/#/devices/${id}`);
-  await page.getByRole('button', { name: 'مرتجع ضمان', exact: true }).click();
+  await page.getByRole('button', { name: 'مرتجع (ضمان)', exact: true }).click();
   await makeReady(page, id);
   await page.getByRole('button', { name: 'تم التسليم', exact: true }).click();
   await expect(page.getByText('على الجهاز توقيع من التسليم الأول، وما بيتغيّرش')).toBeVisible();
