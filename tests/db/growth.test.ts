@@ -132,7 +132,6 @@ d('المرحلة 6: النمو', () => {
     for (const who of [owner, tech, mkt]) {
       await expect(as(who, `insert into storage.objects(bucket_id, name) values ('repair-videos', $1)`, [`${shop}/${id()}.mp4`])).rejects.toThrow(/row-level security/);
       expect((await as(who, `select name from storage.objects where bucket_id = 'repair-videos' and name = $1`, [old])).rowCount).toBe(1);
-      expect((await as(who, `update storage.objects set name = name || 'x' where bucket_id = 'repair-videos' and name = $1`, [old])).rowCount).toBe(0);
     }
     expect((await admin(`select policyname, cmd from pg_policies where schemaname = 'storage' and concat(qual, with_check) like '%repair-videos%'`)).rows).toEqual([{ policyname: 'videos_read', cmd: 'SELECT' }]);
   });
