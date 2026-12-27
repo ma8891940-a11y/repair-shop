@@ -3,7 +3,7 @@ This board tracks work for the Gawalak app. The owner reviews changes through pu
 
 ## Current order (22 Dec 2026)
 The owner's instruction file of 22 Dec 2026 is the source of the order. Where it disagrees with the lists below, the instruction file wins. One step = one branch = one PR; the advisor merges on the owner's behalf (see Rules).
-State (27 Dec 2026): the last merge is #150 (eb0989e). Open: #128 (finance guards, e2e on every PR), #151 (dashboard offline per branch), #152 (offline intake proof), #153 (board: items 6, 7 and 15), #154 (close video upload, SQL 0108), and this docs PR.
+State (27 Dec 2026): the last merge is #150 (eb0989e). Open: #128 (finance guards, e2e on every PR), #151 (dashboard offline per branch), #152 (offline intake proof), #153 (board: items 6 and 15), #154 (close video upload, SQL 0108), and this docs PR.
 
 1. Board back in line with reality (docs only). Done in #97 (ffc5b71).
 2. Overpayment and one money definition. Customer balance split (point 4, owner decision 22 Dec): migration 0093 customer_money (read only) + statement, balances and dashboard alert; claude/customer-balance. Done in #99 (c910a8e) and #100 (555cdb9).
@@ -11,7 +11,7 @@ State (27 Dec 2026): the last merge is #150 (eb0989e). Open: #128 (finance guard
 4. The drawer can never go below zero. claude/drawer-nonnegative. Done in #104 (fc0e4d9), with #106 (083ac44) and #109 (af50345) on top.
 5. Today's revenue comes from the ledger. claude/revenue-from-ledger. Done in #117 (b0b98fa).
 6. Remove the AI assistant, the videos and the community. Screens done (#130). Database leftovers: 0102 in its own PR (claude/drop-unused-modules), waiting for the owner's merge, then run supabase/upgrade/upgrade_part_10.sql.
-7. Delivery proof, stage order, IMEI and early cheques. Delivery proof: in its own PR (claude/review-fixes-20261226, #148), migrations 0106 and 0107, waiting for the owner's merge, then run supabase/upgrade/upgrade_part_13.sql and after it upgrade_part_14.sql. Stage order, IMEI and early cheques: not started.
+7. Delivery proof, stage order, IMEI and early cheques. Delivery proof: claude/review-fixes-20261226, migrations 0106 and 0107 (upgrade_part_13.sql, then upgrade_part_14.sql). Merged in #148 (15c5843). Production: applied according to the owner's confirmation recorded in #153 (Claude Code did not check it itself). Stage order, IMEI and early cheques: not started.
     - What changed: intake and delivery each need exactly one proof (typed name, signature on the shop screen, or signature on the customer's own phone by QR), checked by the database; delivery and its proof are saved together; the typed name sits in a locked table technicians cannot read; the route is printed; reception sees "عليه" in the customers list.
 8. Sticker designer: the new default, the reset, and the update prompt.
 9. Phone screens, Arabic text, dates, and the demo checkbox.
