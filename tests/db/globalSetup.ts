@@ -12,6 +12,8 @@ export default async function setup() {
   const db = new pg.Client({ connectionString: url });
   await db.connect();
   await db.query(`do $$ begin execute format('alter database %I set app.no_shift = %L', current_database(), 'on'); end $$`);
+  // 0107: ونفس الفكرة لإثبات العميل (تجهيزات الملفات القديمة مش عن التوقيع). checklists وspec وsignatureRequests بيرجّعوه في جلستهم
+  await db.query(`do $$ begin execute format('alter database %I set app.no_proof = %L', current_database(), 'on'); end $$`);
   await db.end();
   if (process.env.TEST_DB_RESET === '0') return;
   await purgeAll(url);

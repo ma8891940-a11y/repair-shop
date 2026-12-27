@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { afterSplash, fillAmount, prefs, quickIntake, registerShop, uniq } from './helpers';
+import { afterSplash, fillAmount, prefs, quickIntake, registerShop, uniq, confirmDelivery, sign } from './helpers';
 
 const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 
@@ -106,6 +106,7 @@ test('طباعة وإرسال في شاشة الاستلام: التلقائي �
   await page.getByLabel('الموديل').fill('A35');
   await page.getByLabel('العطل زي ما العميل وصفه').fill('شاشة مكسورة');
   await page.getByLabel('التكلفة التقديرية').fill('500');
+  await sign(page);
   // Enter في آخر خانة بيحفظ، و"طباعة وإرسال" بيظهر على طول في نفس الشاشة
   await page.getByLabel('التكلفة التقديرية').press('Enter');
   const panel = page.getByTestId('print-send');
@@ -173,6 +174,15 @@ test('طباعة وإرسال في شاشة الاستلام: التلقائي �
   // ملصق الـ QR للتتبع (منفصل عن الاستيكر)
   await page.goto(`/#/print/label/${id}`);
   await expect(page.getByTestId('qr-img')).toBeVisible();
+  // رقم الطلب كله على سطر واحد جنب الـ QR (الشرطة كانت بتكسره: 2026- ثم 0001)
+  const no = page.getByTestId('qr-label').locator('[dir=ltr]');
+  await page.getByTestId('qr-label').screenshot({ path: `test-results/screens/${info.project.name}-qr-label.png` });
+  expect(await no.evaluate((el) => { const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size; })).toBe(1);
+  expect(await no.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  const lc = new pg.Client({ connectionString: DB });
+  await lc.connect();
+  const { order_no } = (await lc.query('select order_no from devices where id = $1', [id]).finally(() => lc.end())).rows[0];
+  await expect(no).toHaveText(order_no);
 
   // التسليم ← فاتورة التسليم فيها المدفوع والفاضل والضمان
   await page.goto(`/#/devices/${id}`);
@@ -186,7 +196,7 @@ test('طباعة وإرسال في شاشة الاستلام: التلقائي �
     await expect(page.getByRole('button', { name: s, exact: true })).toHaveCount(0);
   }
   await page.getByRole('button', { name: 'تم التسليم', exact: true }).click();
-  await page.getByRole('button', { name: 'تأكيد' }).click();
+  await confirmDelivery(page);
   await expect(page.getByText('اتسلّم الجهاز. اطبع فاتورة التسليم؟')).toBeVisible();
   await page.getByRole('button', { name: 'فاتورة التسليم' }).click();
   const inv = page.getByTestId('print-invoice');

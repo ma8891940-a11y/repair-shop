@@ -151,7 +151,7 @@ d('المراجعة الأمنية الشاملة', () => {
     // دوال الإضافات (زي pgcrypto) مستثناة: دي مكتبات قياسية مش دوالنا
     const fns = (await admin(`select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prorettype <> 'trigger'::regtype and has_function_privilege('anon', p.oid, 'execute')
       and not exists (select 1 from pg_depend dp where dp.objid = p.oid and dp.deptype = 'e') order by 1`)).rows.map((r) => r.proname as string);
-    const allowed = ['account_sign', 'add_session_photo', 'catalog_image_allowed', 'current_app_role', 'current_shop_id', 'decide_quote', 'get_tracking', 'is_valid_transition', 'ledger_amount', 'ledger_issue_cost', 'ledger_line', 'photo_session', 'photo_upload_allowed', 'portal_order', 'public_app_brand', 'public_catalog', 'public_portal', 'push_ack', 'rate_device', 'rating_state', 'track_photo_allowed', 'tracking_client_key', 'tracking_photos', 'valid_payment_methods'];
+    const allowed = ['account_sign', 'add_session_photo', 'catalog_image_allowed', 'current_app_role', 'current_shop_id', 'decide_quote', 'get_tracking', 'is_valid_transition', 'ledger_amount', 'ledger_issue_cost', 'ledger_line', 'photo_session', 'photo_upload_allowed', 'portal_order', 'public_app_brand', 'public_catalog', 'public_portal', 'push_ack', 'rate_device', 'rating_state', 'sign_page', 'sign_submit', 'track_photo_allowed', 'tracking_client_key', 'tracking_photos', 'valid_payment_methods'];
     expect(fns.filter((f) => !allowed.includes(f))).toEqual([]);
     // U4: رابط دخول المحل بيرجّع الاسم واللوجو واللون بس، ولا أي بيانات تانية
     const brand = (await as(null, `select public_app_brand($1) b`, [A.shop])).rows[0].b;
@@ -169,13 +169,23 @@ d('المراجعة الأمنية الشاملة', () => {
     expect(Object.keys(rs).sort()).toEqual(['can_rate', 'stars']);
   });
 
-  it('حد المحاولات على كل دوال الصفحة العامة: التتبع، والموافقة، والتقييم، وحالة التقييم', async () => {
+  it('صفحة توقيع العميل: اسم المحل ونوع التوقيع والوقت وحالته بس', async () => {
+    const tok = (await as(A.rec, `select token from signature_request_start($1, 'delivery')`, [devA])).rows[0].token;
+    const r = await as(null, `select * from sign_page($1)`, [tok], '10.90.77.7');
+    expect(r.rows).toHaveLength(1);
+    expect(Object.keys(r.rows[0]).sort()).toEqual(['expires_at', 'kind', 'shop_name', 'signed']);
+    for (const secret of ['عميل سري', PHONE, '356938035643809', devA, tokenA]) expect(JSON.stringify(r.rows)).not.toContain(secret);
+  });
+
+  it('حد المحاولات على كل دوال الصفحة العامة: التتبع، والموافقة، والتقييم، وحالة التقييم، وصفحة التوقيع', async () => {
     const ip = (n: number) => `10.90.${n}.${Math.floor(Math.random() * 200) + 1}`;
     const cases: [string, string][] = [
       ['get_tracking', `select * from get_tracking(p_token => $1)`],
       ['decide_quote', `select decide_quote('approved', p_token => $1)`],
       ['rate_device', `select rate_device($1, 5)`],
       ['rating_state', `select rating_state($1)`],
+      ['sign_page', `select * from sign_page($1)`],
+      ['sign_submit', `select sign_submit($1, 'data:image/png;base64,iVBORw0KGgo=')`],
     ];
     let n = 1;
     for (const [name, sql] of cases) {

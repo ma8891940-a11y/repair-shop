@@ -154,14 +154,15 @@ export function TeamScreen() {
                   <PanelHeader index="02" title={t('team.pending')} />
                   <ul className="divide-y divide-glass-border">
                     {data!.invites.map((i) => (
-                      <li key={i.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-                        <div className="min-w-0 flex-1">
+                      <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 text-sm">
+                        {/* الأزرار بتنزل سطر تحت لما المكان يضيق، بدل ما تعصر الإيميل أو تطلع بره الصف */}
+                        <div className="min-w-0 flex-1 basis-60">
                           <div className="truncate text-fg">{i.full_name}</div>
-                          <div className="num truncate text-2xs text-fg-3" dir="ltr">
+                          <div className="num truncate text-2xs text-fg-3 rtl:text-right" dir="ltr">
                             {i.email}
                           </div>
                         </div>
-                        <span className="text-xs text-fg-2">{t(`roles.${i.role}`)}</span>
+                        <span className="shrink-0 text-xs text-fg-2">{t(`roles.${i.role}`)}</span>
                         <span className="hidden text-2xs text-fg-3 sm:inline">{f.date(i.created_at)}</span>
                         <Button size="sm" variant="ghost" icon={<X className="size-3.5" />} onClick={() => void cancelInvite(i)}>
                           {t('team.cancel')}
@@ -178,13 +179,13 @@ export function TeamScreen() {
                 ) : null}
                 <ul className="divide-y divide-glass-border">
                   {data!.users.map((u, k) => (
-                    <motion.li key={u.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: k * 0.03 }} className="flex items-center gap-3 px-4 py-3 text-sm">
+                    <motion.li key={u.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: k * 0.03 }} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-sm">
                       <div className={cn('grid size-9 shrink-0 place-items-center rounded-md border border-glass-border bg-raised font-semibold', u.deleted_at ? 'text-fg-3' : 'text-fg-2')}>{u.full_name.trim().charAt(0)}</div>
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 flex-1 basis-60">
                         <div className="truncate text-fg">
                           {u.full_name} {u.id === me.id && <span className="text-2xs text-accent">({t('team.you')})</span>}
                         </div>
-                        <div className="num truncate text-2xs text-fg-3" dir="ltr">
+                        <div className="num truncate text-2xs text-fg-3 rtl:text-right" dir="ltr">
                           {u.email}
                         </div>
                         {br.multi && (
@@ -198,18 +199,18 @@ export function TeamScreen() {
                           {t('branch.staff')}
                         </Button>
                       )}
-                      <span className="text-xs text-fg-2">{t(`roles.${u.role}`)}</span>
+                      <span className="shrink-0 text-xs text-fg-2">{t(`roles.${u.role}`)}</span>
                       {u.role !== 'owner' && u.role !== 'marketing' && !u.deleted_at && (
                         <Button size="sm" variant="ghost" icon={<ShieldCheck className="size-3.5" />} needsNet onClick={() => setRolesOf(u)} data-testid="member-roles">
                           {t('perm.staffRoles')}
                         </Button>
                       )}
                       {u.role === 'reception' && !u.deleted_at && (
-                        <span title={t('team.canCorrectHint')} data-testid="can-correct">
+                        <span className="shrink-0" title={t('team.canCorrectHint')} data-testid="can-correct">
                           <Checkbox checked={!!u.can_correct} onChange={(v) => void setCorrect(u, v)} label={<span className="text-xs text-fg-2">{t('team.canCorrect')}</span>} />
                         </span>
                       )}
-                      <span className={cn('rounded-full border px-2 py-0.5 text-2xs', u.deleted_at ? 'border-[color-mix(in_srgb,var(--danger)_35%,transparent)] text-danger' : 'border-[color-mix(in_srgb,var(--ok)_35%,transparent)] text-ok')}>
+                      <span className={cn('shrink-0 rounded-full border px-2 py-0.5 text-2xs', u.deleted_at ? 'border-[color-mix(in_srgb,var(--danger)_35%,transparent)] text-danger' : 'border-[color-mix(in_srgb,var(--ok)_35%,transparent)] text-ok')}>
                         {u.deleted_at ? t('team.suspended') : t('team.active')}
                       </span>
                       {u.id !== me.id &&

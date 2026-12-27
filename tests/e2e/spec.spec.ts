@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { afterSplash, noHorizontalScroll, prefs, registerShop, uniq, fillAmount, fillField, pickItem } from './helpers';
+import { afterSplash, noHorizontalScroll, prefs, registerShop, sign, uniq, fillAmount, fillField, pickItem } from './helpers';
 
 test('استكمال المواصفات: أجرة العطل والسعر المقترح، النواقص والباركود، التوقيع على الإيصال، والمتبقي في صفحة التتبع', async ({ page, browser }, info) => {
   test.setTimeout(180_000);
@@ -65,13 +65,7 @@ test('استكمال المواصفات: أجرة العطل والسعر الم
   await page.getByRole('button', { name: 'Samsung', exact: true }).click();
   await page.getByLabel('الموديل').fill('A54');
   await page.getByRole('button', { name: '+ شاشة مكسورة' }).click();
-  const pad = page.getByRole('img', { name: 'مكان التوقيع' });
-  const b = (await pad.boundingBox())!;
-  await page.mouse.move(b.x + 30, b.y + 40);
-  await page.mouse.down();
-  await page.mouse.move(b.x + 150, b.y + 90, { steps: 8 });
-  await page.mouse.move(b.x + 260, b.y + 50, { steps: 8 });
-  await page.mouse.up();
+  await sign(page);
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
   await page.getByRole('button', { name: 'فتح الجهاز' }).click();
@@ -93,7 +87,7 @@ test('استكمال المواصفات: أجرة العطل والسعر الم
   // الإيصال فيه التوقيع، والفاتورة فيها القطعة المستبدلة وزرار واتساب
   await page.goto(deviceHash.replace('/devices/', '/print/receipt/'));
   await expect(page.locator('img[src^="data:image/png"]').first()).toBeVisible();
-  await expect(page.getByText('توقيع العميل')).toBeVisible();
+  await expect(page.getByText('توقيع العميل', { exact: true })).toBeVisible();
   await page.goto(deviceHash.replace('/devices/', '/print/invoice/'));
   await expect(page.getByText('شاشة A54 × 1')).toBeVisible();
   await expect(page.getByTestId('invoice-wa')).toHaveAttribute('href', /^https:\/\/wa\.me\/201155556666/);

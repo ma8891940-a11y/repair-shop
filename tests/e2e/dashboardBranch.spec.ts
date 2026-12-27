@@ -59,6 +59,8 @@ test('لوحة التحكم: كروت الأجهزة والقايمتين ولو
     await db.query(`select set_config('request.headers', $1, false)`, [JSON.stringify({ 'x-branch-id': branch })]);
   };
   const cust = randomUUID();
+  // تجهيز مباشر: الإثبات (0107) مش موضوع الاختبار ده
+  await db.query(`set app.no_proof = 'on'`);
   await act(b[MAIN]);
   await db.query(`insert into customers(id, shop_id, name, phone) values ($1, $2, 'عميل تجريبي', '01055556677')`, [cust, shop]);
   const dev: Record<string, string> = {};

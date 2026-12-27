@@ -2,7 +2,7 @@
 -- شغّله في SQL Editor كله مرة واحدة. بيشوف إيه اللي موجود، وبيشغّل الناقص بس بالترتيب، كل ملف في transaction لوحده.
 -- آمن تشغّله أكتر من مرة: لو كله موجود، مش هيعمل حاجة. ولو ملف فشل، اللي قبله بيفضل، وصلّح السبب وشغّله تاني.
 -- لو لقى ملف أحدث موجود وملف أقدم منه ناقص، بيقف برسالة (E_UPGRADE_GAP) من غير ما يغيّر حاجة.
--- الملفات: 0001_phase1.sql, 0002_storage.sql, 0003_shop_profile_realtime.sql, 0004_error_codes.sql, 0005_device_passcode.sql, 0006_invite_name.sql, 0007_phase2_customer.sql, 0008_ledger.sql, 0009_tracking_guess_limit.sql, 0010_default_cashboxes.sql, 0011_finance_drilldown.sql, 0012_spec_completion.sql, 0013_tracking_ambiguous.sql, 0014_technicians.sql, 0015_offline_backup.sql, 0016_shop_identity.sql, 0017_growth.sql, 0018_account_state.sql, 0019_extras.sql, 0020_admin_paging.sql, 0021_spec_rules.sql, 0022_security_review.sql, 0023_restore.sql, 0024_signout.sql, 0025_integrity.sql, 0026_edit_delete.sql, 0027_inventory.sql, 0028_opening.sql, 0029_partners.sql, 0030_party_links.sql, 0031_partner_capital.sql, 0032_lists.sql, 0033_assistant.sql, 0034_branches.sql, 0035_lists_everywhere.sql, 0036_roles.sql, 0037_item_details.sql, 0038_roles_grant.sql, 0039_payment_plans.sql, 0040_branch_books.sql, 0041_analytics.sql, 0042_app_brand.sql, 0043_printing.sql, 0044_capture.sql, 0045_checklists.sql, 0046_master.sql, 0047_mfa.sql, 0048_used.sql, 0049_commissions.sql, 0050_insights.sql, 0051_demo.sql, 0052_catalog.sql, 0053_portal.sql, 0054_telegram.sql, 0055_eta_placeholder.sql, 0056_branch_features.sql, 0057_categories.sql, 0058_web_push.sql, 0059_counters_branch.sql, 0060_sale_lines.sql, 0061_attendance.sql, 0062_vat.sql, 0063_cheques.sql, 0064_day_report.sql, 0065_cheque_pending.sql, 0066_commission_net.sql, 0067_idem_lock.sql, 0068_stock_adjust.sql, 0069_sale_errors.sql, 0070_perm_matrix.sql, 0071_device_children.sql, 0072_sale_line_return.sql, 0073_shop_extras.sql, 0074_idem_cheque_plan.sql, 0075_delete_by_section.sql, 0076_debt_aging.sql, 0077_period_lock.sql, 0078_accountant_export.sql, 0079_purchase_orders.sql, 0080_stock_count.sql, 0081_repair_invoice.sql, 0082_order_prefix.sql, 0083_print_perm.sql, 0084_party_branch.sql, 0085_finance_branch.sql, 0086_finance_cards.sql, 0087_private_finance.sql, 0088_print_layout.sql, 0089_print_background.sql, 0090_print_versions.sql, 0091_print_sticker.sql, 0092_customer_debt.sql, 0093_customer_money.sql, 0094_pickup_date.sql, 0095_drawer_nonnegative.sql, 0096_bank_overdraft.sql, 0097_allow_negative.sql, 0098_print_full_design.sql, 0099_equity_scope.sql, 0100_tech_report_branch.sql, 0101_branch_net_worth.sql, 0102_drop_unused_modules.sql, 0103_marketing_role.sql, 0104_cash_shifts.sql, 0105_tracking_token_only.sql
+-- الملفات: 0001_phase1.sql, 0002_storage.sql, 0003_shop_profile_realtime.sql, 0004_error_codes.sql, 0005_device_passcode.sql, 0006_invite_name.sql, 0007_phase2_customer.sql, 0008_ledger.sql, 0009_tracking_guess_limit.sql, 0010_default_cashboxes.sql, 0011_finance_drilldown.sql, 0012_spec_completion.sql, 0013_tracking_ambiguous.sql, 0014_technicians.sql, 0015_offline_backup.sql, 0016_shop_identity.sql, 0017_growth.sql, 0018_account_state.sql, 0019_extras.sql, 0020_admin_paging.sql, 0021_spec_rules.sql, 0022_security_review.sql, 0023_restore.sql, 0024_signout.sql, 0025_integrity.sql, 0026_edit_delete.sql, 0027_inventory.sql, 0028_opening.sql, 0029_partners.sql, 0030_party_links.sql, 0031_partner_capital.sql, 0032_lists.sql, 0033_assistant.sql, 0034_branches.sql, 0035_lists_everywhere.sql, 0036_roles.sql, 0037_item_details.sql, 0038_roles_grant.sql, 0039_payment_plans.sql, 0040_branch_books.sql, 0041_analytics.sql, 0042_app_brand.sql, 0043_printing.sql, 0044_capture.sql, 0045_checklists.sql, 0046_master.sql, 0047_mfa.sql, 0048_used.sql, 0049_commissions.sql, 0050_insights.sql, 0051_demo.sql, 0052_catalog.sql, 0053_portal.sql, 0054_telegram.sql, 0055_eta_placeholder.sql, 0056_branch_features.sql, 0057_categories.sql, 0058_web_push.sql, 0059_counters_branch.sql, 0060_sale_lines.sql, 0061_attendance.sql, 0062_vat.sql, 0063_cheques.sql, 0064_day_report.sql, 0065_cheque_pending.sql, 0066_commission_net.sql, 0067_idem_lock.sql, 0068_stock_adjust.sql, 0069_sale_errors.sql, 0070_perm_matrix.sql, 0071_device_children.sql, 0072_sale_line_return.sql, 0073_shop_extras.sql, 0074_idem_cheque_plan.sql, 0075_delete_by_section.sql, 0076_debt_aging.sql, 0077_period_lock.sql, 0078_accountant_export.sql, 0079_purchase_orders.sql, 0080_stock_count.sql, 0081_repair_invoice.sql, 0082_order_prefix.sql, 0083_print_perm.sql, 0084_party_branch.sql, 0085_finance_branch.sql, 0086_finance_cards.sql, 0087_private_finance.sql, 0088_print_layout.sql, 0089_print_background.sql, 0090_print_versions.sql, 0091_print_sticker.sql, 0092_customer_debt.sql, 0093_customer_money.sql, 0094_pickup_date.sql, 0095_drawer_nonnegative.sql, 0096_bank_overdraft.sql, 0097_allow_negative.sql, 0098_print_full_design.sql, 0099_equity_scope.sql, 0100_tech_report_branch.sql, 0101_branch_net_worth.sql, 0102_drop_unused_modules.sql, 0103_marketing_role.sql, 0104_cash_shifts.sql, 0105_tracking_token_only.sql, 0106_proof_routes.sql, 0107_delivery_transaction.sql
 
 -- سجل الترقية (للنظام بس، من غير أي بيانات محلات)
 create table if not exists public.app_migrations (version text primary key, applied_at timestamptz not null default now(), how text not null);
@@ -321,9 +321,15 @@ begin
   if not exists (select 1 from public.app_migrations where version = '0105_tracking_token_only.sql') and (exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = 'tracking_find' and position('if p_token is null or length(p_token) < 16 then return null; end if;' in p.prosrc) > 0)) then
     insert into public.app_migrations(version, how) values ('0105_tracking_token_only.sql', 'found: function tracking_find');
   end if;
+  if not exists (select 1 from public.app_migrations where version = '0106_proof_routes.sql') and (to_regclass('public.device_proof_names') is not null) then
+    insert into public.app_migrations(version, how) values ('0106_proof_routes.sql', 'found: table device_proof_names');
+  end if;
+  if not exists (select 1 from public.app_migrations where version = '0107_delivery_transaction.sql') and (to_regclass('public.signature_requests') is not null) then
+    insert into public.app_migrations(version, how) values ('0107_delivery_transaction.sql', 'found: table signature_requests');
+  end if;
   insert into public.app_migrations(version, how) select v, 'inferred' from unnest(array['0013_tracking_ambiguous.sql', '0022_security_review.sql', '0096_bank_overdraft.sql']::text[]) v
     where v < (select max(version) from public.app_migrations) on conflict (version) do nothing;
-  select min(v) into first_missing from unnest(array['0001_phase1.sql', '0002_storage.sql', '0003_shop_profile_realtime.sql', '0004_error_codes.sql', '0005_device_passcode.sql', '0006_invite_name.sql', '0007_phase2_customer.sql', '0008_ledger.sql', '0009_tracking_guess_limit.sql', '0010_default_cashboxes.sql', '0011_finance_drilldown.sql', '0012_spec_completion.sql', '0013_tracking_ambiguous.sql', '0014_technicians.sql', '0015_offline_backup.sql', '0016_shop_identity.sql', '0017_growth.sql', '0018_account_state.sql', '0019_extras.sql', '0020_admin_paging.sql', '0021_spec_rules.sql', '0022_security_review.sql', '0023_restore.sql', '0024_signout.sql', '0025_integrity.sql', '0026_edit_delete.sql', '0027_inventory.sql', '0028_opening.sql', '0029_partners.sql', '0030_party_links.sql', '0031_partner_capital.sql', '0032_lists.sql', '0033_assistant.sql', '0034_branches.sql', '0035_lists_everywhere.sql', '0036_roles.sql', '0037_item_details.sql', '0038_roles_grant.sql', '0039_payment_plans.sql', '0040_branch_books.sql', '0041_analytics.sql', '0042_app_brand.sql', '0043_printing.sql', '0044_capture.sql', '0045_checklists.sql', '0046_master.sql', '0047_mfa.sql', '0048_used.sql', '0049_commissions.sql', '0050_insights.sql', '0051_demo.sql', '0052_catalog.sql', '0053_portal.sql', '0054_telegram.sql', '0055_eta_placeholder.sql', '0056_branch_features.sql', '0057_categories.sql', '0058_web_push.sql', '0059_counters_branch.sql', '0060_sale_lines.sql', '0061_attendance.sql', '0062_vat.sql', '0063_cheques.sql', '0064_day_report.sql', '0065_cheque_pending.sql', '0066_commission_net.sql', '0067_idem_lock.sql', '0068_stock_adjust.sql', '0069_sale_errors.sql', '0070_perm_matrix.sql', '0071_device_children.sql', '0072_sale_line_return.sql', '0073_shop_extras.sql', '0074_idem_cheque_plan.sql', '0075_delete_by_section.sql', '0076_debt_aging.sql', '0077_period_lock.sql', '0078_accountant_export.sql', '0079_purchase_orders.sql', '0080_stock_count.sql', '0081_repair_invoice.sql', '0082_order_prefix.sql', '0083_print_perm.sql', '0084_party_branch.sql', '0085_finance_branch.sql', '0086_finance_cards.sql', '0087_private_finance.sql', '0088_print_layout.sql', '0089_print_background.sql', '0090_print_versions.sql', '0091_print_sticker.sql', '0092_customer_debt.sql', '0093_customer_money.sql', '0094_pickup_date.sql', '0095_drawer_nonnegative.sql', '0096_bank_overdraft.sql', '0097_allow_negative.sql', '0098_print_full_design.sql', '0099_equity_scope.sql', '0100_tech_report_branch.sql', '0101_branch_net_worth.sql', '0102_drop_unused_modules.sql', '0103_marketing_role.sql', '0104_cash_shifts.sql', '0105_tracking_token_only.sql']) v where v not in (select version from public.app_migrations);
+  select min(v) into first_missing from unnest(array['0001_phase1.sql', '0002_storage.sql', '0003_shop_profile_realtime.sql', '0004_error_codes.sql', '0005_device_passcode.sql', '0006_invite_name.sql', '0007_phase2_customer.sql', '0008_ledger.sql', '0009_tracking_guess_limit.sql', '0010_default_cashboxes.sql', '0011_finance_drilldown.sql', '0012_spec_completion.sql', '0013_tracking_ambiguous.sql', '0014_technicians.sql', '0015_offline_backup.sql', '0016_shop_identity.sql', '0017_growth.sql', '0018_account_state.sql', '0019_extras.sql', '0020_admin_paging.sql', '0021_spec_rules.sql', '0022_security_review.sql', '0023_restore.sql', '0024_signout.sql', '0025_integrity.sql', '0026_edit_delete.sql', '0027_inventory.sql', '0028_opening.sql', '0029_partners.sql', '0030_party_links.sql', '0031_partner_capital.sql', '0032_lists.sql', '0033_assistant.sql', '0034_branches.sql', '0035_lists_everywhere.sql', '0036_roles.sql', '0037_item_details.sql', '0038_roles_grant.sql', '0039_payment_plans.sql', '0040_branch_books.sql', '0041_analytics.sql', '0042_app_brand.sql', '0043_printing.sql', '0044_capture.sql', '0045_checklists.sql', '0046_master.sql', '0047_mfa.sql', '0048_used.sql', '0049_commissions.sql', '0050_insights.sql', '0051_demo.sql', '0052_catalog.sql', '0053_portal.sql', '0054_telegram.sql', '0055_eta_placeholder.sql', '0056_branch_features.sql', '0057_categories.sql', '0058_web_push.sql', '0059_counters_branch.sql', '0060_sale_lines.sql', '0061_attendance.sql', '0062_vat.sql', '0063_cheques.sql', '0064_day_report.sql', '0065_cheque_pending.sql', '0066_commission_net.sql', '0067_idem_lock.sql', '0068_stock_adjust.sql', '0069_sale_errors.sql', '0070_perm_matrix.sql', '0071_device_children.sql', '0072_sale_line_return.sql', '0073_shop_extras.sql', '0074_idem_cheque_plan.sql', '0075_delete_by_section.sql', '0076_debt_aging.sql', '0077_period_lock.sql', '0078_accountant_export.sql', '0079_purchase_orders.sql', '0080_stock_count.sql', '0081_repair_invoice.sql', '0082_order_prefix.sql', '0083_print_perm.sql', '0084_party_branch.sql', '0085_finance_branch.sql', '0086_finance_cards.sql', '0087_private_finance.sql', '0088_print_layout.sql', '0089_print_background.sql', '0090_print_versions.sql', '0091_print_sticker.sql', '0092_customer_debt.sql', '0093_customer_money.sql', '0094_pickup_date.sql', '0095_drawer_nonnegative.sql', '0096_bank_overdraft.sql', '0097_allow_negative.sql', '0098_print_full_design.sql', '0099_equity_scope.sql', '0100_tech_report_branch.sql', '0101_branch_net_worth.sql', '0102_drop_unused_modules.sql', '0103_marketing_role.sql', '0104_cash_shifts.sql', '0105_tracking_token_only.sql', '0106_proof_routes.sql', '0107_delivery_transaction.sql']) v where v not in (select version from public.app_migrations);
   select max(version) into later_present from public.app_migrations where first_missing is not null and version > first_missing;
   if later_present is not null then raise exception 'E_UPGRADE_GAP: % موجود، بس % ناقص قبله. ابعت الرسالة دي للمطوّر.', later_present, first_missing; end if;
 end $chk$;
@@ -24146,6 +24152,667 @@ grant execute on function public.get_tracking(text, text, text) to anon, authent
 $m0105$;
   insert into public.app_migrations(version, how) values ('0105_tracking_token_only.sql', 'applied');
   raise notice 'applied %', '0105_tracking_token_only.sql';
+end $run$;
+commit;
+
+-- ============================== 0106_proof_routes.sql ==============================
+begin;
+do $run$ begin
+  if exists (select 1 from public.app_migrations where version = '0106_proof_routes.sql') then return; end if;
+  execute $m0106$
+-- 0106: طرق إثبات العميل في الاستلام والتسليم: اسم مكتوب (typed)، أو توقيع على شاشة المحل (drawn)، أو توقيع من موبايل العميل (remote).
+-- إضافة بس، وآمن يتشغّل لوحده: أي نسخة قديمة من البرنامج بتفضل شغالة زي ما هي. الإلزام نفسه في 0107.
+-- الاسم ما بيتخزنش في devices: الفني بيقرا الجدول ده، وقاعدة المشروع إنه ما يشوفش بيانات عملاء (قرار صاحب المشروع 27 ديسمبر 2026).
+-- عمودين *_attestation_name مدخل بس: الـ trigger بينقل الاسم لـ device_proof_names (صاحب المحل والاستقبال بس) وبيفضّيهم في نفس العملية.
+
+alter table public.devices add column if not exists intake_attestation text;
+alter table public.devices add column if not exists intake_attestation_name text;
+alter table public.devices add column if not exists delivery_attestation text;
+alter table public.devices add column if not exists delivery_attestation_name text;
+
+-- إثبات واحد: الاسم من غير صورة، والتوقيع بصورة. والصفوف القديمة (صورة من غير طريقة) زي ما هي
+alter table public.devices drop constraint if exists devices_intake_proof;
+alter table public.devices add constraint devices_intake_proof check (
+  intake_attestation is null or (intake_attestation = 'typed' and intake_signature is null)
+  or (intake_attestation in ('drawn', 'remote') and intake_signature is not null));
+alter table public.devices drop constraint if exists devices_delivery_proof;
+alter table public.devices add constraint devices_delivery_proof check (
+  delivery_attestation is null or (delivery_attestation = 'typed' and delivery_signature is null)
+  or (delivery_attestation in ('drawn', 'remote') and delivery_signature is not null));
+alter table public.devices drop constraint if exists devices_proof_name_moved;
+alter table public.devices add constraint devices_proof_name_moved check (intake_attestation_name is null and delivery_attestation_name is null);
+
+create table if not exists public.device_proof_names (
+  id uuid primary key default gen_random_uuid(),
+  shop_id uuid not null references public.shops(id),
+  -- deferrable: الاسم بيتكتب من trigger قبل ما صف الجهاز نفسه يتسجل (نفس العملية)
+  device_id uuid not null references public.devices(id) deferrable initially deferred,
+  kind text not null check (kind in ('intake', 'delivery')),
+  name text not null check (length(trim(name)) between 2 and 120),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  deleted_at timestamptz,
+  unique (device_id, kind)
+);
+alter table public.device_proof_names enable row level security;
+revoke all on public.device_proof_names from public, anon, authenticated;
+grant select on public.device_proof_names to authenticated;
+-- نفس اللي يشوف العميل (customers): صاحب المحل والاستقبال بصلاحية العملاء أو الاستلام، وللأجهزة اللي يشوفها بس. والكتابة من الـ trigger بس
+drop policy if exists device_proof_names_select on public.device_proof_names;
+create policy device_proof_names_select on public.device_proof_names for select to authenticated using (
+  shop_id = (select public.current_shop_id())
+  and (select public.current_app_role()) in ('owner', 'reception')
+  and ((select public.has_perm('customers', 'view')) or (select public.has_perm('intake', 'add')))
+  and exists (select 1 from public.devices d where d.id = device_id));
+drop trigger if exists set_updated_at on public.device_proof_names;
+create trigger set_updated_at before update on public.device_proof_names for each row execute function public.tg_set_updated_at();
+drop trigger if exists block_delete on public.device_proof_names;
+create trigger block_delete before delete on public.device_proof_names for each row execute function public.tg_block_delete();
+
+-- ---------- مرة واحدة بس، والطريقة والاسم زي الصورة ----------
+create or replace function public.tg_delivery_signature() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.delivery_signature is not distinct from old.delivery_signature and new.delivery_attestation is not distinct from old.delivery_attestation
+     and new.delivery_attestation_name is null then return new; end if;
+  if public.restoring() then return new; end if;
+  -- مرة واحدة بس، ومع التسليم أو بعده، ومن الاستقبال أو صاحب المحل
+  if old.delivery_signature is not null or old.delivery_attestation is not null then raise exception 'E_RECEIPT_IMMUTABLE'; end if;
+  if new.status <> 'delivered' then raise exception 'E_NOT_DELIVERED'; end if;
+  if public.current_app_role() not in ('owner', 'reception') then raise exception 'E_FORBIDDEN'; end if;
+  return new;
+end $$;
+drop trigger if exists zz_delivery_signature on public.devices;
+create trigger zz_delivery_signature before update of delivery_signature, delivery_attestation, delivery_attestation_name on public.devices
+  for each row execute function public.tg_delivery_signature();
+
+-- إثبات الاستلام بيتكتب مع الجهاز نفسه وما بيتغيّرش بعدها
+create or replace function public.tg_intake_signature() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.intake_signature is not distinct from old.intake_signature and new.intake_attestation is not distinct from old.intake_attestation
+     and new.intake_attestation_name is null then return new; end if;
+  if public.restoring() then return new; end if;
+  raise exception 'E_RECEIPT_IMMUTABLE';
+end $$;
+drop trigger if exists zz_intake_signature on public.devices;
+create trigger zz_intake_signature before update of intake_signature, intake_attestation, intake_attestation_name on public.devices
+  for each row execute function public.tg_intake_signature();
+
+-- الاسم المكتوب: بيتراجع وبيتنقل للجدول المقفول. typed من غير اسم مرفوض، واسم مع صورة أو مع طريقة تانية مرفوض
+create or replace function public.tg_proof_store() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare k text; route text; was text; nm text; sig text;
+begin
+  if public.restoring() then return new; end if;
+  foreach k in array array['intake', 'delivery'] loop
+    was := null;
+    if k = 'intake' then
+      route := new.intake_attestation; nm := new.intake_attestation_name; sig := new.intake_signature;
+      if tg_op = 'UPDATE' then was := old.intake_attestation; end if;
+    else
+      route := new.delivery_attestation; nm := new.delivery_attestation_name; sig := new.delivery_signature;
+      if tg_op = 'UPDATE' then was := old.delivery_attestation; end if;
+    end if;
+    continue when nm is null and (route is distinct from 'typed' or was = 'typed');
+    if sig is not null or route is distinct from 'typed' then raise exception 'E_PROOF_CONFLICT'; end if;
+    if coalesce(length(trim(nm)), 0) not between 2 and 120 then raise exception 'E_SIGNATURE_REQUIRED'; end if;
+    insert into public.device_proof_names(shop_id, device_id, kind, name) values (new.shop_id, new.id, k, trim(nm));
+  end loop;
+  new.intake_attestation_name := null;
+  new.delivery_attestation_name := null;
+  return new;
+end $$;
+drop trigger if exists zz_proof_store on public.devices;
+create trigger zz_proof_store before insert or update on public.devices for each row execute function public.tg_proof_store();
+
+-- القاعدة تقدر على إيه: البرنامج بيسأل السؤال ده الأول، فالنشر قبل ملف SQL ما بيكسرش حاجة. 0107 بيغيّر الرد
+create or replace function public.proof_caps() returns jsonb
+language sql stable set search_path = public as $$ select jsonb_build_object('schema', true, 'rpc', false, 'remote', false) $$;
+revoke execute on function public.proof_caps() from public, anon;
+grant execute on function public.proof_caps() to authenticated;
+
+-- ---------- دين العملاء لقايمة العملاء ----------
+-- الحساب نفسه (src: 0093 customer_money من غير أي تغيير) في دالة داخلية واحدة، فالتنبيه والقايمة عمرهم ما يختلفوا
+create or replace function public.customer_money_rows(p_customer uuid)
+returns table (customer_id uuid, debt bigint, deposits bigint, credit bigint)
+language plpgsql stable security definer set search_path = public as $$
+declare s uuid := public.current_shop_id(); br uuid := public.party_branch();
+begin
+  return query
+  with ar as (
+    select l.party_id as cid,
+           case when public.account_sign(a.type) = 1 then l.debit - l.credit else l.credit - l.debit end as amt,
+           e.device_id
+    from public.journal_lines l
+    join public.accounts a on a.id = l.account_id
+    join public.journal_entries e on e.id = l.entry_id
+    where l.shop_id = s and a.kind = 'receivable' and l.party_type = 'customer'
+      and (p_customer is null or l.party_id = p_customer)
+      and (br is null or e.branch_id = br)
+  ), tagged as (
+    select ar.cid, ar.amt,
+           (ar.device_id is not null
+            and exists (select 1 from public.devices dv where dv.id = ar.device_id and dv.delivered_at is null and dv.deleted_at is null)
+            and not exists (
+              select 1 from public.journal_entries d
+              where d.shop_id = s and d.source_type = 'delivery' and d.source_id = ar.device_id
+                and not exists (select 1 from public.journal_entries r where r.reverses_id = d.id))) as is_open
+    from ar
+  ), sums as (
+    select t.cid,
+           coalesce(sum(t.amt) filter (where t.is_open), 0) as open_bal,
+           coalesce(sum(t.amt) filter (where not t.is_open), 0) as rest
+    from tagged t group by t.cid
+  )
+  -- العربون = اللي اتدفع على أجهزة مفتوحة. لو رصيدها موجب (مش متوقع) بيتحسب دين عادي، عشان ما يختفيش
+  select x.cid,
+         greatest(x.rest + greatest(x.open_bal, 0), 0)::bigint,
+         greatest(-x.open_bal, 0)::bigint,
+         case when br is null then greatest(-(x.rest + greatest(x.open_bal, 0)), 0) else 0 end::bigint
+  from sums x
+  where x.rest <> 0 or x.open_bal <> 0;
+end $$;
+revoke execute on function public.customer_money_rows(uuid) from public, anon, authenticated;
+
+create or replace function public.customer_money(p_customer uuid default null)
+returns table (customer_id uuid, debt bigint, deposits bigint, credit bigint)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.grant_require('customers', 'view');
+  if p_customer is null then perform public.grant_require('finance', 'view'); end if;
+  return query select * from public.customer_money_rows(p_customer);
+end $$;
+
+-- الدين بس لكل عميل (من غير عربون ولا رصيد) لأي حد معاه صلاحية العملاء، بفرع الموظف زي customer_money
+create or replace function public.customers_owed() returns table (customer_id uuid, debt bigint)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public.grant_require('customers', 'view');
+  return query select r.customer_id, r.debt from public.customer_money_rows(null) r where r.debt > 0;
+end $$;
+revoke execute on function public.customers_owed() from public, anon;
+grant execute on function public.customers_owed() to authenticated;
+
+-- ---------- النسخة الاحتياطية والاسترجاع: + device_proof_names ----------
+-- backup_snapshot: (src: 0104_cash_shifts.sql) + device_proof_names
+create or replace function public.backup_snapshot(p_shop uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare
+  res jsonb := jsonb_build_object('format', 'warsha-backup', 'version', 1, 'generated_at', now(), 'shop_id', p_shop);
+  t text;
+  rows jsonb;
+begin
+  foreach t in array array['shops', 'branches', 'staff_branches', 'attendance', 'shop_branding', 'profiles', 'customers', 'devices', 'device_proof_names', 'device_costs', 'status_log', 'device_notes', 'device_photos', 'device_checks',
+                           'quote_decisions', 'message_templates', 'message_log', 'accounts', 'shifts', 'journal_entries', 'journal_lines', 'repair_invoices', 'sale_lines', 'cheques', 'payments', 'drawer_closings',
+                           'suppliers', 'categories', 'items', 'purchase_orders', 'purchase_order_lines', 'stock_counts', 'stock_count_lines', 'stock_moves', 'uncosted_sales', 'payment_plans', 'plan_installments', 'branch_goals', 'printers', 'print_templates', 'print_template_versions', 'print_identities', 'print_documents', 'check_templates', 'used_devices', 'commission_rules', 'purchases', 'labor_rates', 'specialties', 'staff_specialties', 'routes', 'repair_steps',
+                           'repair_videos', 'device_ratings', 'issue_presets', 'partners', 'profit_distributions', 'party_links', 'shop_lists', 'audit_log'] loop
+    execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]''::jsonb) from public.%I x where x.shop_id = $1', t) into rows using p_shop;
+    res := res || jsonb_build_object(t, rows);
+  end loop;
+  select coalesce(jsonb_agg(jsonb_build_object('device_id', device_id, 'kind', kind, 'erased_at', erased_at)), '[]'::jsonb)
+    into rows from public.device_passcodes where shop_id = p_shop;
+  return res || jsonb_build_object('device_passcodes', rows);
+end $$;
+
+-- restore_backup: (src: 0104_cash_shifts.sql) + device_proof_names
+create or replace function public.restore_backup(p_data jsonb) returns jsonb
+-- extensions: فيها gen_random_bytes على Supabase
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare
+  s uuid := public.current_shop_id();
+  me uuid := auth.uid();
+  old_shop uuid;
+  old_owner uuid;
+  sh jsonb;
+  t text;
+  r jsonb;
+  rows jsonb;
+  n int;
+  bad int;
+  counts jsonb := '{}'::jsonb;
+  -- بالترتيب ده عشان كل صف يلاقي اللي بيشاور عليه
+  tabs text[] := array['branches', 'profiles', 'staff_branches', 'attendance', 'shop_branding', 'accounts', 'customers', 'suppliers', 'party_links', 'partners', 'specialties', 'staff_specialties', 'routes', 'labor_rates',
+                       'issue_presets', 'commission_rules', 'shop_lists', 'message_templates', 'categories', 'items', 'devices', 'device_proof_names', 'device_costs', 'status_log', 'device_notes', 'device_checks',
+                       'quote_decisions', 'repair_steps', 'repair_videos', 'device_ratings', 'shifts', 'journal_entries', 'journal_lines', 'repair_invoices', 'sale_lines', 'cheques', 'profit_distributions', 'payments',
+                       'purchases', 'purchase_orders', 'purchase_order_lines', 'stock_counts', 'stock_count_lines', 'stock_moves', 'uncosted_sales', 'used_devices', 'payment_plans', 'plan_installments', 'branch_goals', 'printers', 'print_templates', 'print_template_versions', 'print_identities', 'print_documents', 'check_templates', 'drawer_closings', 'message_log', 'audit_log'];
+  -- الجداول دي ليها نسخة اتعملت مع التسجيل: بتتطابق بالكود (أو المفتاح) وبتاخد قيم النسخة
+  keyed text[] := array['branches', 'accounts', 'routes', 'specialties', 'message_templates', 'labor_rates', 'shop_branding'];
+begin
+  perform public.ledger_require(array['owner']::public.app_role[]);
+  if s is null or me is null then raise exception 'E_FORBIDDEN'; end if;
+  if p_data is null or p_data->>'format' is distinct from 'warsha-backup' or coalesce((p_data->>'version')::int, 0) <> 1 then
+    raise exception 'E_BACKUP_FORMAT';
+  end if;
+  old_shop := (p_data->>'shop_id')::uuid;
+  if old_shop is null or old_shop = s then raise exception 'E_BACKUP_FORMAT'; end if;
+
+  -- محل جديد فاضي بس
+  if exists (select 1 from public.devices where shop_id = s) or exists (select 1 from public.customers where shop_id = s)
+     or exists (select 1 from public.journal_entries where shop_id = s) or exists (select 1 from public.items where shop_id = s)
+     or exists (select 1 from public.suppliers where shop_id = s) or exists (select 1 from public.payments where shop_id = s)
+     or exists (select 1 from public.purchases where shop_id = s) or exists (select 1 from public.drawer_closings where shop_id = s)
+     or exists (select 1 from public.stock_moves where shop_id = s) or exists (select 1 from public.shifts where shop_id = s)
+     or exists (select 1 from public.attendance where shop_id = s and deleted_at is null)
+     or exists (select 1 from public.stock_counts where shop_id = s and status = 'open')
+     or exists (select 1 from public.profiles where shop_id = s and id <> me) then
+    raise exception 'E_RESTORE_NOT_EMPTY';
+  end if;
+
+  perform set_config('warsha.restore', 'on', true);
+  drop table if exists pg_temp._rmap;
+  create temp table _rmap(old uuid primary key, new uuid not null) on commit drop;
+  insert into _rmap values (old_shop, s);
+
+  -- 1) بيانات المحل نفسه (من غير الخطة والإيقاف واللوجو اللي في Storage)
+  sh := p_data->'shops'->0;
+  if sh is not null then
+    update public.shops set
+      name = coalesce(sh->>'name', name), phone = sh->>'phone', address = sh->>'address',
+      receipt_terms = coalesce(sh->>'receipt_terms', receipt_terms), warranty_days = coalesce((sh->>'warranty_days')::int, warranty_days),
+      country = coalesce(sh->>'country', country), currency = coalesce(sh->>'currency', currency),
+      payment_methods = coalesce(array(select jsonb_array_elements_text(sh->'payment_methods')), payment_methods),
+      theme = coalesce(sh->>'theme', theme), locale = coalesce(sh->>'locale', locale),
+      default_margin_pct = coalesce((sh->>'default_margin_pct')::int, default_margin_pct),
+      extras = coalesce(sh->'extras', extras), max_discount_pct = coalesce((sh->>'max_discount_pct')::int, max_discount_pct)
+    where id = s;
+  end if;
+
+  -- 2) الـ ids الجديدة
+  -- صاحب المحل في النسخة = اللي بيسترجع دلوقتي
+  select (x->>'id')::uuid into old_owner from jsonb_array_elements(coalesce(p_data->'profiles', '[]')) x
+   where x->>'role' = 'owner' order by x->>'created_at' limit 1;
+  if old_owner is not null then insert into _rmap values (old_owner, me) on conflict do nothing; end if;
+  insert into _rmap select (x->>'id')::uuid, coalesce((select a.id from public.accounts a where a.shop_id = s and a.code = x->>'code' and x->>'code' is not null), gen_random_uuid())
+    from jsonb_array_elements(coalesce(p_data->'accounts', '[]')) x on conflict do nothing;
+  -- الفرع الرئيسي في النسخة = الفرع الرئيسي للمحل الجديد
+  insert into _rmap select (x->>'id')::uuid, public.main_branch(s)
+    from jsonb_array_elements(coalesce(p_data->'branches', '[]')) x where (x->>'is_main')::boolean and x->>'deleted_at' is null on conflict do nothing;
+  insert into _rmap select (x->>'id')::uuid, coalesce((select a.id from public.routes a where a.shop_id = s and a.code = x->>'code' and x->>'code' is not null), gen_random_uuid())
+    from jsonb_array_elements(coalesce(p_data->'routes', '[]')) x on conflict do nothing;
+  insert into _rmap select (x->>'id')::uuid, coalesce((select a.id from public.specialties a where a.shop_id = s and a.code = x->>'code' and x->>'code' is not null), gen_random_uuid())
+    from jsonb_array_elements(coalesce(p_data->'specialties', '[]')) x on conflict do nothing;
+  insert into _rmap select (x->>'id')::uuid, coalesce((select a.id from public.message_templates a where a.shop_id = s and a.key = x->>'key'), gen_random_uuid())
+    from jsonb_array_elements(coalesce(p_data->'message_templates', '[]')) x on conflict do nothing;
+  insert into _rmap select (x->>'id')::uuid, coalesce((select a.id from public.labor_rates a where a.shop_id = s and a.deleted_at is null and lower(trim(a.issue)) = lower(trim(x->>'issue')) and x->>'deleted_at' is null), gen_random_uuid())
+    from jsonb_array_elements(coalesce(p_data->'labor_rates', '[]')) x on conflict do nothing;
+  insert into _rmap select (x->>'id')::uuid, coalesce((select a.id from public.shop_branding a where a.shop_id = s), gen_random_uuid())
+    from jsonb_array_elements(coalesce(p_data->'shop_branding', '[]')) x on conflict do nothing;
+  foreach t in array tabs loop
+    insert into _rmap select (x->>'id')::uuid, gen_random_uuid() from jsonb_array_elements(coalesce(p_data->t, '[]')) x where x ? 'id' on conflict do nothing;
+  end loop;
+
+  -- 3) الصفوف نفسها بالترتيب
+  foreach t in array tabs loop
+    rows := '[]'::jsonb;
+    for r in select public.restore_remap(x) from jsonb_array_elements(coalesce(p_data->t, '[]')) x loop
+      if t = 'profiles' then
+        -- صاحب المحل موجود أصلًا. الباقيين موظفين سابقين (من غير حساب دخول)
+        continue when (r->>'id')::uuid = me;
+        r := r || jsonb_build_object('deleted_at', coalesce(r->>'deleted_at', now()::text));
+      elsif t = 'devices' then
+        -- كود التتبع (الـ QR) بيفضل زي ما هو، إلا لو مستخدم في المشروع ده (المحل الأصلي لسه هنا)
+        if exists (select 1 from public.devices d where d.tracking_token = r->>'tracking_token') then
+          r := r || jsonb_build_object('tracking_token', encode(gen_random_bytes(12), 'hex'));
+        end if;
+      elsif t = 'journal_entries' then
+        if r->>'idem_key' is not null and exists (select 1 from public.journal_entries j where j.idem_key = (r->>'idem_key')::uuid) then
+          r := r || jsonb_build_object('idem_key', gen_random_uuid());
+        end if;
+      elsif t = 'accounts' and r->>'kind' = 'cash' and r->>'branch_id' is null then
+        -- نسخة من قبل الفروع: الخزن كلها في الفرع الرئيسي
+        r := r || jsonb_build_object('branch_id', public.main_branch(s));
+      elsif t = 'used_devices' then
+        -- رقم بطاقة البائع (في Vault) وصورتها (في Storage) مش جوه النسخة
+        r := r || jsonb_build_object('seller_nid_secret', null, 'seller_photo', null);
+      elsif t = 'shop_branding' then
+        -- اللوجو الملون والحراري جوه الصف نفسه. الملف الأصلي في Storage مش جوه النسخة
+        r := r || jsonb_build_object('logo_path', null);
+      end if;
+      if t = any (keyed) and exists (select 1 from _rmap m where m.new = (r->>'id')::uuid and m.old <> m.new)
+         and (t <> 'shop_branding' or exists (select 1 from public.shop_branding b where b.id = (r->>'id')::uuid)) then
+        -- موجود من التسجيل: بياخد قيم النسخة
+        execute format('select count(*) from public.%I where id = $1', t) into n using (r->>'id')::uuid;
+        if n > 0 then
+          execute format('update public.%1$I x set (%2$s) = (select %2$s from jsonb_populate_record(null::public.%1$I, $1)) where x.id = $2', t,
+            (select string_agg(quote_ident(c.column_name), ', ' order by c.ordinal_position) from information_schema.columns c
+              where c.table_schema = 'public' and c.table_name = t and c.column_name not in ('id', 'shop_id')))
+            using r, (r->>'id')::uuid;
+          continue;
+        end if;
+      end if;
+      rows := rows || jsonb_build_array(r);
+    end loop;
+    if jsonb_array_length(rows) > 0 then
+      -- overriding system value: أرقام القيود (entry_no) بترجع زي ما هي
+      execute format('insert into public.%1$I overriding system value select * from jsonb_populate_recordset(null::public.%1$I, $1)', t) using rows;
+    end if;
+    counts := counts || jsonb_build_object(t, jsonb_array_length(coalesce(p_data->t, '[]')));
+  end loop;
+
+  -- 4) عدّاد أرقام الطلبات: من آخر رقم راجع في كل سنة
+  -- (لكل فرع: الرقم ممكن يبقى قبله بادئة الفرع B2-2026-0001)
+  insert into public.order_counters(shop_id, branch_id, year, last_value)
+  select s, branch_id, (regexp_match(order_no, '(\d{4})-(\d+)$'))[1]::int, max((regexp_match(order_no, '(\d{4})-(\d+)$'))[2]::int)
+    from public.devices where shop_id = s and order_no ~ '\d{4}-\d+$' group by 2, 3
+  on conflict (shop_id, branch_id, year) do update set last_value = greatest(public.order_counters.last_value, excluded.last_value);
+
+  -- 5) التأكد: كل قيد متوازن، ورصيد كل حساب = رصيده في النسخة بالظبط
+  select count(*) into bad from (
+    select entry_id from public.journal_lines where shop_id = s group by entry_id having sum(debit) <> sum(credit)) x;
+  if bad > 0 then raise exception 'E_RESTORE_UNBALANCED'; end if;
+  select count(*) into bad from (
+    select m.new acc, sum((l->>'debit')::bigint - (l->>'credit')::bigint) b
+      from jsonb_array_elements(coalesce(p_data->'journal_lines', '[]')) l join _rmap m on m.old = (l->>'account_id')::uuid group by m.new
+  ) x full join (select account_id, sum(debit - credit) b from public.journal_lines where shop_id = s group by account_id) y on y.account_id = x.acc
+  where coalesce(x.b, 0) <> coalesce(y.b, 0);
+  if bad > 0 then raise exception 'E_RESTORE_MISMATCH'; end if;
+  -- وعدد الصفوف في كل جدول (الحسابات والقوالب اللي اتعملت مع التسجيل ممكن تزيد عن النسخة، مش تقل)
+  foreach t in array tabs loop
+    execute format('select count(*) from public.%I where shop_id = $1', t) into n using s;
+    if n < jsonb_array_length(coalesce(p_data->t, '[]')) - (case when t = 'profiles' and old_owner is not null then 1 else 0 end) then
+      raise exception 'E_RESTORE_MISMATCH';
+    end if;
+  end loop;
+
+  perform set_config('warsha.restore', 'off', true);
+  insert into public.audit_log(shop_id, actor_id, action, entity, entity_id, after)
+  values (s, me, 'backup_restore', 'shops', s, jsonb_build_object('from_shop', old_shop, 'generated_at', p_data->>'generated_at', 'counts', counts));
+  return jsonb_build_object('restored', true, 'counts', counts);
+end $$;
+$m0106$;
+  insert into public.app_migrations(version, how) values ('0106_proof_routes.sql', 'applied');
+  raise notice 'applied %', '0106_proof_routes.sql';
+end $run$;
+commit;
+
+-- ============================== 0107_delivery_transaction.sql ==============================
+begin;
+do $run$ begin
+  if exists (select 1 from public.app_migrations where version = '0107_delivery_transaction.sql') then return; end if;
+  execute $m0107$
+-- 0107: التسليم وإثباته عملية واحدة، والقاعدة بترفض استلام أو تسليم من غير إثبات، والتوقيع من موبايل العميل برابط 5 دقايق.
+-- محتاج 0106 قبله.
+
+-- ---------- طلبات التوقيع من موبايل العميل ----------
+create table if not exists public.signature_requests (
+  id uuid primary key default gen_random_uuid(),
+  shop_id uuid not null references public.shops(id),
+  device_id uuid not null,  -- من غير FK عن قصد: في الاستلام الطلب بيتعمل قبل الجهاز نفسه
+  kind text not null check (kind in ('intake', 'delivery')),
+  token text not null unique check (length(token) = 32),
+  expires_at timestamptz not null,
+  signed_at timestamptz,
+  signature text check (signature is null or (signature like 'data:image/png;base64,%' and length(signature) < 300000)),
+  used_at timestamptz,
+  created_by uuid references public.profiles(id),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  deleted_at timestamptz
+);
+create index if not exists signature_requests_live on public.signature_requests(device_id, kind) where used_at is null and deleted_at is null;
+-- من غير أي policy: الدوال اللي تحت بس هي اللي بتوصل للجدول
+alter table public.signature_requests enable row level security;
+revoke all on public.signature_requests from public, anon, authenticated;
+drop trigger if exists set_updated_at on public.signature_requests;
+create trigger set_updated_at before update on public.signature_requests for each row execute function public.tg_set_updated_at();
+drop trigger if exists block_delete on public.signature_requests;
+create trigger block_delete before delete on public.signature_requests for each row execute function public.tg_block_delete();
+
+create or replace function public.signature_request_start(p_device uuid, p_kind text)
+returns table(id uuid, token text, expires_at timestamptz)
+-- extensions: فيها gen_random_bytes على Supabase
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare s uuid := public.current_shop_id(); st public.device_status; r public.signature_requests;
+begin
+  if s is null or coalesce(public.current_app_role()::text, '') not in ('owner', 'reception') then raise exception 'E_FORBIDDEN'; end if;
+  if p_device is null or p_kind is null or p_kind not in ('intake', 'delivery') then raise exception 'E_BAD_INPUT'; end if;
+  if p_kind = 'delivery' then
+    select d.status into st from public.devices d where d.id = p_device and d.shop_id = s and d.deleted_at is null;
+    if not found then raise exception 'E_NOT_FOUND'; end if;
+    perform public.device_require(p_device, 'edit');
+    if st = 'delivered' then raise exception 'E_DELIVERED'; end if;
+  else
+    if public.has_perm('intake', 'add') is not true then raise exception 'E_FORBIDDEN'; end if;
+    if exists (select 1 from public.devices d where d.id = p_device) then raise exception 'E_DEVICE_EXISTS'; end if;
+  end if;
+  -- رابط واحد شغال في نفس الوقت
+  update public.signature_requests q set deleted_at = now(), signature = null
+    where q.shop_id = s and q.device_id = p_device and q.kind = p_kind and q.used_at is null and q.deleted_at is null;
+  insert into public.signature_requests(shop_id, device_id, kind, token, expires_at, created_by)
+  values (s, p_device, p_kind, encode(gen_random_bytes(16), 'hex'), now() + interval '5 minutes', auth.uid()) returning * into r;
+  return query select r.id, r.token, r.expires_at;
+end $$;
+
+-- الطلب بتاع محلي (داخلي)
+create or replace function public.signature_request_mine(p_id uuid) returns public.signature_requests
+language plpgsql security definer set search_path = public as $$
+declare r public.signature_requests;
+begin
+  if coalesce(public.current_app_role()::text, '') not in ('owner', 'reception') then raise exception 'E_FORBIDDEN'; end if;
+  select * into r from public.signature_requests q where q.id = p_id and q.shop_id = public.current_shop_id() for update;
+  if not found then raise exception 'E_NOT_FOUND'; end if;
+  return r;
+end $$;
+
+-- الخمس دقايق لتوقيع العميل. اللي وقّع في آخر ثانية: المحل معاه دقيقة كمان ياخد التوقيع
+create or replace function public.signature_request_dead(r public.signature_requests) returns boolean
+language sql stable set search_path = public as $$
+  select r.deleted_at is not null or r.expires_at + case when r.signed_at is null then interval '0' else interval '1 minute' end <= now()
+$$;
+
+-- الحالة بس، من غير الصورة
+create or replace function public.signature_request_state(p_id uuid) returns table(state text, expires_at timestamptz)
+language plpgsql security definer set search_path = public as $$
+declare r public.signature_requests := public.signature_request_mine(p_id);
+begin
+  return query select case when r.used_at is not null then 'used' when public.signature_request_dead(r) then 'expired'
+    when r.signed_at is not null then 'signed' else 'pending' end, r.expires_at;
+end $$;
+
+-- الصورة بترجع مرة واحدة، وبعدها ما بتفضلش هنا (مكانها صف الجهاز)
+create or replace function public.signature_request_take(p_id uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare r public.signature_requests := public.signature_request_mine(p_id);
+begin
+  if r.used_at is not null then raise exception 'E_SIGN_USED'; end if;
+  if public.signature_request_dead(r) then raise exception 'E_SIGN_EXPIRED'; end if;
+  if r.signed_at is null then raise exception 'E_SIGN_PENDING'; end if;
+  update public.signature_requests q set used_at = now(), signature = null where q.id = r.id;
+  return r.signature;
+end $$;
+
+-- صفحة العميل العامة: اسم المحل ونوع التوقيع والوقت بس. رابط غلط أو منتهي = نتيجة فاضية، والمحاولة بتتحسب في حد المحاولات
+create or replace function public.sign_page(p_token text) returns table(shop_name text, kind text, expires_at timestamptz, signed boolean)
+language plpgsql security definer set search_path = public as $$
+declare k text := public.tracking_guard(null);
+begin
+  return query select sh.name, q.kind, q.expires_at, q.signed_at is not null
+    from public.signature_requests q join public.shops sh on sh.id = q.shop_id and sh.deleted_at is null and sh.suspended_at is null
+    where length(p_token) = 32 and q.token = p_token and q.deleted_at is null and q.expires_at > now();
+  if not found then insert into public.tracking_attempts(client_key, order_no, success) values (k, null, false); end if;
+end $$;
+
+-- رمز مش معروف: false من غير خطأ (الخطأ كان هيلغي تسجيل المحاولة)
+create or replace function public.sign_submit(p_token text, p_image text) returns boolean
+language plpgsql security definer set search_path = public as $$
+declare k text := public.tracking_guard(null); r public.signature_requests;
+begin
+  select q.* into r from public.signature_requests q join public.shops sh on sh.id = q.shop_id and sh.deleted_at is null and sh.suspended_at is null
+    where length(p_token) = 32 and q.token = p_token and q.deleted_at is null;
+  if not found then
+    insert into public.tracking_attempts(client_key, order_no, success) values (k, null, false);
+    return false;
+  end if;
+  if p_image is null or length(p_image) >= 300000 or p_image !~ '^data:image/png;base64,[A-Za-z0-9+/]+=*$' then raise exception 'E_BAD_INPUT'; end if;
+  update public.signature_requests q set signature = p_image, signed_at = now()
+    where q.id = r.id and q.signed_at is null and q.used_at is null and q.deleted_at is null and q.expires_at > now();
+  if found then return true; end if;
+  if r.signed_at is null and r.expires_at <= now() then raise exception 'E_SIGN_EXPIRED'; end if;
+  raise exception 'E_SIGN_USED';
+end $$;
+
+revoke execute on function public.signature_request_mine(uuid), public.signature_request_dead(public.signature_requests) from public, anon, authenticated;
+revoke execute on function public.signature_request_start(uuid, text), public.signature_request_state(uuid), public.signature_request_take(uuid) from public, anon;
+grant execute on function public.signature_request_start(uuid, text), public.signature_request_state(uuid), public.signature_request_take(uuid) to authenticated;
+revoke execute on function public.sign_page(text), public.sign_submit(text, text) from public;
+grant execute on function public.sign_page(text), public.sign_submit(text, text) to anon, authenticated;
+
+-- ---------- إثبات واحد بالظبط: مش صفر ومش اتنين ----------
+create or replace function public.proof_check(p_sig text, p_route text, p_name text) returns text
+language plpgsql immutable set search_path = public as $$
+begin
+  if p_sig is not null and (p_route = 'typed' or p_name is not null) then raise exception 'E_PROOF_CONFLICT'; end if;
+  -- صورة من غير طريقة (نسخة أقدم من البرنامج): الطريقة بتتسجل لوحدها
+  if p_sig is not null then return coalesce(p_route, 'drawn'); end if;
+  if p_route is distinct from 'typed' or coalesce(length(trim(p_name)), 0) not between 2 and 120 then raise exception 'E_SIGNATURE_REQUIRED'; end if;
+  return p_route;
+end $$;
+revoke execute on function public.proof_check(text, text, text) from public, anon, authenticated;
+
+create or replace function public.tg_proof_required() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if public.restoring() or coalesce(current_setting('app.no_proof', true), '') = 'on' then return new; end if;  -- الاسترجاع، وبيانات التجربة
+  if tg_op = 'INSERT' then
+    new.intake_attestation := public.proof_check(new.intake_signature, new.intake_attestation, new.intake_attestation_name);
+    -- إثبات التسليم ما ينفعش يتزرع مع الاستلام
+    if new.delivery_signature is not null or new.delivery_attestation is not null or new.delivery_attestation_name is not null then raise exception 'E_NOT_DELIVERED'; end if;
+    return new;
+  end if;
+  -- جهاز عليه إثبات من تسليم قديم (مرتجع ضمان): بيفضل زي ما هو
+  if old.delivery_signature is not null or old.delivery_attestation is not null then return new; end if;
+  if (new.status = 'delivered' and old.status is distinct from 'delivered') or new.delivery_signature is not null then
+    new.delivery_attestation := public.proof_check(new.delivery_signature, new.delivery_attestation, new.delivery_attestation_name);
+  end if;
+  return new;
+end $$;
+drop trigger if exists zz_proof_required on public.devices;
+create trigger zz_proof_required before insert or update on public.devices for each row execute function public.tg_proof_required();
+
+-- ---------- التسليم وإثباته في جملة واحدة ----------
+-- كل قواعد التسليم (الانتقال، والتكلفة النهائية، والسداد، والضمان، والإيراد) في الـ triggers زي ما هي
+create or replace function public.deliver_device(p_device uuid, p_signature text default null, p_attestation text default null, p_name text default null) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  -- الدالة بتعدّي الـ RLS، فنفس شروط devices_update (المحل والفرع) وperm_devices_update (صلاحية التعديل) هنا
+  if not exists (select 1 from public.devices d where d.id = p_device and d.shop_id = public.current_shop_id() and d.deleted_at is null
+                 and d.branch_id in (select unnest(public.my_branch_ids()))) then raise exception 'E_NOT_FOUND'; end if;
+  perform public.device_require(p_device, 'edit');
+  update public.devices d set status = 'delivered',
+    delivery_signature = case when d.delivery_signature is null and d.delivery_attestation is null then p_signature else d.delivery_signature end,
+    delivery_attestation = case when d.delivery_signature is null and d.delivery_attestation is null then p_attestation else d.delivery_attestation end,
+    delivery_attestation_name = case when d.delivery_signature is null and d.delivery_attestation is null then p_name end
+  where d.id = p_device and d.shop_id = public.current_shop_id();
+end $$;
+revoke execute on function public.deliver_device(uuid, text, text, text) from public, anon;
+grant execute on function public.deliver_device(uuid, text, text, text) to authenticated;
+
+-- deliver_on_credit: (src: 0012_spec_completion.sql) + الإثبات في نفس الجملة، والطريقة في السجل
+drop function if exists public.deliver_on_credit(uuid);
+create or replace function public.deliver_on_credit(p_device uuid, p_signature text default null, p_attestation text default null, p_name text default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare due bigint; route text;
+begin
+  perform public.ledger_require(array['owner']::public.app_role[]);
+  select greatest(coalesce(c.final_cost, 0) - public.device_paid(p_device), 0) into due
+  from public.devices d left join public.device_costs c on c.device_id = d.id and c.deleted_at is null
+  where d.id = p_device and d.shop_id = public.current_shop_id();
+  if not found then raise exception 'E_NOT_FOUND'; end if;
+  perform set_config('warsha.credit_ok', p_device::text, true);
+  update public.devices d set status = 'delivered',
+    delivery_signature = case when d.delivery_signature is null and d.delivery_attestation is null then p_signature else d.delivery_signature end,
+    delivery_attestation = case when d.delivery_signature is null and d.delivery_attestation is null then p_attestation else d.delivery_attestation end,
+    delivery_attestation_name = case when d.delivery_signature is null and d.delivery_attestation is null then p_name end
+  where d.id = p_device and d.shop_id = public.current_shop_id() returning d.delivery_attestation into route;
+  perform set_config('warsha.credit_ok', '', true);
+  insert into public.audit_log(shop_id, actor_id, action, entity, entity_id, after)
+  values (public.current_shop_id(), auth.uid(), 'deliver_on_credit', 'devices', p_device, jsonb_build_object('due', due, 'route', route));
+end $$;
+revoke execute on function public.deliver_on_credit(uuid, text, text, text) from public, anon;
+grant execute on function public.deliver_on_credit(uuid, text, text, text) to authenticated;
+
+create or replace function public.proof_caps() returns jsonb
+language sql stable set search_path = public as $$ select jsonb_build_object('schema', true, 'rpc', true, 'remote', true) $$;
+
+-- load_demo: (src: 0104_cash_shifts.sql) + أجهزة التجربة من غير إثبات
+create or replace function public.load_demo() returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  s uuid := public.current_shop_id();
+  cash uuid; sup uuid := gen_random_uuid();
+  screen uuid := gen_random_uuid(); battery uuid := gen_random_uuid(); port uuid := gen_random_uuid();
+  cover uuid := gen_random_uuid(); glass uuid := gen_random_uuid();
+  c uuid[] := array[gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid()];
+  d uuid[] := array[gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid()];
+  st text;
+begin
+  perform public.ledger_require(array['owner']::public.app_role[]);
+  if public.demo_state() <> 'none' then raise exception 'E_DEMO_USED'; end if;
+  -- محل جديد فاضي بس (عشان التجربة ما تتلخبطش مع شغل حقيقي)
+  if exists (select 1 from public.devices where shop_id = s) or exists (select 1 from public.customers where shop_id = s)
+     or exists (select 1 from public.items where shop_id = s) or exists (select 1 from public.journal_entries where shop_id = s) then
+    raise exception 'E_DEMO_NOT_EMPTY';
+  end if;
+  perform set_config('app.no_shift', 'on', true);  -- 0104: محل جديد لسه من غير ورديات
+  perform set_config('app.no_proof', 'on', true);
+  select id into cash from public.accounts where shop_id = s and code = 'cash_cash' and deleted_at is null;
+  perform public.owner_capital(gen_random_uuid(), cash, 2000000, 'رأس مال تجريبي');
+
+  insert into public.suppliers(id, shop_id, name, phone) values (sup, s, 'مورد قطع الغيار (تجربة)', '01000000901');
+  insert into public.items(id, shop_id, kind, name, sale_price) values
+    (screen, s, 'part', 'شاشة Samsung A52 (تجربة)', 150000), (battery, s, 'part', 'بطارية iPhone 11 (تجربة)', 90000),
+    (port, s, 'part', 'سوكت شحن Type-C (تجربة)', 25000), (cover, s, 'accessory', 'جراب سيليكون (تجربة)', 15000),
+    (glass, s, 'accessory', 'سكرينة زجاج (تجربة)', 10000);
+  perform public.record_purchase(gen_random_uuid(), sup, jsonb_build_array(
+    jsonb_build_object('item', screen, 'qty', 4, 'unit_cost', 90000), jsonb_build_object('item', battery, 'qty', 5, 'unit_cost', 45000),
+    jsonb_build_object('item', port, 'qty', 10, 'unit_cost', 8000), jsonb_build_object('item', cover, 'qty', 20, 'unit_cost', 5000),
+    jsonb_build_object('item', glass, 'qty', 30, 'unit_cost', 2500)), cash, 'شرا تجريبي');
+
+  insert into public.customers(id, shop_id, name, phone, area) values
+    (c[1], s, 'أحمد التجربة', '01000000001', 'المعادي'), (c[2], s, 'منى التجربة', '01000000002', 'مدينة نصر'),
+    (c[3], s, 'كريم التجربة', '01000000003', 'الدقي'), (c[4], s, 'سارة التجربة', '01000000004', 'شبرا');
+  insert into public.devices(id, shop_id, customer_id, brand, model, issue, accessories) values
+    (d[1], s, c[1], 'Samsung', 'Galaxy A52', 'الشاشة مكسورة واللمس مش شغال', array['charger']),
+    (d[2], s, c[2], 'Apple', 'iPhone 11', 'البطارية بتفصل بسرعة', array[]::text[]),
+    (d[3], s, c[3], 'Xiaomi', 'Redmi Note 12', 'مش بيشحن', array['case']),
+    (d[4], s, c[4], 'Oppo', 'A57', 'الكاميرا الخلفية مش بتفتح', array[]::text[]),
+    (d[5], s, c[1], 'Realme', 'C55', 'الصوت واطي في المكالمات', array[]::text[]);
+  insert into public.device_costs(shop_id, device_id, estimated_cost) values
+    (s, d[1], 250000), (s, d[2], 150000), (s, d[3], 60000), (s, d[4], 120000), (s, d[5], 40000);
+
+  -- جهاز 1: اتصلح بشاشة واتسلّم واتدفع
+  foreach st in array array['inspecting', 'in_repair'] loop update public.devices set status = st::public.device_status where id = d[1]; end loop;
+  perform public.use_part(gen_random_uuid(), d[1], screen, 1);
+  foreach st in array array['repaired', 'ready'] loop update public.devices set status = st::public.device_status where id = d[1]; end loop;
+  update public.device_costs set final_cost = 250000 where device_id = d[1];
+  perform public.record_payment(gen_random_uuid(), c[1], cash, 250000, d[1]);
+  update public.devices set status = 'delivered' where id = d[1];
+  -- جهاز 2: بطارية واتصلح وجاهز، ودفع عربون
+  foreach st in array array['inspecting', 'in_repair'] loop update public.devices set status = st::public.device_status where id = d[2]; end loop;
+  perform public.use_part(gen_random_uuid(), d[2], battery, 1);
+  foreach st in array array['repaired', 'ready'] loop update public.devices set status = st::public.device_status where id = d[2]; end loop;
+  update public.device_costs set final_cost = 150000 where device_id = d[2];
+  perform public.record_payment(gen_random_uuid(), c[2], cash, 50000, d[2]);
+  -- جهاز 3: جاري الصيانة، وجهاز 4: مستني موافقة العميل، وجهاز 5: لسه مستلم
+  foreach st in array array['inspecting', 'in_repair'] loop update public.devices set status = st::public.device_status where id = d[3]; end loop;
+  foreach st in array array['inspecting', 'awaiting_approval'] loop update public.devices set status = st::public.device_status where id = d[4]; end loop;
+  -- بيع إكسسوارات
+  perform public.record_sale(gen_random_uuid(), jsonb_build_array(jsonb_build_object('item', cover, 'qty', 2, 'price', 15000), jsonb_build_object('item', glass, 'qty', 3, 'price', 10000)), cash);
+
+  -- كل اللي اتعمل في العملية دي (نفس الوقت بالظبط) = بيانات تجربة
+  insert into public.demo_rows(shop_id, entity, row_id)
+  select s, 'journal_entries', id from public.journal_entries where shop_id = s and created_at = now()
+  union all select s, 'customers', unnest(c)
+  union all select s, 'devices', unnest(d)
+  union all select s, 'items', unnest(array[screen, battery, port, cover, glass])
+  union all select s, 'suppliers', sup;
+  perform set_config('app.no_shift', '', true);
+  perform set_config('app.no_proof', '', true);
+end $$;
+$m0107$;
+  insert into public.app_migrations(version, how) values ('0107_delivery_transaction.sql', 'applied');
+  raise notice 'applied %', '0107_delivery_transaction.sql';
 end $run$;
 commit;
 

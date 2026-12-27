@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { activateInvite, afterSplash, noHorizontalScroll, prefs, registerShop, uniq } from './helpers';
+import { activateInvite, afterSplash, noHorizontalScroll, prefs, registerShop, uniq, sign } from './helpers';
 
 async function invite(page: Page, name: string, email: string) {
   await page.goto('/#/users');
@@ -41,6 +41,7 @@ test('المرحلة 4: مسار IC بين فنيين بالترتيب ← نف�
   await expect(page.getByLabel('نوع العطل (المسار)').locator('option:checked')).toHaveText('شحن أو IC أو شبكة');
   await page.getByRole('radio', { name: 'عاجل' }).click();
   await page.getByLabel('المدة المتوقعة').fill('٢');
+  await sign(page);
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
   await page.getByRole('button', { name: 'فتح الجهاز' }).click();

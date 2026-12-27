@@ -149,4 +149,35 @@ d('استكمال المواصفات', () => {
     await as(rec, `insert into devices(id, customer_id, brand, model, issue, intake_signature) values ($1, $2, 'a', 'b', 'c', 'data:image/png;base64,iVBORw0KGgo=')`, [x, cust]);
     expect((await as(rec, `select intake_signature from devices where id = $1`, [x])).rows[0].intake_signature).toMatch(/^data:image\/png/);
   });
+
+  it('إثبات الاستلام (0106 و0107): واحد بالظبط، والاسم في الجدول المقفول، وما بيتغيّرش بعد التسجيل', async () => {
+    const SIG = 'data:image/png;base64,iVBORw0KGgo=';
+    const add = async (sig: string | null, route: string | null, name: string | null = null, u = rec) => {
+      const x = id();
+      await as(u, `insert into devices(id, customer_id, brand, model, issue, intake_signature, intake_attestation, intake_attestation_name) values ($1, $2, 'a', 'b', 'c', $3, $4, $5)`, [x, cust, sig, route, name]);
+      return x;
+    };
+    const row = async (x: string) => (await admin('select intake_signature sig, intake_attestation route, intake_attestation_name raw from devices where id = $1', [x])).rows[0];
+    await db.query(`set app.no_proof = ''`);
+    try {
+      await expect(add(null, null)).rejects.toThrow(/E_SIGNATURE_REQUIRED/);
+      await expect(add(null, 'typed', 'س')).rejects.toThrow(/E_SIGNATURE_REQUIRED/);
+      await expect(add(null, 'remote')).rejects.toThrow(/E_SIGNATURE_REQUIRED/);
+      await expect(add(SIG, 'typed', 'حسن محمود')).rejects.toThrow(/E_PROOF_CONFLICT/);
+      await expect(add(SIG, 'drawn', 'حسن محمود')).rejects.toThrow(/E_PROOF_CONFLICT/);
+      // إثبات تسليم مزروع مع الاستلام
+      await expect(as(rec, `insert into devices(id, customer_id, brand, model, issue, intake_signature, delivery_signature) values ($1, $2, 'a', 'b', 'c', $3, $3)`, [id(), cust, SIG])).rejects.toThrow(/E_NOT_DELIVERED/);
+      expect(await row(await add(SIG, null))).toEqual({ sig: SIG, route: 'drawn', raw: null });
+      expect(await row(await add(SIG, 'remote'))).toEqual({ sig: SIG, route: 'remote', raw: null });
+      const x = await add(null, 'typed', 'حسن محمود');
+      expect(await row(x)).toEqual({ sig: null, route: 'typed', raw: null });
+      expect((await as(rec, 'select kind, name from device_proof_names where device_id = $1', [x])).rows).toEqual([{ kind: 'intake', name: 'حسن محمود' }]);
+      expect((await as(tech, 'select name from device_proof_names where device_id = $1', [x])).rows).toEqual([]);
+      for (const change of [`intake_signature = '${SIG}'`, `intake_attestation = null`, `intake_attestation_name = 'حد تاني'`]) await expect(as(owner, `update devices set ${change} where id = $1`, [x]), change).rejects.toThrow(/E_RECEIPT_IMMUTABLE/);
+      // باقي التعديلات شغالة عادي
+      await as(rec, `update devices set issue = 'شاشة وبطارية' where id = $1`, [x]);
+    } finally {
+      await db.query('reset app.no_proof');
+    }
+  });
 });

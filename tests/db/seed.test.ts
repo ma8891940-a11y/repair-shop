@@ -17,6 +17,9 @@ describe.skipIf(!url)('البيانات التجريبية', () => {
   beforeAll(async () => {
     db = new pg.Client({ connectionString: url });
     await db.connect();
+    // القواعد زي الحقيقي: الملف نفسه لازم يقفلها لنفسه
+    await db.query(`set app.no_shift = ''`);
+    await db.query(`set app.no_proof = ''`);
     real = (await db.query(`select to_regclass('auth.identities') is not null as ok`)).rows[0].ok;
   });
   afterAll(async () => db?.end());

@@ -1,17 +1,5 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
-import { prefs, quickIntake, registerShop, uniq } from './helpers';
-
-async function sign(page: Page, area: Locator) {
-  await area.scrollIntoViewIfNeeded();
-  // hover بيستنى الديالوج يخلص حركة الفتح ويثبت، وإلا الدوسة بتقع بره وRadix بيقفله
-  await area.hover();
-  const box = (await area.boundingBox())!;
-  const at = (x: number, y: number) => page.mouse.move(box.x + Math.min(x, box.width - 10), box.y + Math.min(y, box.height - 10));
-  await at(20, 20);
-  await page.mouse.down();
-  for (let i = 1; i <= 8; i++) await at(20 + i * 15, 20 + (i % 2) * 25);
-  await page.mouse.up();
-}
+import { expect, test } from '@playwright/test';
+import { prefs, quickIntake, registerShop, uniq, sign } from './helpers';
 
 test('C2: قالب فحص Samsung فيه بند جديد ← الجهاز بياخده لوحده ← ورقة الفحص المطبوعة بالبند ← توقيع التسليم على الفاتورة وورقة الفحص', async ({ page }, info) => {
   test.setTimeout(150_000);
@@ -66,7 +54,7 @@ test('C2: قالب فحص Samsung فيه بند جديد ← الجهاز بيا
   await page.getByRole('button', { name: 'تم التسليم', exact: true }).click();
   const dlg = page.getByRole('dialog');
   await expect(dlg.getByTestId('deliver-signature')).toBeVisible();
-  await sign(page, dlg.getByLabel('مكان التوقيع'));
+  await sign(page);
   await dlg.getByRole('button', { name: 'تأكيد' }).click();
   // (رسايل "الحالة اتغيّرت" القديمة لسه ظاهرة: بنستنى رسالة التسليم نفسها)
   await expect(page.getByText('الحالة اتغيّرت: تم التسليم').first()).toBeVisible();
@@ -74,6 +62,7 @@ test('C2: قالب فحص Samsung فيه بند جديد ← الجهاز بيا
   // الفاتورة وورقة الفحص فيهم توقيع التسليم
   await page.goto(dev.replace('/devices/', '/print/invoice/'));
   await expect(page.getByTestId('invoice-signature').locator('img')).toBeVisible();
+  await expect(page.getByTestId('invoice-signature')).toContainText('توقيع العميل على شاشة المحل');
   await page.goto(dev.replace('/devices/', '/print/checklist/'));
   await expect(page.getByTestId('checklist-sign-delivery').locator('img')).toBeVisible();
 });

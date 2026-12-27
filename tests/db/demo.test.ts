@@ -45,6 +45,8 @@ d('C7: البيانات التجريبية', () => {
   beforeAll(async () => {
     db = new pg.Client({ connectionString: url });
     await db.connect();
+    // إثبات العميل إلزامي زي الحقيقي: التحميل لازم ينجح معاه (0107)
+    await db.query(`set app.no_proof = ''`);
     owner = await user(`od-${tag}@t.test`);
     other = await user(`xd-${tag}@t.test`);
     await as(owner, `select bootstrap_account('صاحب', 'محل التجربة')`);

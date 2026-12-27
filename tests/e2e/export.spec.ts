@@ -62,13 +62,13 @@ test('التصدير: الأجهزة والعملاء وكشف الحساب بن
   expect(d.rows[0]).toContain('عميل أول');
   expect(x.rows.some((r) => String(r[0] ?? '').includes('عميل أول') && String(r[0]).startsWith('البحث'))).toBe(true);
 
-  // 2) العملاء: المدفوع رقم (مش نص)، وسطر الإجمالي بمعادلة SUM
+  // 2) العملاء: إجمالي المسلَّم رقم (مش نص)، وسطر الإجمالي بمعادلة SUM
   await page.goto('/#/customers');
   await expect(page.getByText('عميل تاني').first()).toBeVisible();
   x = await downloadXlsx(page, 'customers-export');
   d = dataRows(x, 'العميل');
   expect(d.rows).toHaveLength(2);
-  const spent = d.head.indexOf('المدفوع');
+  const spent = d.head.indexOf('إجمالي المسلَّم');
   const devs = d.head.indexOf('الأجهزة');
   expect(d.rows.every((r) => typeof r[spent] === 'number')).toBe(true);
   expect(d.total?.[devs]).toBe(2);

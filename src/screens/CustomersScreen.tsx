@@ -29,6 +29,7 @@ import { ExportMenu } from '../app/exporting';
 import { PortalPanel } from '../app/portal/PortalPanel';
 import { CustomersImportDialog } from '../app/CustomersImportDialog';
 import { usePerms } from '../app/perms';
+import { rpc } from '../app/ledgerApi';
 import { CustomerDebtBanner } from '../app/CustomerDebtBanner';
 
 interface CustomerRow {
@@ -52,12 +53,13 @@ export function CategoryBadge({ c }: { c: CustomerCategory }) {
   return <span className={cn('inline-flex h-5 items-center rounded-full border px-2 text-2xs font-medium', catTone[c])}>{t(`customers.categories.${c}`)}</span>;
 }
 
-/** قائمة العملاء: كل عميل بعدد أجهزته وإجمالي المدفوع وتصنيفه */
+/** قائمة العملاء: كل عميل بعدد أجهزته، وإجمالي الأجهزة اللي اتسلّمت، واللي عليه (لصاحب صلاحية العملاء، زي تنبيه "عليه فلوس")، وتصنيفه */
 export function CustomersScreen() {
   const { t } = useTranslation();
   const f = useFormat();
   const { shop } = useMe();
-  const { can } = usePerms();
+  const { can, grant } = usePerms();
+  const seesOwed = grant('customers');
   const [importing, setImporting] = useState(false);
   const navigate = useNavigate();
   const [q, setQ] = useState('');
@@ -74,7 +76,12 @@ export function CustomersScreen() {
     const [c, d] = await Promise.all([cq, supabase.from('devices_list').select('customer_id, final_cost, status, received_at').is('deleted_at', null).limit(5000)]);
     return { customers: must(c) as CustomerRow[], devices: must(d) as Pick<DeviceListRow, 'customer_id' | 'final_cost' | 'status' | 'received_at'>[] };
   }, [deb]);
-  useLiveRefresh(reload);
+  // الدين الفعلي من الدفتر (customers_owed، نفس حساب تنبيه "عليه فلوس")، مرة واحدة للقايمة كلها. لو فشل: "—" مش صفر
+  const { data: owed, reload: reloadOwed } = useLoad(async () => (seesOwed ? new Map((await rpc<{ customer_id: string; debt: number }[]>('customers_owed')).map((m) => [m.customer_id, Number(m.debt)])) : null), [seesOwed]);
+  useLiveRefresh(() => {
+    reload();
+    reloadOwed();
+  });
 
   const stats = useMemo(() => {
     const m = new Map<string, { devices: number; spent: number; last: string | null }>();
@@ -161,9 +168,11 @@ export function CustomersScreen() {
           <ul className="divide-y divide-glass-border">
             {data!.customers.map((c, i) => {
               const s = stats.get(c.id) ?? { devices: 0, spent: 0, last: null };
+              // shortcut: السيرفر بيرجّع 1000 صف بالكتير، فبعدها اللي مش في الرد "—" مش صفر. لو محل وصل لكده: صفحات
+              const debt = owed && (owed.get(c.id) ?? (owed.size < 1000 ? 0 : null));
               return (
                 <motion.li key={c.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: Math.min(i, 15) * 0.015 }}>
-                  <button type="button" onClick={() => navigate(`/customers/${c.id}`)} className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-start text-sm transition-colors hover:bg-raised/50 sm:grid-cols-[minmax(0,1.4fr)_120px_80px_120px_110px]">
+                  <button type="button" onClick={() => navigate(`/customers/${c.id}`)} className={cn('grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-start text-sm transition-colors hover:bg-raised/50 sm:grid-cols-[minmax(0,1.4fr)_120px_80px_120px_110px]', seesOwed && 'lg:grid-cols-[minmax(0,1.4fr)_110px_48px_120px_120px_100px]')}>
                     <div className="min-w-0">
                       <div className="truncate font-medium text-fg">
                         <bdi>{c.name}</bdi>
@@ -177,8 +186,10 @@ export function CustomersScreen() {
                     </div>
                     <CategoryBadge c={c.category} />
                     <span className="num hidden text-fg-2 sm:block">{f.number(s.devices)}</span>
-                    <span className="num hidden text-fg-2 sm:block">
-                      {f.money(s.spent)} <span className="font-sans text-2xs text-fg-3">{f.currency(shop.currency)}</span>
+                    {/* الموبايل: سطر تاني فيه الرقمين. وسط: فوق بعض في نفس العمود. الكمبيوتر: كل رقم في عمود */}
+                    <span className="col-span-2 grid grid-cols-2 gap-x-3 gap-y-1 sm:col-span-1 sm:grid-cols-1 lg:contents">
+                      <Amount label={t('customers.cols.spent')} value={f.money(s.spent)} currency={f.currency(shop.currency)} testid="customer-delivered" />
+                      {seesOwed && <Amount label={t('customers.cols.owed')} value={debt == null ? t('common.none') : f.money(debt)} currency={debt == null ? '' : f.currency(shop.currency)} tone={debt ? 'text-warn' : undefined} testid="customer-owed" />}
                     </span>
                     <span className="hidden text-xs text-fg-3 sm:block">{s.last ? f.date(s.last) : t('common.none')}</span>
                   </button>
@@ -192,7 +203,17 @@ export function CustomersScreen() {
   );
 }
 
-/** ملف العميل: بياناته، وتصنيفه، وأجهزته السابقة، وإجمالي اللي دفعه */
+/** مبلغ بعنوانه (القايمة من غير سطر عناوين) */
+function Amount({ label, value, currency, tone = 'text-fg-2', testid }: { label: string; value: string; currency: string; tone?: string; testid: string }) {
+  return (
+    <span className="min-w-0" data-testid={testid}>
+      <span className="block text-2xs text-fg-3">{label}</span>
+      <span className={cn('num', tone)}>{value}</span> <span className="text-2xs text-fg-3">{currency}</span>
+    </span>
+  );
+}
+
+/** ملف العميل: بياناته، وتصنيفه، وأجهزته السابقة، وإجمالي الأجهزة اللي اتسلّمت */
 export function CustomerProfileScreen() {
   const { id = '' } = useParams();
   const { t } = useTranslation();
