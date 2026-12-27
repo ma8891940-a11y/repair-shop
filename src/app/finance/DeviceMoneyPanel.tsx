@@ -210,12 +210,13 @@ export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCos
       )}
       <Dialog
         open={creditOpen}
-        onOpenChange={(v) => !v && closeCredit()}
+        // ما بتتقفلش والتسليم شغال: "إلغاء" ما بيوقفش اللي اتبعت للسيرفر
+        onOpenChange={(v) => !v && !crediting && closeCredit()}
         title={t('money.creditTitle')}
         description={t('money.creditText')}
         footer={
           <>
-            <Button variant="ghost" onClick={closeCredit}>
+            <Button variant="ghost" disabled={crediting} onClick={closeCredit}>
               {t('common.cancel')}
             </Button>
             <Button variant="primary" needsNet loading={crediting} disabled={!creditSig} onClick={() => void credit()} data-testid="credit-confirm">

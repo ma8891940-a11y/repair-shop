@@ -1754,6 +1754,7 @@
     "errDiscount": "Must be 0 to 100"
   },
   "signature": {
+    "kept": "This device already has a delivery signature, which can't change. The new one was not saved",
     "title": "Customer signature",
     "text": "The customer signs to accept the device condition and the receipt terms. It appears on the receipt.",
     "area": "Signature area",

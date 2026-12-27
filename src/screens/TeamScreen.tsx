@@ -206,11 +206,11 @@ export function TeamScreen() {
                         </Button>
                       )}
                       {u.role === 'reception' && !u.deleted_at && (
-                        <span title={t('team.canCorrectHint')} data-testid="can-correct">
+                        <span className="shrink-0" title={t('team.canCorrectHint')} data-testid="can-correct">
                           <Checkbox checked={!!u.can_correct} onChange={(v) => void setCorrect(u, v)} label={<span className="text-xs text-fg-2">{t('team.canCorrect')}</span>} />
                         </span>
                       )}
-                      <span className={cn('rounded-full border px-2 py-0.5 text-2xs', u.deleted_at ? 'border-[color-mix(in_srgb,var(--danger)_35%,transparent)] text-danger' : 'border-[color-mix(in_srgb,var(--ok)_35%,transparent)] text-ok')}>
+                      <span className={cn('shrink-0 rounded-full border px-2 py-0.5 text-2xs', u.deleted_at ? 'border-[color-mix(in_srgb,var(--danger)_35%,transparent)] text-danger' : 'border-[color-mix(in_srgb,var(--ok)_35%,transparent)] text-ok')}>
                         {u.deleted_at ? t('team.suspended') : t('team.active')}
                       </span>
                       {u.id !== me.id &&

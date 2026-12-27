@@ -43,8 +43,14 @@ test('التسليم بالآجل: دوسة واحدة ما بتسلّمش، و�
   await registerShop(page, uniq('credit'), 'محل الآجل');
   const { id } = await readyDevice(page, 'عميل الآجل', '1500', '500');
 
-  await page.getByRole('button', { name: 'تسليم بالآجل' }).click();
+  // التسليم العادي اترفض الأول: رسالته لازم تختفي بعد التسليم بالآجل
   const dlg = page.getByRole('dialog');
+  await page.getByRole('button', { name: 'تم التسليم', exact: true }).click();
+  await confirmDelivery(page);
+  await expect(dlg.getByText('لازم الجهاز يتدفع بالكامل قبل التسليم')).toBeVisible();
+  await dlg.getByRole('button', { name: 'إلغاء' }).click();
+
+  await page.getByRole('button', { name: 'تسليم بالآجل' }).click();
   await expect(dlg.getByTestId('credit-due')).toContainText('1,000');
   const confirm = dlg.getByTestId('credit-confirm');
   await expect(confirm).toBeDisabled();
@@ -60,9 +66,15 @@ test('التسليم بالآجل: دوسة واحدة ما بتسلّمش، و�
   await expect(confirm).toBeDisabled();
 
   // السيرفر رفض: النافذة بتفضل مفتوحة بالسبب، ومفيش توقيع بيتسجل
-  await page.route('**/rest/v1/rpc/deliver_on_credit', (r) => r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ code: 'P0001', message: 'E_FORBIDDEN' }) }));
+  await page.route('**/rest/v1/rpc/deliver_on_credit', async (r) => {
+    await new Promise((ok) => setTimeout(ok, 1500));
+    await r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ code: 'P0001', message: 'E_FORBIDDEN' }) });
+  });
   await sign(page, pad);
   await confirm.click();
+  // والعملية شغالة: لا "إلغاء" ولا Esc بيقفلوا النافذة
+  await expect(dlg.getByRole('button', { name: 'إلغاء' })).toBeDisabled();
+  await page.keyboard.press('Escape');
   await expect(dlg.getByRole('alert')).toBeVisible();
   expect(await device(id)).toEqual({ status: 'ready', delivery_signature: null });
   await page.unroute('**/rest/v1/rpc/deliver_on_credit');
@@ -73,6 +85,9 @@ test('التسليم بالآجل: دوسة واحدة ما بتسلّمش، و�
   await expect(page.getByText('اتسلّم بالآجل، والباقي اتسجل دين على العميل')).toBeVisible();
   await expect(page.getByText('الحالة اتغيّرت: تم التسليم').first()).toBeVisible();
   await expect(dlg).toHaveCount(0);
+  await expect(page.getByText('لازم الجهاز يتدفع بالكامل قبل التسليم')).toHaveCount(0);
+  // نفس اللي بيحصل بعد التسليم العادي: زرار رسالة العميل
+  await expect(page.getByRole('button', { name: 'ابعت للعميل' }).first()).toBeVisible();
   const d = await device(id);
   expect(d.status).toBe('delivered');
   expect(d.delivery_signature).toMatch(/^data:image\/png;base64,/);
@@ -95,13 +110,13 @@ test('قايمة العملاء: "إجمالي المسلَّم" و"عليه" ك
     await db.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: uid, role: 'authenticated' })]);
     await db.query('set local role authenticated');
     await db.query('select deliver_on_credit($1)', [id]);
+    // جهاز تاني مفتوح لنفس العميل: ما بيغيّرش الرقمين
+    await db.query(`insert into devices(id, customer_id, brand, model, issue) select gen_random_uuid(), customer_id, 'Samsung', 'A15', 'شاحن' from devices where id = $1`, [id]);
     await db.query('commit');
   } finally {
     await db.end();
   }
 
-  // جهاز تاني مفتوح لنفس العميل: ما بيغيّرش الرقمين
-  await sql(`insert into devices(id, shop_id, customer_id, brand, model, issue) select gen_random_uuid(), shop_id, customer_id, 'Samsung', 'A15', 'شاحن' from devices where id = $1`, [id]);
   await page.goto('/#/customers');
   await page.reload();
   await afterSplash(page);

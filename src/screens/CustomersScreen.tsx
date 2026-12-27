@@ -168,7 +168,8 @@ export function CustomersScreen() {
           <ul className="divide-y divide-glass-border">
             {data!.customers.map((c, i) => {
               const s = stats.get(c.id) ?? { devices: 0, spent: 0, last: null };
-              const debt = owed && (owed.get(c.id) ?? 0);
+              // shortcut: السيرفر بيرجّع 1000 صف بالكتير، فبعدها اللي مش في الرد "—" مش صفر. لو محل وصل لكده: صفحات
+              const debt = owed && (owed.get(c.id) ?? (owed.size < 1000 ? 0 : null));
               return (
                 <motion.li key={c.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: Math.min(i, 15) * 0.015 }}>
                   <button type="button" onClick={() => navigate(`/customers/${c.id}`)} className={cn('grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-start text-sm transition-colors hover:bg-raised/50 sm:grid-cols-[minmax(0,1.4fr)_120px_80px_120px_110px]', finance && 'lg:grid-cols-[minmax(0,1.4fr)_110px_48px_120px_120px_100px]')}>

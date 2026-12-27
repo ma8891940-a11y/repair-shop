@@ -178,10 +178,13 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
   /** بعد ما الحالة اتغيّرت فعلًا. التسليم العادي والتسليم بالآجل بيعدّوا من هنا الاتنين */
   async function changed(to: DeviceStatus, signature: string | null = null) {
     setLocalStatus(null);
+    // رفض قديم (مثلًا "لازم يتدفع") ما يفضلش ظاهر بعد ما التسليم بالآجل نجح
+    setErr(null);
     if (to === 'delivered' && signature) {
       // التوقيع بيتكتب مرة واحدة: لو فيه توقيع قديم (تسليم بعد مرتجع ضمان) بيفضل زي ما هو
-      const sg = await supabase.from('devices').update({ delivery_signature: signature }).eq('id', id).is('delivery_signature', null);
+      const sg = await supabase.from('devices').update({ delivery_signature: signature }).eq('id', id).is('delivery_signature', null).select('id');
       if (sg.error) toast({ tone: 'warn', title: errorMessage(sg.error) });
+      else if (!sg.data.length) toast({ tone: 'warn', title: t('signature.kept') });
     }
     // التسليم: فاتورة التسليم الورقية (لو متعلّمة في الإعدادات ← الطباعة)
     if (to === 'delivered' && readPrint(shop.extras).deliveryPaper) {
@@ -496,12 +499,13 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
       <WhatsAppDialog open={wa} onOpenChange={setWa} target={target} initial={waInitial} />
       <Dialog
         open={confirmDeliver}
-        onOpenChange={(v) => !v && closeDeliver()}
+        // ما بتتقفلش والتسليم شغال: "إلغاء" ما بيوقفش اللي اتبعت للسيرفر
+        onOpenChange={(v) => !v && !busy && closeDeliver()}
         title={t('detail.deliverTitle')}
         description={t('detail.deliverText')}
         footer={
           <>
-            <Button variant="ghost" onClick={closeDeliver}>
+            <Button variant="ghost" disabled={busy} onClick={closeDeliver}>
               {t('common.cancel')}
             </Button>
             <Button variant="primary" needsNet loading={busy} disabled={!deliverSig} onClick={() => void change('delivered')}>
