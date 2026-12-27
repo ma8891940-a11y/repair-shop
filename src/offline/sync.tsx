@@ -44,6 +44,12 @@ async function insertOnce(table: string, row: Record<string, unknown>, branch?: 
   if (error && !isDuplicate(error)) throw error;
 }
 
+/** القاعدة أقدم من 0106: ما تعرفش عمود الإثبات. ده السبب الوحيد اللي الإثبات بيتشال عشانه */
+const noProofColumn = (e: unknown) => {
+  const { code, message } = e as { code?: string; message?: string };
+  return code === 'PGRST204' && /'intake_attestation(_name)?'/.test(message ?? '');
+};
+
 /** تنفيذ عملية من الطابور على السيرفر */
 export async function runItem(item: OutboxItem): Promise<RunResult> {
   const p = item.payload;
@@ -71,7 +77,14 @@ export async function runItem(item: OutboxItem): Promise<RunResult> {
           if (ex && ex.id !== c.id) device.customer_id = ex.id;
         } else if (error) throw error;
       }
-      await insertOnce('devices', device, item.branch);
+      try {
+        await insertOnce('devices', device, item.branch);
+      } catch (e) {
+        if (!noProofColumn(e)) throw e;
+        delete device.intake_attestation;
+        delete device.intake_attestation_name;
+        await insertOnce('devices', device, item.branch);
+      }
       await insertOnce('device_costs', p.cost as Record<string, unknown>, item.branch);
       if (p.check) await insertOnce('device_checks', p.check as Record<string, unknown>, item.branch);
       const dev = p.device as { id: string };

@@ -13,6 +13,7 @@ State (24 Dec 2026): no open pull requests, before the item 5 PR and this board 
 6. Remove the AI assistant, the videos and the community. Screens done (#130). Database leftovers: 0102 in its own PR (claude/drop-unused-modules), waiting for the owner's merge, then run supabase/upgrade/upgrade_part_10.sql.
 7. Delivery proof, stage order, IMEI and early cheques. Delivery proof: in its own PR (claude/review-fixes-20261226, #148), migrations 0106 and 0107, waiting for the owner's merge, then run supabase/upgrade/upgrade_part_13.sql and after it upgrade_part_14.sql. Stage order, IMEI and early cheques: not started.
     - What changed: intake and delivery each need exactly one proof (typed name, signature on the shop screen, or signature on the customer's own phone by QR), checked by the database; delivery and its proof are saved together; the typed name sits in a locked table technicians cannot read; the route is printed; reception sees "عليه" in the customers list.
+    - Offline intake proof (offline brief 0.1): in its own PR (claude/offline-intake-proof), no SQL. A queued intake always carries its proof route (and the typed name); the sync drops the two proof columns only when the database says they do not exist (PGRST204).
 8. Sticker designer: the new default, the reset, and the update prompt.
 9. Phone screens, Arabic text, dates, and the demo checkbox.
 10. The six icons that no part type can use.
