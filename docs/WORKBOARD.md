@@ -18,9 +18,11 @@ State (24 Dec 2026): no open pull requests, before the item 5 PR and this board 
 10. The six icons that no part type can use.
 11. Warranty: search, duration, alert, repeat faults.
 12. Finance and shifts, phase one only. In progress in its own PR (claude/cash-shifts, migration 0104): waiting for the owner's merge, then run supabase/upgrade/upgrade_part_11.sql right away.
+    - Financial screen labels: in their own PR (claude/finance-labels, after #148), no SQL. The equation terms are named net assets and net liabilities and marked as shop-wide when a branch is selected; the net worth card is named after the branch; no amounts changed.
 13. The public tracking page: a random token only, and only this ticket's own money. In its own PR (claude/tracking-token), migration 0105, waiting for the owner's merge, then run supabase/upgrade/upgrade_part_12.sql.
     - What changed: order number + last 4 phone digits opens nothing any more; the page shows the status with its dates, the model, and this ticket's total / paid / remaining, never the customer's name, phone, other tickets or overall debt.
-14. Forgotten devices at 30 days, and the roles gap.
+14. Forgotten devices at 30 days, and the roles gap. Forgotten devices: not started. Roles gap: in its own PR (claude/invite-roles, after #148), no SQL.
+    - What changed: the invite form offers the five preset roles by their names in the shop, plus marketing manager; a cashier, accountant or branch manager joins with that role directly; the pending invite shows the chosen role.
 15. The deal partner module.
 16. Two extra themes: labni and ramadi.
 17. Profit against cash actually collected, and "حلّل شغلي".
