@@ -127,7 +127,7 @@ export function SigningArea({ onDone, onCancel, busy, className, testid }: { onD
         >
           {t('signature.wipe')}
         </Button>
-        <span className="ms-auto flex gap-2">
+        <span className="ms-auto flex items-center gap-2">
           {onCancel && (
             <Button variant="ghost" onClick={onCancel} data-testid={`${testid}-cancel`}>
               {t('common.cancel')}
