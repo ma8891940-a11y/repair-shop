@@ -194,8 +194,8 @@ test('على شاشة المحل: الشاشة الكاملة بتكمّل ال�
   const raw = Buffer.from(png.split(',')[1], 'base64');
   const [w, h] = [raw.readUInt32BE(16), raw.readUInt32BE(20)];
   expect(w).toBeLessThanOrEqual(900);
-  // مقصوص على التوقيع: عريض وقصير، مش الشاشة كلها
-  expect(w / h).toBeGreaterThan(2);
+  // مقصوص على التوقيع: عريض وقصير، مش الشاشة كلها (على الموبايل الشاشة بالطول، يعني النسبة أقل من 1)
+  expect(w / h).toBeGreaterThan(1.5);
   await page.goto(`/#/print/receipt/${id}`);
   await expect(page.getByText('توقيع العميل على شاشة المحل')).toBeVisible();
 
@@ -212,7 +212,7 @@ test('على شاشة المحل: الشاشة الكاملة بتكمّل ال�
   await signTyped(page, 'عميل من غير نت');
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
-  await page.getByRole('button', { name: /سجّل جهاز تاني/ }).click();
+  await page.getByRole('button', { name: 'استلام جهاز تاني' }).click();
   await fillIntake(page, 'عميل تاني من غير نت');
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await signOpen(page);

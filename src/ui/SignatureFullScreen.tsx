@@ -1,5 +1,5 @@
 import * as RD from '@radix-ui/react-dialog';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Eraser } from 'lucide-react';
 import { Button } from './Button';
@@ -156,6 +156,17 @@ export function SigningArea({ onDone, onCancel, busy, className, testid }: { onD
 /** توقيع العميل على الشاشة كلها. Escape والضغط برّا ما بيقفلوهاش (توقيع العميل ما يضيعش بدوسة غلط): "إلغاء" بس */
 export function SignatureFullScreen({ open, title, onDone, onCancel }: { open: boolean; title: ReactNode; onDone: (png: string) => void; onCancel: () => void }) {
   const { i18n } = useTranslation();
+  // قبل Radix (على document): لحظة الفتح نافذة التسليم اللي تحت كانت لسه فاكرة نفسها الأعلى، فـ Escape كان بيقفلها ومعاها التوقيع
+  useLayoutEffect(() => {
+    if (!open) return;
+    const hold = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener('keydown', hold, true);
+    return () => window.removeEventListener('keydown', hold, true);
+  }, [open]);
   return (
     <RD.Root open={open}>
       <RD.Portal>
@@ -164,7 +175,6 @@ export function SignatureFullScreen({ open, title, onDone, onCancel }: { open: b
         <RD.Content
           dir={i18n.dir()}
           aria-describedby={undefined}
-          onEscapeKeyDown={(e) => e.preventDefault()}
           onPointerDownOutside={(e) => e.preventDefault()}
           onInteractOutside={(e) => e.preventDefault()}
           className="fixed inset-0 z-[70] flex flex-col gap-3 bg-bg p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] focus:outline-none sm:p-5"
