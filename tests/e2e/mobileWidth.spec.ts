@@ -101,6 +101,10 @@ for (const lang of ['ar', 'en'] as const) {
           const name = page.getByTestId('device-title');
           if (!(await name.isVisible()) || !(await name.innerText()).includes(LONG_MODEL)) note(`${w}px ${p}: اسم الجهاز مش ظاهر كله`);
           else if (await name.evaluate((el) => el.scrollWidth > el.clientWidth + 1)) note(`${w}px ${p}: اسم الجهاز مقصوص`);
+          // والاسم واخد سطر لوحده، مش عمود ضيق بيكسر الكلمة من نصها
+          const wide = (await name.boundingBox())?.width ?? 0;
+          if (wide < 140) note(`${w}px ${p}: عمود اسم الجهاز ضيق (${Math.round(wide)}px)`);
+          if (w === 390) await page.screenshot({ path: `test-results/screens/${info.project.name}-${lang}-device-header.png` });
         }
         if (p === '/#/inventory') {
           await page.getByTestId('op-sale').click();

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { afterSplash, prefs, registerShop, uniq } from './helpers';
+import { afterSplash, prefs, registerShop, uniq, sign } from './helpers';
 
 // قوائم الملء السريع في البرنامج كله: ماركة اتضافت من الاستلام بتظهر في المخزون والجرد،
 // والحذف من القايمة المنسدلة ما بيأثرش على الأجهزة القديمة، ومن غير نت بتتسجل وتتبعت بعدين
@@ -27,6 +27,7 @@ test('قوائم الملء السريع: ماركة من الاستلام ← �
   await expect(page.getByText(`اتضاف «${BRAND}» للقايمة`)).toBeVisible();
   await page.getByTestId('intake-model').fill('Phone 2');
   await page.getByLabel('العطل زي ما العميل وصفه').fill('شاشة');
+  await sign(page);
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
 

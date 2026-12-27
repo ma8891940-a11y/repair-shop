@@ -208,6 +208,24 @@ export async function activateInvite(browser: Browser, info: TestInfo, email: st
 }
 
 
+/** العميل بيوقّع: كام حركة حوالين نص المربع (hover بيستنى النافذة تثبت، وبيتأكد إن المربع مش متغطي) */
+export async function sign(page: Page, area: Locator = page.getByLabel('مكان التوقيع')) {
+  await area.scrollIntoViewIfNeeded();
+  await area.hover();
+  const b = (await area.boundingBox())!;
+  const at = (i: number) => page.mouse.move(b.x + b.width / 2 - 60 + i * 15, b.y + b.height / 2 + (i % 2 ? 15 : -10));
+  await at(0);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await at(i);
+  await page.mouse.up();
+}
+
+/** نافذة تأكيد التسليم: التوقيع مطلوب، وبعده "تأكيد" */
+export async function confirmDelivery(page: Page) {
+  await sign(page, page.getByTestId('deliver-signature').getByLabel('مكان التوقيع'));
+  await page.getByRole('button', { name: 'تأكيد' }).click();
+}
+
 /** استلام جهاز سريع، وبيرجّع رابط صفحة الجهاز */
 export async function quickIntake(page: Page, phone: string, name = 'عميل') {
   await page.goto('/#/intake');
@@ -216,6 +234,7 @@ export async function quickIntake(page: Page, phone: string, name = 'عميل') 
   await page.getByRole('button', { name: 'Samsung', exact: true }).click();
   await page.getByLabel('الموديل').fill('A35');
   await page.getByLabel('العطل زي ما العميل وصفه').fill('شاشة مكسورة');
+  await sign(page);
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
   await page.getByRole('button', { name: 'فتح الجهاز' }).click();

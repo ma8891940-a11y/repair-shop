@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { afterSplash, noHorizontalScroll, prefs, registerShop, uniq, fillAmount } from './helpers';
+import { afterSplash, noHorizontalScroll, prefs, registerShop, uniq, fillAmount, sign } from './helpers';
 
 test('المرحلة 5: النت فصل ← تغيير حالة واستلام جهاز بيتسجلوا على الجهاز ← النت رجع ← المزامنة بالترتيب ← نسخة احتياطية مشفّرة', async ({ page, context }, info) => {
   test.setTimeout(240_000);
@@ -14,6 +14,7 @@ test('المرحلة 5: النت فصل ← تغيير حالة واستلام �
   await page.getByRole('button', { name: 'Samsung', exact: true }).click();
   await page.getByLabel('الموديل').fill('A15');
   await page.getByLabel('العطل زي ما العميل وصفه').fill('حاجة غريبة');
+  await sign(page);
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
   await page.getByRole('button', { name: 'فتح الجهاز' }).click();
@@ -35,6 +36,7 @@ test('المرحلة 5: النت فصل ← تغيير حالة واستلام �
   await page.getByRole('button', { name: 'Xiaomi', exact: true }).click();
   await page.getByLabel('الموديل').fill('Note 13');
   await page.getByLabel('العطل زي ما العميل وصفه').fill('شاشة مكسورة');
+  await sign(page);
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('رقم مؤقت')).toBeVisible();
   await expect(page.getByTestId('connection')).toContainText('2');
@@ -78,6 +80,7 @@ test('الاسترجاع: نسخة من محل فيه شغل ← محل جديد
   await page.getByRole('button', { name: 'Oppo', exact: true }).click();
   await page.getByLabel('الموديل').fill('Reno 11');
   await page.getByLabel('العطل زي ما العميل وصفه').fill('مش بيشحن');
+  await sign(page);
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await page.getByRole('button', { name: 'فتح الجهاز' }).click();
   await page.getByLabel('التكلفة النهائية').fill('700');

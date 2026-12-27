@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { activateInvite, prefs, quickIntake, registerShop, uniq } from './helpers';
+import { activateInvite, prefs, quickIntake, registerShop, uniq, confirmDelivery } from './helpers';
 
 test('C5: قاعدة عمولة 30% ← الفني يشتغل على الجهاز ← التسليم ← العمولة في تقرير الفنيين ← مكافأة ← كشف حساب الفني', async ({ page, browser }, info) => {
   test.setTimeout(200_000);
@@ -42,7 +42,7 @@ test('C5: قاعدة عمولة 30% ← الفني يشتغل على الجها�
   await page.getByRole('dialog').getByRole('button', { name: 'سجّل' }).click();
   await expect(page.getByText('اتسجلت العملية')).toBeVisible();
   await page.getByRole('button', { name: 'تم التسليم', exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'تأكيد' }).click();
+  await confirmDelivery(page);
   await expect(page.getByText('الحالة اتغيّرت: تم التسليم').first()).toBeVisible();
 
   // التقرير: 1,000 × 30% = 300

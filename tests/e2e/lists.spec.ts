@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { afterSplash, noHorizontalScroll, prefs, quickIntake, registerShop, uniq } from './helpers';
+import { afterSplash, noHorizontalScroll, prefs, quickIntake, registerShop, uniq, sign } from './helpers';
 
 // البند 7: القوائم من الإعدادات، و"إضافة «...» للقائمة" من مكان الشغل، والحالات الفرعية، والحذف ما بيأثرش على القديم
 test('القوائم: ماركة جديدة ← بتظهر في الاستلام، و"إضافة للقائمة" للون، وحالة فرعية، وحذف بند من غير ما القديم يتأثر', async ({ page }, info) => {
@@ -47,6 +47,7 @@ test('القوائم: ماركة جديدة ← بتظهر في الاستلام
   await page.getByRole('button', { name: 'Nothing', exact: true }).click();
   await page.getByLabel('الموديل').fill('Phone 2');
   await page.getByLabel('العطل زي ما العميل وصفه').fill('مش بيشحن');
+  await sign(page);
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
   await page.getByRole('button', { name: 'فتح الجهاز' }).click();

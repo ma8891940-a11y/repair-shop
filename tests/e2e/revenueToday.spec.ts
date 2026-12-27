@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
-import { afterSplash, fillAmount, fillField, pickItem, prefs, quickIntake, registerShop, uniq } from './helpers';
+import { afterSplash, fillAmount, fillField, pickItem, prefs, quickIntake, registerShop, uniq, confirmDelivery } from './helpers';
 
 const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 const card = (page: Page, label: string) => page.locator('.glass').filter({ has: page.getByText(label, { exact: true }) });
@@ -39,7 +39,7 @@ test('إيراد اليوم من الدفتر: الجهاز المسلّم وا�
   await page.getByRole('dialog').getByRole('button', { name: 'سجّل' }).click();
   await expect(page.getByTestId('device-due')).toHaveText('0');
   await page.getByRole('button', { name: 'تم التسليم', exact: true }).click();
-  await page.getByRole('button', { name: 'تأكيد' }).click();
+  await confirmDelivery(page);
   await expect(page.getByRole('button', { name: 'تم التسليم', exact: true })).toHaveCount(0);
 
   // بيع جراب واحد بـ 150
