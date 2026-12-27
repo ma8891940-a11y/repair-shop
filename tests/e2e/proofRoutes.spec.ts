@@ -22,7 +22,7 @@ const size = (page: Page, info: TestInfo) => page.setViewportSize(info.project.n
 async function fillIntake(page: Page, name: string) {
   await page.goto('/#/intake');
   await page.locator('#intake-phone').fill(`010${String(Date.now()).slice(-8)}`);
-  await page.getByLabel('اسم العميل', { exact: true }).fill(name);
+  await page.getByLabel('اسم العميل').fill(name);
   await page.getByRole('button', { name: 'Samsung', exact: true }).click();
   await page.getByLabel('الموديل').fill('A35');
   await page.getByLabel('العطل زي ما العميل وصفه').fill('شاشة مكسورة');
