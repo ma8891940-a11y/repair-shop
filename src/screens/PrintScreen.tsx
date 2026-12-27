@@ -13,7 +13,7 @@ import type { PrintLayout } from '../lib/printLayout';
 import { readVat } from '../lib/vat';
 import { cn } from '../ui/cn';
 import { StickerTest } from '../app/print/StickerLabel';
-import { TicketSticker, type TicketData } from '../app/print/TicketSticker';
+import { fitFont, TicketSticker, type TicketData } from '../app/print/TicketSticker';
 import { readShopPage } from '../lib/shopPage';
 import { SAMPLE_ID, sampleDevice } from '../app/print/sample';
 import { useTranslation } from 'react-i18next';
@@ -307,9 +307,10 @@ export function PrintScreen() {
       ) : isLabel ? (
         <article className="mx-auto flex h-[28mm] w-[48mm] items-center gap-[1.5mm] overflow-hidden text-[9px] text-black" aria-label={t('label.title')} data-testid="qr-label">
           {qr ? <img src={qr} alt="" className="size-[24mm] shrink-0" data-testid="qr-img" /> : <div className="size-[24mm] shrink-0 bg-neutral-100" />}
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1 [container-type:inline-size]">
             {b?.logo_thermal ? <img src={b.logo_thermal} alt={shop.name} className="mb-0.5 h-[7mm] w-auto max-w-full object-contain" data-testid="shop-logo-thermal" /> : <div className="truncate text-[13px] font-extrabold" data-testid="shop-name-big">{shop.name}</div>}
-            <div className="font-mono text-[20px] font-bold leading-tight" dir="ltr">
+            {/* سطر واحد دايمًا: الخط بيصغر على عرض العمود (الشرطة كانت بتكسر الرقم على سطرين). 5.3mm = 20px */}
+            <div className="whitespace-nowrap font-mono font-bold leading-tight tabular-nums" style={{ fontSize: fitFont(data.d.order_no, 5.3) }} dir="ltr">
               {data.d.order_no}
             </div>
             <div className="truncate">

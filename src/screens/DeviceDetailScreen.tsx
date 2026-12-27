@@ -90,8 +90,10 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<{ msg: string; n: number } | null>(null);
   const [confirmDeliver, setConfirmDeliver] = useState(false);
-  // C2: توقيع العميل وقت التسليم (اختياري)، وبيتطبع على الفاتورة وورقة الفحص
+  // C2: توقيع العميل وقت التسليم (مطلوب)، وبيتطبع على الفاتورة وورقة الفحص
   const [deliverSig, setDeliverSig] = useState<string | null>(null);
+  // التسليم اترفض: السبب (err) بيبان جوه النافذة كمان، مش في "تغيير الحالة" بس
+  const [deliverFailed, setDeliverFailed] = useState(false);
   const [wa, setWa] = useState(false);
   const canCorrect = useCanCorrect()('devices');
   const [del, setDel] = useState(false);
@@ -166,9 +168,35 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
     }
   }
 
+  // التوقيع بيتمسح مع القفل: المربع بيتفتح فاضي، فممنوع توقيع قديم يفضل محسوب
+  function closeDeliver() {
+    setConfirmDeliver(false);
+    setDeliverSig(null);
+    setDeliverFailed(false);
+  }
+
+  /** بعد ما الحالة اتغيّرت فعلًا. التسليم العادي والتسليم بالآجل بيعدّوا من هنا الاتنين */
+  async function changed(to: DeviceStatus, signature: string | null = null) {
+    setLocalStatus(null);
+    if (to === 'delivered' && signature) {
+      // التوقيع بيتكتب مرة واحدة: لو فيه توقيع قديم (تسليم بعد مرتجع ضمان) بيفضل زي ما هو
+      const sg = await supabase.from('devices').update({ delivery_signature: signature }).eq('id', id).is('delivery_signature', null);
+      if (sg.error) toast({ tone: 'warn', title: errorMessage(sg.error) });
+    }
+    // التسليم: فاتورة التسليم الورقية (لو متعلّمة في الإعدادات ← الطباعة)
+    if (to === 'delivered' && readPrint(shop.extras).deliveryPaper) {
+      toast({ tone: 'info', title: t('print.deliveryReady'), duration: 10000, action: { label: t('print.docs.invoice'), onClick: () => navigate(`/print/invoice/${id}`) } });
+    }
+    // كل تغيير حالة بيبعت رسالة للعميل (واتساب برابط جاهز): التنبيه فيه زرار يفتح الرسالة المناسبة للحالة
+    toast({
+      tone: 'ok',
+      title: `${t('device.statusChanged')}: ${t(`status.${to}`)}`,
+      ...(target ? { duration: 8000, action: { label: t('device.notifyCustomer'), onClick: () => setWa(true) } } : {}),
+    });
+  }
+
   async function change(to: DeviceStatus) {
     if (to === 'delivered' && !confirmDeliver) return setConfirmDeliver(true);
-    setConfirmDeliver(false);
     // بدون نت: التغيير بيتسجل على الجهاز ويتبعت بعدين ("آخر تعديل بالوقت يكسب"). التسليم محتاج نت (الدفع)
     const offline = async () => {
       await sync.queue('status', crypto.randomUUID(), { device: id, status: to });
@@ -176,31 +204,19 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
       toast({ tone: 'warn', title: t('sync.queued'), description: t(`status.${to}`) });
     };
     if (!navigator.onLine && to !== 'delivered') return void offline();
-    await run(
+    const ok = await run(
       async () => {
         const r = await supabase.from('devices').update({ status: to }).eq('id', id);
         if (r.error) {
           if (shouldQueue(r.error) && to !== 'delivered') return offline();
           throw r.error;
         }
-        setLocalStatus(null);
-        if (to === 'delivered' && deliverSig) {
-          const sg = await supabase.from('devices').update({ delivery_signature: deliverSig }).eq('id', id);
-          if (sg.error) toast({ tone: 'warn', title: errorMessage(sg.error) });
-          setDeliverSig(null);
-        }
-        // التسليم: فاتورة التسليم الورقية (لو متعلّمة في الإعدادات ← الطباعة)
-        if (to === 'delivered' && readPrint(shop.extras).deliveryPaper) {
-          toast({ tone: 'info', title: t('print.deliveryReady'), duration: 10000, action: { label: t('print.docs.invoice'), onClick: () => navigate(`/print/invoice/${id}`) } });
-        }
-        // كل تغيير حالة بيبعت رسالة للعميل (واتساب برابط جاهز): التنبيه فيه زرار يفتح الرسالة المناسبة للحالة
-        toast({
-          tone: 'ok',
-          title: `${t('device.statusChanged')}: ${t(`status.${to}`)}`,
-          ...(target ? { duration: 8000, action: { label: t('device.notifyCustomer'), onClick: () => setWa(true) } } : {}),
-        });
+        await changed(to, deliverSig);
       },
     );
+    if (to !== 'delivered') return;
+    if (ok) closeDeliver();
+    else setDeliverFailed(true);
   }
 
   const d = data?.device ? { ...data.device, status: localStatus ?? data.device.status } : undefined;
@@ -287,7 +303,8 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
                 {d.order_no}
               </motion.div>
             </div>
-            <div className="min-w-0 flex-1">
+            {/* الموبايل: الاسم في سطر لوحده تحت الرقم والحالة، بدل عمود ضيق بيكسر الكلمة من نصها */}
+            <div className="order-last min-w-0 flex-1 basis-full sm:order-none sm:basis-0">
               <div className="break-words text-lg font-semibold text-fg" data-testid="device-title">
                 {d.brand} {d.model}
               </div>
@@ -301,7 +318,7 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
                 {f.dateTime(d.received_at)}
               </div>
             </div>
-            <div className="flex flex-col items-end gap-1">
+            <div className="ms-auto flex flex-col items-end gap-1">
               <StatusBadge status={d.status} />
               {d.sub_status && (
                 <span className="text-2xs text-fg-2" data-testid="device-sub-status">
@@ -383,6 +400,7 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
                   version={moneyVer}
                   branchId={d.branch_id}
                   onChanged={reload}
+                  onDelivered={(sig) => changed('delivered', sig)}
                 />
               )}
               {front && <DeviceBranchPanel device={d} onChanged={reload} />}
@@ -478,15 +496,15 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
       <WhatsAppDialog open={wa} onOpenChange={setWa} target={target} initial={waInitial} />
       <Dialog
         open={confirmDeliver}
-        onOpenChange={setConfirmDeliver}
+        onOpenChange={(v) => !v && closeDeliver()}
         title={t('detail.deliverTitle')}
         description={t('detail.deliverText')}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setConfirmDeliver(false)}>
+            <Button variant="ghost" onClick={closeDeliver}>
               {t('common.cancel')}
             </Button>
-            <Button variant="primary" needsNet loading={busy} onClick={() => void change('delivered')}>
+            <Button variant="primary" needsNet loading={busy} disabled={!deliverSig} onClick={() => void change('delivered')}>
               {t('detail.confirm')}
             </Button>
           </>
@@ -494,8 +512,19 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
       >
         <div className="flex flex-col gap-1.5" data-testid="deliver-signature">
           <span className="text-xs text-fg-2">{t('signature.delivery')}</span>
-          <SignaturePad value={deliverSig} onChange={setDeliverSig} />
+          <SignaturePad
+            value={deliverSig}
+            onChange={(v) => {
+              setDeliverSig(v);
+              setDeliverFailed(false);
+            }}
+          />
         </div>
+        {deliverFailed && err && (
+          <Alert tone="danger" className="mt-3">
+            {err.msg}
+          </Alert>
+        )}
       </Dialog>
     </div>
   );

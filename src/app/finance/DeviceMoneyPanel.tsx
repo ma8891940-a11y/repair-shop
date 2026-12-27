@@ -26,9 +26,11 @@ import { Alert, Skeleton } from '../../ui/Feedback';
 import { useToast } from '../../ui/Toast';
 import { cn } from '../../ui/cn';
 import { withMasterResult } from '../masterAsk';
+import { Dialog } from '../../ui/Dialog';
+import { SignaturePad } from '../../ui/SignaturePad';
 
 /** فلوس الجهاز (صاحب المحل والاستقبال): التكلفة، والمدفوع، والباقي، والدفعات، والتسليم بالآجل */
-export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCost, estimate, version = 0, branchId, onChanged }: { deviceId: string; customer: { id: string; name: string } | null; orderNo: string; status: DeviceStatus; finalCost: number | null | undefined; /** التكلفة المتوقعة (الاستلام): بتتعرض لحد ما تتكتب النهائية، زي الاستيكر */ estimate?: number | null; version?: number; branchId?: string; onChanged: () => void }) {
+export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCost, estimate, version = 0, branchId, onChanged, onDelivered }: { deviceId: string; customer: { id: string; name: string } | null; orderNo: string; status: DeviceStatus; finalCost: number | null | undefined; /** التكلفة المتوقعة (الاستلام): بتتعرض لحد ما تتكتب النهائية، زي الاستيكر */ estimate?: number | null; version?: number; branchId?: string; onChanged: () => void; /** الجهاز اتسلّم بالآجل: التوقيع والفاتورة ورسالة العميل زي التسليم العادي */ onDelivered: (signature: string) => Promise<void> }) {
   const { t } = useTranslation();
   const f = useFormat();
   const { profile, shop } = useMe();
@@ -58,13 +60,30 @@ export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCos
     reload();
     onChanged();
   };
+  const [creditOpen, setCreditOpen] = useState(false);
+  const [creditSig, setCreditSig] = useState<string | null>(null);
+  const [creditErr, setCreditErr] = useState<string | null>(null);
+  const [crediting, setCrediting] = useState(false);
+  function closeCredit() {
+    setCreditOpen(false);
+    setCreditSig(null);
+    setCreditErr(null);
+  }
   async function credit() {
+    if (!creditSig) return;
+    setCrediting(true);
+    setCreditErr(null);
     try {
+      // التسليم الأول، والتوقيع بعد ما ينجح بس (بيتكتب مرة واحدة وما بيتغيّرش)
       await rpc('deliver_on_credit', { p_device: deviceId });
       toast({ tone: 'ok', title: t('money.creditDone') });
+      await onDelivered(creditSig);
+      closeCredit();
       done();
     } catch (e) {
-      toast({ tone: 'danger', title: errorMessage(e) });
+      setCreditErr(errorMessage(e));
+    } finally {
+      setCrediting(false);
     }
   }
   const canDeliver = status === 'ready' || status === 'unrepairable';
@@ -181,7 +200,7 @@ export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCos
               </Button>
             )}
             {owner && canDeliver && due > 0 && (
-              <Button size="sm" variant="ghost" icon={<Truck className="size-4" />} onClick={() => void credit()}>
+              <Button size="sm" variant="ghost" icon={<Truck className="size-4" />} onClick={() => setCreditOpen(true)}>
                 {t('money.deliverCredit')}
               </Button>
             )}
@@ -189,6 +208,37 @@ export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCos
           {canDeliver && due > 0 && <p className="text-2xs text-fg-3">{t('money.mustPay', { v: `${f.money(due)} ${cur}` })}</p>}
         </div>
       )}
+      <Dialog
+        open={creditOpen}
+        onOpenChange={(v) => !v && closeCredit()}
+        title={t('money.creditTitle')}
+        description={t('money.creditText')}
+        footer={
+          <>
+            <Button variant="ghost" onClick={closeCredit}>
+              {t('common.cancel')}
+            </Button>
+            <Button variant="primary" needsNet loading={crediting} disabled={!creditSig} onClick={() => void credit()} data-testid="credit-confirm">
+              {t('money.deliverCredit')}
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <Cell label={t('money.creditDue')} value={`${f.money(due)} ${cur}`} tone="text-warn" testid="credit-due" />
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs text-fg-2">{t('signature.delivery')}</span>
+            <SignaturePad
+              value={creditSig}
+              onChange={(v) => {
+                setCreditSig(v);
+                setCreditErr(null);
+              }}
+            />
+          </div>
+          {creditErr && <Alert tone="danger">{creditErr}</Alert>}
+        </div>
+      </Dialog>
       <EditEntryDialog entry={fix?.mode === 'edit' ? fix : null} onOpenChange={(v) => !v && setFix(null)} onDone={done} />
       <ReverseDialog move={fix?.mode === 'cancel' ? { ...fix, source_type: 'payment' } : null} onOpenChange={(v) => !v && setFix(null)} onDone={done} />
       {/* نافذة الدفعة بتفضل موجودة بعد أول مرة يبان العميل (عشان أي تحديث ما يقفلهاش ويفتحها تاني باللي اتكتب ضايع) */}

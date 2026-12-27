@@ -219,6 +219,7 @@ export function IntakeScreen() {
     if (estimate.trim() && estMinor === null) e.estimate = t('intake.estimateBad');
     if (pickup && !PICKUP_OK.test(pickup)) e.pickup = t('intake.pickupBad');
     if (lockType !== 'none' && !lockValue.trim()) e.lock = t('intake.lockReq');
+    if (!signature) e.signature = t('intake.signatureReq');
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -720,10 +721,21 @@ export function IntakeScreen() {
 
           {/* 06 توقيع العميل */}
           <Panel>
-            <PanelHeader index="06" title={t('signature.title')} actions={<span className="text-2xs text-fg-3">{t('common.optional')}</span>} />
+            <PanelHeader index="06" title={t('signature.title')} />
             <div className="p-4">
               <p className="mb-2 text-xs text-fg-3">{t('signature.text')}</p>
-              <SignaturePad value={signature} onChange={setSignature} />
+              <SignaturePad
+                value={signature}
+                onChange={(v) => {
+                  setSignature(v);
+                  if (v && errors.signature) setErrors(({ signature: _old, ...rest }) => rest);
+                }}
+              />
+              {errors.signature && (
+                <p className="mt-1 text-xs text-danger" role="alert">
+                  {errors.signature}
+                </p>
+              )}
             </div>
           </Panel>
         </div>

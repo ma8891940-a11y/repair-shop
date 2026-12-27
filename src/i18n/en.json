@@ -391,6 +391,7 @@
     "issueSec": "Issue & condition",
     "issue": "Issue as the customer described it",
     "issueReq": "Describe the issue in the customer's words",
+    "signatureReq": "The customer must sign before you save",
     "quick": {
       "screen": "Broken screen",
       "battery": "Battery",
@@ -1231,7 +1232,8 @@
       "phone": "Phone",
       "area": "Area",
       "devices": "Devices",
-      "spent": "Paid",
+      "spent": "Delivered total",
+      "owed": "Owes",
       "category": "Category",
       "last": "Last visit"
     },
@@ -1248,7 +1250,7 @@
     "history": "Previous devices",
     "marketing": "Agreed to marketing messages",
     "saved": "Saved",
-    "spent": "Total paid",
+    "spent": "Delivered total",
     "visits": "Devices"
   },
   "follow": {
@@ -1710,6 +1712,9 @@
     "recordPayment": "Record payment",
     "deposit": "Deposit",
     "deliverCredit": "Deliver on credit",
+    "creditTitle": "Confirm delivery on credit",
+    "creditText": "The remainder becomes customer debt, the device is marked as delivered, and the lock is erased permanently.",
+    "creditDue": "Recorded as customer debt",
     "creditDone": "Delivered on credit; the remainder is recorded as customer debt",
     "mustPay": "The remaining {{v}} must be paid before delivery, or the owner delivers on credit.",
     "calculator": "Pricing calculator",
