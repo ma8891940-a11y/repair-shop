@@ -57,11 +57,12 @@ export function DashboardScreen() {
       return { branch: br.filter, day: today, pos };
     },
     [owner, br.filter, today, online],
-    { cacheKey: owner ? `dash-profit:${profile.id}:${br.filter ?? 'all'}` : undefined },
+    { pollMs: 120_000, cacheKey: owner ? `dash-profit:${profile.id}:${br.filter ?? 'all'}` : undefined },
   );
   // useLoad بيسيب آخر بيانات لحد ما الجديدة توصل (أو لو فشلت): رقم فرع تاني أو يوم فات ما يظهرش كأنه إيراد النهارده
   const money = br.ready && profit.data?.branch === br.filter && profit.data.day === today ? profit.data.pos : undefined;
-  const moneyLoading = !money && !profit.error && profit.stale == null;
+  // شرطة: التحميل فشل، أو نسخة الفرع ده من يوم فات. غير كده لسه بيحمّل
+  const moneyLoading = !money && !profit.error && !(profit.stale != null && profit.data?.branch === br.filter);
   // فرع الأجهزة: زي br.filter، وكمان للموظف اللي ليه فرع واحد في محل بفروع (الجهاز اللي اتبعت لفرع تاني يختفي من عنده)
   const branch = br.all.length > 1 && br.view !== 'all' ? br.view : null;
   const { data: loaded, error, reload, stale, noCache } = useLoad(
@@ -87,7 +88,11 @@ export function DashboardScreen() {
   const data = online || loaded?.branch === branch ? loaded : undefined;
   // لحد ما الفروع تتعرف: من غير ما أرقام المحل كله تظهر لحظة مكان أرقام الفرع
   const loading = !data || !br.ready;
-  const noSaved = noCache && br.ready;
+  const noSaved = noCache && br.ready && (showDevices || owner);
+  const retry = () => {
+    reload();
+    profit.reload();
+  };
 
   // تحديث لحظي: أي تغيير في الأجهزة أو الأسعار أو الحالات بيحدّث اللوحة
   useLiveRefresh(reload);
@@ -121,7 +126,7 @@ export function DashboardScreen() {
         }
       />
       {/* الأقدم من النسختين: الفلوس ممكن تكون محفوظة قبل الأجهزة */}
-      {!noSaved && <StaleNote at={money && profit.stale != null ? Math.min(profit.stale, stale ?? profit.stale) : stale} />}
+      {!noSaved && data && <StaleNote at={money && profit.stale != null ? Math.min(profit.stale, stale ?? profit.stale) : stale} />}
 
       {noSaved ? (
         <Panel data-testid="no-saved">
@@ -129,7 +134,7 @@ export function DashboardScreen() {
             icon={<CloudOff className="size-5" />}
             title={branch ? t('offline.noSavedBranch', { name: br.name(branch) }) : t('offline.noSavedTitle')}
             action={
-              <Button size="sm" variant="outline" onClick={reload}>
+              <Button size="sm" variant="outline" onClick={retry}>
                 {t('common.retry')}
               </Button>
             }
@@ -139,7 +144,7 @@ export function DashboardScreen() {
         </Panel>
       ) : error && online ? (
         <Panel>
-          <ErrorState message={error} onRetry={reload} />
+          <ErrorState message={error} onRetry={retry} />
         </Panel>
       ) : (
         <>

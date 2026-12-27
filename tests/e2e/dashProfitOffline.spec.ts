@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Route } from '@playwright/test';
 import { afterSplash, prefs, registerShop, uniq } from './helpers';
 
 // لوحة التحكم من غير نت: كل فرع بنسخته، وفرع ما اتفتحش على الجهاز بيقول مفيش نسخة، مش أرقام فرع تاني ولا أصفار.
@@ -79,6 +79,13 @@ test('لوحة التحكم من غير نت: إيراد وربح الفرع ا�
   // النت رجع: الرقم بيتحدّث لوحده، حتى الفرع اللي مالوش نسخة
   await noCopy(NASR);
   dead = false;
+  // خطأ حقيقي من السيرفر بعد ما النت يرجع: رسالة خطأ، مش "مفيش بيانات محفوظة"
+  const refuse = (r: Route) => r.fulfill({ status: 403, json: { code: '42501', message: 'permission denied' } });
+  await page.route('**/rest/v1/devices_list*', refuse);
   await context.setOffline(false);
+  await expect(page.getByText('حصلت مشكلة', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId('no-saved')).toHaveCount(0);
+  await page.unroute('**/rest/v1/devices_list*', refuse);
+  await page.getByRole('button', { name: 'حاول تاني' }).first().click();
   await expect(revenue).toContainText('999', { timeout: 15_000 });
 });

@@ -27,6 +27,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: DependencyList, opts: { p
   const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(0);
   const seq = useRef(0);
+  const lastKey = useRef(opts.cacheKey);
   // محاولات تانية بعد فشل شبكة والنت شغال (طلب واحد ممكن يفشل والسيرفر مشغول)
   const retries = useRef(0);
   const fnRef = useRef(fn);
@@ -35,6 +36,9 @@ export function useLoad<T>(fn: () => Promise<T>, deps: DependencyList, opts: { p
   useEffect(() => {
     const my = ++seq.current;
     setLoading(true);
+    // خطأ مفتاح قديم (فرع تاني مثلًا) ما يظهرش على الجديد وهو لسه بيحمّل
+    if (lastKey.current !== keyRef.current) setError(null);
+    lastKey.current = keyRef.current;
     fnRef
       .current()
       .then((d) => {
@@ -68,7 +72,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: DependencyList, opts: { p
             return;
           }
           setMissing(keyRef.current);
-        }
+        } else setMissing(null);
         setError(errorMessage(e));
       })
       .finally(() => {
