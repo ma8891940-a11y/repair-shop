@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { Building2, MailPlus, ShieldCheck, UserCheck, UserX, X } from 'lucide-react';
 import { StaffRolesDialog } from '../app/StaffRolesDialog';
+import { roleName } from '../app/roleName';
 import { useMe } from '../app/auth';
 import { useBranch } from '../app/branch';
 import { useLoad, must } from '../app/useLoad';
@@ -21,11 +22,16 @@ import { useToast } from '../ui/Toast';
 import { cn } from '../ui/cn';
 import { Checkbox } from '../ui/Checkbox';
 
+// أدوار الدعوة بالترتيب ده دايمًا (مش بـ created_at: الأدوار الجاهزة بتتضاف في أمر واحد ووقتها بيتساوى)
+const PRESETS = ['branch_manager', 'reception', 'technician', 'cashier', 'accountant'] as const;
+type InviteRole = (typeof PRESETS)[number] | 'marketing';
+
 interface Invite {
   id: string;
   email: string;
   full_name: string;
   role: 'reception' | 'technician' | 'marketing';
+  role_ids: string[];
   created_at: string;
 }
 
@@ -36,7 +42,7 @@ export function TeamScreen() {
   const toast = useToast();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState<'reception' | 'technician' | 'marketing'>('reception');
+  const [role, setRole] = useState<InviteRole>('reception');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
@@ -48,14 +54,19 @@ export function TeamScreen() {
   const [rolesOf, setRolesOf] = useState<Profile | null>(null);
 
   const { data, error, loading, reload } = useLoad(async () => {
-    const [u, i, s] = await Promise.all([
+    const [u, i, s, r] = await Promise.all([
       supabase.from('profiles').select('id, shop_id, full_name, email, role, deleted_at, can_correct').order('created_at'),
-      supabase.from('staff_invites').select('id, email, full_name, role, created_at, branch_ids').is('accepted_at', null).is('deleted_at', null).order('created_at'),
+      supabase.from('staff_invites').select('id, email, full_name, role, role_ids, created_at, branch_ids').is('accepted_at', null).is('deleted_at', null).order('created_at'),
       supabase.from('staff_branches').select('profile_id, branch_id').is('deleted_at', null),
+      supabase.from('roles').select('id, name, preset').is('deleted_at', null),
     ]);
     const sb = (must(s) as { profile_id: string; branch_id: string }[]).reduce<Record<string, string[]>>((a, r) => ((a[r.profile_id] ??= []).push(r.branch_id), a), {});
-    return { users: must(u) as Profile[], invites: must(i) as Invite[], branches: sb };
+    return { users: must(u) as Profile[], invites: must(i) as Invite[], branches: sb, roles: must(r) as { id: string; name: string; preset: string | null }[] };
   }, []);
+  const presets = PRESETS.flatMap((p) => data?.roles.find((r) => r.preset === p) ?? []);
+  const picked = presets.find((r) => r.preset === role);
+  // دور جاهز اتأرشف (أو لسه بيتحمّل) مالوش اختيار
+  const roleReady = role === 'marketing' || !!picked;
 
   async function invite(e: FormEvent) {
     e.preventDefault();
@@ -63,10 +74,15 @@ export function TeamScreen() {
     setSent(null);
     if (!name.trim()) return setErr(t('common.required'));
     if (!isEmail(email)) return setErr(t('register.emailInvalid'));
+    if (!roleReady) return setErr(t('team.pickRole'));
     setBusy(true);
     const em = email.trim().toLowerCase();
     const branchIds = br.multi ? (invBranches.length ? invBranches : br.working ? [br.working.id] : []) : [];
-    const { error: ie } = await supabase.from('staff_invites').insert({ id: crypto.randomUUID(), shop_id: me.shop_id, email: em, full_name: name.trim(), role, branch_ids: branchIds });
+    // مدير الفرع والكاشير والمحاسب صفوف في roles أساسها "استقبال"، مش قيم في app_role
+    const base = role === 'technician' || role === 'marketing' ? role : 'reception';
+    const { error: ie } = await supabase
+      .from('staff_invites')
+      .insert({ id: crypto.randomUUID(), shop_id: me.shop_id, email: em, full_name: name.trim(), role: base, role_ids: picked ? [picked.id] : [], branch_ids: branchIds });
     setBusy(false);
     if (ie) return setErr(/staff_invites_open/.test(ie.message) ? t('team.dupInvite') : errorMessage(ie));
     setSent(t('team.sentText', { name: name.trim(), email: em }));
@@ -111,9 +127,17 @@ export function TeamScreen() {
               <Input type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} className="text-start" />
             </Field>
             <Field label={t('team.role')}>
-              <Select value={role} onChange={(e) => setRole(e.target.value as 'reception' | 'technician' | 'marketing')}>
-                <option value="reception">{t('roles.reception')}</option>
-                <option value="technician">{t('roles.technician')}</option>
+              <Select value={roleReady ? role : ''} onChange={(e) => setRole(e.target.value as InviteRole)}>
+                {!roleReady && (
+                  <option value="" disabled>
+                    {t('team.pickRole')}
+                  </option>
+                )}
+                {presets.map((r) => (
+                  <option key={r.id} value={r.preset!}>
+                    {roleName(t, r)}
+                  </option>
+                ))}
                 <option value="marketing">{t('roles.marketing')}</option>
               </Select>
             </Field>
@@ -130,7 +154,7 @@ export function TeamScreen() {
                 {sent}
               </Alert>
             )}
-            <Button type="submit" variant="primary" needsNet loading={busy} className="self-start">
+            <Button type="submit" variant="primary" needsNet loading={busy} disabled={!data && !roleReady} className="self-start">
               {t('team.send')}
             </Button>
           </form>
@@ -162,7 +186,9 @@ export function TeamScreen() {
                             {i.email}
                           </div>
                         </div>
-                        <span className="shrink-0 text-xs text-fg-2">{t(`roles.${i.role}`)}</span>
+                        <span className="shrink-0 text-xs text-fg-2" data-testid="invite-role">
+                          {data!.roles.filter((r) => i.role_ids.includes(r.id)).map((r) => roleName(t, r)).join(t('branch.sep')) || t(`roles.${i.role}`)}
+                        </span>
                         <span className="hidden text-2xs text-fg-3 sm:inline">{f.date(i.created_at)}</span>
                         <Button size="sm" variant="ghost" icon={<X className="size-3.5" />} onClick={() => void cancelInvite(i)}>
                           {t('team.cancel')}
