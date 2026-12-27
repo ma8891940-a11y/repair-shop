@@ -737,6 +737,7 @@
     "name": "Name",
     "email": "Email",
     "role": "Role",
+    "pickRole": "Choose a role",
     "send": "Send invite",
     "sent": "Invite created",
     "sentText": "Ask {{name}} to open the app and sign up with {{email}}; they'll join the shop automatically.",
