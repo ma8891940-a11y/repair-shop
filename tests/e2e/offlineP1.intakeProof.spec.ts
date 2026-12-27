@@ -18,7 +18,7 @@ async function offlineIntake(page: Page, model: string, prove: () => Promise<voi
   await expect(page.getByTestId('connection')).toContainText('بدون نت (1)');
 }
 
-test('استلام من غير نت: الاسم المكتوب والتوقيع بيوصلوا للقاعدة، حتى لو الجهاز عمره ما عرف proof_caps', async ({ page, context }, info) => {
+test('استلام من غير نت: الاسم المكتوب بيوصل للقاعدة، والتوقيع بيوصل بطريقته حتى لو الجهاز عمره ما عرف proof_caps', async ({ page, context }, info) => {
   test.setTimeout(240_000);
   await prefs(page, info);
   const email = uniq('offproof');
