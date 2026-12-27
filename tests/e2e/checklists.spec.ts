@@ -62,6 +62,7 @@ test('C2: قالب فحص Samsung فيه بند جديد ← الجهاز بيا
   // الفاتورة وورقة الفحص فيهم توقيع التسليم
   await page.goto(dev.replace('/devices/', '/print/invoice/'));
   await expect(page.getByTestId('invoice-signature').locator('img')).toBeVisible();
+  await expect(page.getByTestId('invoice-signature')).toContainText('توقيع العميل على شاشة المحل');
   await page.goto(dev.replace('/devices/', '/print/checklist/'));
   await expect(page.getByTestId('checklist-sign-delivery').locator('img')).toBeVisible();
 });

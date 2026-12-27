@@ -44,7 +44,7 @@ begin
     if exists (select 1 from public.devices d where d.id = p_device) then raise exception 'E_DEVICE_EXISTS'; end if;
   end if;
   -- رابط واحد شغال في نفس الوقت
-  update public.signature_requests q set deleted_at = now()
+  update public.signature_requests q set deleted_at = now(), signature = null
     where q.shop_id = s and q.device_id = p_device and q.kind = p_kind and q.used_at is null and q.deleted_at is null;
   insert into public.signature_requests(shop_id, device_id, kind, token, expires_at, created_by)
   values (s, p_device, p_kind, encode(gen_random_bytes(16), 'hex'), now() + interval '5 minutes', auth.uid()) returning * into r;
@@ -62,12 +62,18 @@ begin
   return r;
 end $$;
 
+-- الخمس دقايق لتوقيع العميل. اللي وقّع في آخر ثانية: المحل معاه دقيقة كمان ياخد التوقيع
+create or replace function public.signature_request_dead(r public.signature_requests) returns boolean
+language sql stable set search_path = public as $$
+  select r.deleted_at is not null or r.expires_at + case when r.signed_at is null then interval '0' else interval '1 minute' end <= now()
+$$;
+
 -- الحالة بس، من غير الصورة
 create or replace function public.signature_request_state(p_id uuid) returns table(state text, expires_at timestamptz)
 language plpgsql security definer set search_path = public as $$
 declare r public.signature_requests := public.signature_request_mine(p_id);
 begin
-  return query select case when r.used_at is not null then 'used' when r.deleted_at is not null or r.expires_at <= now() then 'expired'
+  return query select case when r.used_at is not null then 'used' when public.signature_request_dead(r) then 'expired'
     when r.signed_at is not null then 'signed' else 'pending' end, r.expires_at;
 end $$;
 
@@ -77,7 +83,7 @@ language plpgsql security definer set search_path = public as $$
 declare r public.signature_requests := public.signature_request_mine(p_id);
 begin
   if r.used_at is not null then raise exception 'E_SIGN_USED'; end if;
-  if r.deleted_at is not null or r.expires_at <= now() then raise exception 'E_SIGN_EXPIRED'; end if;
+  if public.signature_request_dead(r) then raise exception 'E_SIGN_EXPIRED'; end if;
   if r.signed_at is null then raise exception 'E_SIGN_PENDING'; end if;
   update public.signature_requests q set used_at = now(), signature = null where q.id = r.id;
   return r.signature;
@@ -113,7 +119,7 @@ begin
   raise exception 'E_SIGN_USED';
 end $$;
 
-revoke execute on function public.signature_request_mine(uuid) from public, anon, authenticated;
+revoke execute on function public.signature_request_mine(uuid), public.signature_request_dead(public.signature_requests) from public, anon, authenticated;
 revoke execute on function public.signature_request_start(uuid, text), public.signature_request_state(uuid), public.signature_request_take(uuid) from public, anon;
 grant execute on function public.signature_request_start(uuid, text), public.signature_request_state(uuid), public.signature_request_take(uuid) to authenticated;
 revoke execute on function public.sign_page(text), public.sign_submit(text, text) from public;

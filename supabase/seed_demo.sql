@@ -57,6 +57,8 @@ begin
 
   -- صاحب المحل بيعمل المحل
   perform set_config('request.jwt.claims', jsonb_build_object('sub', owner_id, 'role', 'authenticated')::text, true);
+  -- بيانات وهمية: من غير وردية كاش (0104) ومن غير إثبات عميل (0107)، للعملية دي بس
+  perform set_config('app.no_shift', 'on', true), set_config('app.no_proof', 'on', true);
   shop := (public.bootstrap_account('محمود حسن', 'محل التجربة')).shop_id;
   update public.shops set phone = '01000000000', address = 'شارع التحرير، الدقي، الجيزة',
     payment_methods = array['cash', 'wallet', 'instapay', 'card'], setup_completed_at = now() where id = shop;

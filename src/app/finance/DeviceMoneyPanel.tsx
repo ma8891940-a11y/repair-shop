@@ -72,7 +72,8 @@ export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCos
   const [crediting, setCrediting] = useState(false);
   function closeCredit() {
     setCreditOpen(false);
-    setProof(EMPTY_PROOF);
+    // زي التسليم العادي: الإثبات بيفضل لو التسليم اترفض بس
+    if (!creditErr) setProof(EMPTY_PROOF);
     setCreditErr(null);
     unproven.current = false;
   }
@@ -89,6 +90,7 @@ export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCos
       toast({ tone: 'ok', title: t('money.creditDone') });
       onDelivered();
       closeCredit();
+      setProof(EMPTY_PROOF);
       done();
     } catch (e) {
       unproven.current ||= (e as { message?: string } | null)?.message === 'E_PROOF_UNSAVED';

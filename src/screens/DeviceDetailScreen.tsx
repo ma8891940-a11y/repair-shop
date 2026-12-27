@@ -174,10 +174,10 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
     }
   }
 
-  // الإثبات بيتمسح مع القفل: النافذة بتتفتح فاضية، فممنوع توقيع قديم يفضل محسوب
+  // الإثبات بيتمسح مع القفل، إلا لو التسليم اترفض (لسه عليه فلوس مثلًا): بيفضل لحد ما السبب يتصلّح، والعميل ما بيوقّعش تاني
   function closeDeliver() {
     setConfirmDeliver(false);
-    setProof(EMPTY_PROOF);
+    if (!deliverFailed) setProof(EMPTY_PROOF);
     setDeliverFailed(false);
   }
 
@@ -207,8 +207,10 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
       changed('delivered');
     });
     delivering.current = false;
-    if (ok) closeDeliver();
-    else setDeliverFailed(true);
+    if (ok) {
+      closeDeliver();
+      setProof(EMPTY_PROOF);
+    } else setDeliverFailed(true);
   }
 
   async function change(to: DeviceStatus) {

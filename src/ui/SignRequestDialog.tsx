@@ -61,7 +61,8 @@ export function SignRequestDialog({ open, deviceId, event, onClose, onSigned }: 
     const clock = setInterval(() => {
       const ms = req.until - Date.now();
       setLeft(Math.max(0, ms));
-      if (ms <= 0) setExpired(true);
+      // ثواني زيادة لآخر سؤال (العميل ممكن يكون وقّع في آخر لحظة)، وتوقيع في السكة ما بيترميش
+      if (ms <= -5000 && !asking) setExpired(true);
     }, 1000);
     const poll = setInterval(async () => {
       if (asking || !navigator.onLine) return;

@@ -179,6 +179,8 @@ test('التسليم المرفوض: النافذة بتفضل مفتوحة با
   // توقيع جديد بيشيل الرسالة، والقفل بيسيبها فوق في "تغيير الحالة"
   await sign(page);
   await expect(why).toHaveCount(0);
+  await dlg.getByRole('button', { name: 'تأكيد', exact: true }).click();
+  await expect(why).toBeVisible();
   await dlg.getByRole('button', { name: 'إلغاء' }).click();
   await expect(page.getByText('لازم الجهاز يتدفع بالكامل قبل التسليم')).toBeVisible();
 
@@ -188,7 +190,9 @@ test('التسليم المرفوض: النافذة بتفضل مفتوحة با
   await expect(page.getByTestId('device-due')).toHaveText('0');
   await page.getByRole('button', { name: 'تم التسليم', exact: true }).click();
   await expect(dlg.getByText('لازم الجهاز يتدفع بالكامل قبل التسليم')).toHaveCount(0);
-  await confirmDelivery(page);
+  // التوقيع اللي اتعمل قبل الرفض لسه موجود: العميل ما بيوقّعش تاني
+  await expect(dlg.getByTestId('proof-preview')).toBeVisible();
+  await dlg.getByRole('button', { name: 'تأكيد', exact: true }).click();
   await expect(page.getByText('الحالة اتغيّرت: تم التسليم').first()).toBeVisible();
   await expect(dlg).toHaveCount(0);
   const d = await device(id);

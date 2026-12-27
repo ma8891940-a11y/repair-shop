@@ -190,7 +190,7 @@ d('إثبات العميل في التسليم', () => {
 
   it('deliver_device: الفني ومحل تاني والزائر ممنوعين', async () => {
     const x = await ready();
-    await expect(deliver(tech, x, SIG, 'drawn')).rejects.toThrow(/E_TECH_NO_DELIVER|E_FORBIDDEN/);
+    await expect(deliver(tech, x, SIG, 'drawn')).rejects.toThrow(/E_TECH_STATUS_ONLY|E_TECH_NO_DELIVER|E_FORBIDDEN/);
     await expect(deliver(other, x, SIG, 'drawn')).rejects.toThrow(/E_NOT_FOUND/);
     await expect(as(null, 'select deliver_device($1)', [x])).rejects.toThrow(/permission denied/);
     expect((await state(x)).status).toBe('ready');
@@ -217,6 +217,24 @@ d('إثبات العميل في التسليم', () => {
       await expect(as(owner, `update devices set delivery_attestation = 'drawn' where id = $1`, [x])).rejects.toThrow(/E_RECEIPT_IMMUTABLE/);
       await expect(as(owner, `update devices set delivery_attestation = 'typed', delivery_attestation_name = 'حد تاني' where id = $1`, [x])).rejects.toThrow(/E_RECEIPT_IMMUTABLE/);
       await expect(as(owner, `update devices set delivery_signature = $2 where id = $1`, [x, NEW])).rejects.toThrow(/E_RECEIPT_IMMUTABLE/);
+    }
+  });
+
+  it('بين 0106 و0107 (القاعدة لسه مش بترفض): الحالة الأول وبعدها الإثبات، وبيتسجل زي ما هو', async () => {
+    const [a, b] = [await ready(), await ready()];
+    await db.query('begin');
+    try {
+      await db.query('alter table devices disable trigger zz_proof_required');
+      await db.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: rec, role: 'authenticated' })]);
+      await db.query('set local role authenticated');
+      for (const x of [a, b]) await db.query(`update devices set status = 'delivered' where id = $1`, [x]);
+      await db.query(`update devices set delivery_signature = null, delivery_attestation = 'typed', delivery_attestation_name = 'سارة علي' where id = $1`, [a]);
+      await db.query(`update devices set delivery_signature = $2, delivery_attestation = 'drawn', delivery_attestation_name = null where id = $1`, [b, SIG]);
+      expect(await state(a)).toEqual({ status: 'delivered', sig: null, route: 'typed', raw: null });
+      expect(await state(b)).toEqual({ status: 'delivered', sig: SIG, route: 'drawn', raw: null });
+      expect((await db.query('select name from device_proof_names where device_id = $1', [a])).rows).toEqual([{ name: 'سارة علي' }]);
+    } finally {
+      await db.query('rollback');
     }
   });
 

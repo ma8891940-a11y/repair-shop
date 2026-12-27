@@ -8,7 +8,9 @@ export type ProofNames = Partial<Record<ProofEvent, string>>;
 /** الأسماء المكتوبة في جدول لوحدها (صاحب المحل والاستقبال بس). ما بنسألش عنها غير لو الجهاز عليه اسم مكتوب */
 export async function loadProofNames(d: Pick<Device, 'id' | 'intake_attestation' | 'delivery_attestation'>): Promise<ProofNames> {
   if (d.intake_attestation !== 'typed' && d.delivery_attestation !== 'typed') return {};
-  const { data } = await supabase.from('device_proof_names').select('kind, name').eq('device_id', d.id);
+  const { data, error } = await supabase.from('device_proof_names').select('kind, name').eq('device_id', d.id);
+  // الورقة ما تتطبعش ناقصة الاسم في سكوت: الشاشة بتعرض الخطأ
+  if (error) throw error;
   return Object.fromEntries(((data ?? []) as { kind: ProofEvent; name: string }[]).map((x) => [x.kind, x.name]));
 }
 
@@ -22,7 +24,8 @@ export function ProofMark({ d, event, names, imgClass }: { d: Device; event: Pro
   if (route === 'typed')
     return (
       <div className="mt-1" data-testid={`proof-${event}`}>
-        {t(`proof.print.${event}`, { name: names[event] ?? t('common.none') })}
+        {/* اللي مالوش صلاحية يشوف الاسم: السطر من غيره */}
+        {names[event] ? t(`proof.print.${event}`, { name: names[event] }) : t(`proof.print.${event}NoName`)}
       </div>
     );
   return (

@@ -121,6 +121,10 @@ d('طلبات التوقيع من موبايل العميل', () => {
     expect(await state(R, a.id)).toBe('expired');
     expect(await page(b.token)).toHaveLength(1);
     expect(await page(other.token)).toHaveLength(1);
+    // توقيع ما حدش أخده بيتمسح مع قفل طلبه
+    await sign(b.token);
+    await start(R, dev, 'delivery');
+    expect((await admin('select signature from signature_requests where id = $1', [b.id])).rows[0].signature).toBeNull();
   });
 
   it('بعد الخمس دقايق: الصفحة فاضية، والتوقيع والاستلام مرفوضين', async () => {
@@ -131,7 +135,11 @@ d('طلبات التوقيع من موبايل العميل', () => {
     expect(await state(R, a.id)).toBe('expired');
     const b = await start(R, id());
     await sign(b.token);
+    // وقّع قبل الآخر بلحظة: المحل ياخده في الدقيقة اللي بعدها، وبعد كده لأ
     await expire(b.id);
+    expect(await state(R, b.id)).toBe('signed');
+    await admin(`update signature_requests set expires_at = now() - interval '61 seconds' where id = $1`, [b.id]);
+    expect(await state(R, b.id)).toBe('expired');
     await expect(take(R, b.id)).rejects.toThrow(/E_SIGN_EXPIRED/);
   });
 

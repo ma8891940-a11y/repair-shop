@@ -4160,7 +4160,9 @@
       "drawn": "Customer signature on the shop screen",
       "remote": "Customer signature from their phone",
       "intake": "The customer handed over the device and agreed, name: {{name}}",
-      "delivery": "The customer received the device and agreed, name: {{name}}"
+      "delivery": "The customer received the device and agreed, name: {{name}}",
+      "intakeNoName": "The customer handed over the device and agreed by name",
+      "deliveryNoName": "The customer received the device and agreed by name"
     }
   }
 }
