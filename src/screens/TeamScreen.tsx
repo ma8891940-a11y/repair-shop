@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { Building2, MailPlus, ShieldCheck, UserCheck, UserX, X } from 'lucide-react';
 import { StaffRolesDialog } from '../app/StaffRolesDialog';
+import { roleName } from '../app/roleName';
 import { useMe } from '../app/auth';
 import { useBranch } from '../app/branch';
 import { useLoad, must } from '../app/useLoad';
@@ -134,7 +135,7 @@ export function TeamScreen() {
                 )}
                 {presets.map((r) => (
                   <option key={r.id} value={r.preset!}>
-                    {r.name}
+                    {roleName(t, r)}
                   </option>
                 ))}
                 <option value="marketing">{t('roles.marketing')}</option>
@@ -186,7 +187,7 @@ export function TeamScreen() {
                           </div>
                         </div>
                         <span className="shrink-0 text-xs text-fg-2" data-testid="invite-role">
-                          {data!.roles.filter((r) => i.role_ids.includes(r.id)).map((r) => r.name).join(t('branch.sep')) || t(`roles.${i.role}`)}
+                          {data!.roles.filter((r) => i.role_ids.includes(r.id)).map((r) => roleName(t, r)).join(t('branch.sep')) || t(`roles.${i.role}`)}
                         </span>
                         <span className="hidden text-2xs text-fg-3 sm:inline">{f.date(i.created_at)}</span>
                         <Button size="sm" variant="ghost" icon={<X className="size-3.5" />} onClick={() => void cancelInvite(i)}>
