@@ -57,6 +57,8 @@ test('الأدوار: فتح الوضع المالي والمشتريات لمو
   await c.goto('/#/finance');
   await afterSplash(c);
   await expect(c.getByTestId('ready-reports')).toBeVisible();
+  // المعادلة لصاحب المحل بس
+  await expect(c.locator('[data-testid^="eq-"]')).toHaveCount(0);
   // المرتبات والسلف ورأس المال لصاحب المحل بس، والمصروف ما اتداش
   await expect(c.getByRole('button', { name: 'مرتب مستحق' })).toHaveCount(0);
   await expect(c.getByRole('button', { name: 'إضافة رأس مال' })).toHaveCount(0);
