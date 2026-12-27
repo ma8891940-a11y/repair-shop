@@ -3,13 +3,13 @@ This board tracks work for the Gawalak app. The owner reviews changes through pu
 
 ## Current order (22 Dec 2026)
 The owner's instruction file of 22 Dec 2026 is the source of the order. Where it disagrees with the lists below, the instruction file wins. One step = one branch = one PR; the advisor merges on the owner's behalf (see Rules).
-State (24 Dec 2026): no open pull requests, before the item 5 PR and this board update were opened. The last merge is #111 (c6ad688, CLAUDE.md rules only).
+State (27 Dec 2026): the last merge is #150 (eb0989e). Open: #128 (finance guards, e2e on every PR), #151 (dashboard offline per branch), #152 (offline intake proof), #153 (board: items 6, 7 and 15), #154 (close video upload, SQL 0108), and this docs PR.
 
 1. Board back in line with reality (docs only). Done in #97 (ffc5b71).
 2. Overpayment and one money definition. Customer balance split (point 4, owner decision 22 Dec): migration 0093 customer_money (read only) + statement, balances and dashboard alert; claude/customer-balance. Done in #99 (c910a8e) and #100 (555cdb9).
 3. The paper the customer takes (receipt: paid, remaining, pickup date). claude/intake-receipt. Done in #101 (41df923), with #103 (7289cc8), #107 (af745e0) and #108 (dea8340) on top.
 4. The drawer can never go below zero. claude/drawer-nonnegative. Done in #104 (fc0e4d9), with #106 (083ac44) and #109 (af50345) on top.
-5. Today's revenue comes from the ledger. In progress in its own PR (claude/revenue-from-ledger).
+5. Today's revenue comes from the ledger. claude/revenue-from-ledger. Done in #117 (b0b98fa).
 6. Remove the AI assistant, the videos and the community. Screens done (#130). Database leftovers: 0102 in its own PR (claude/drop-unused-modules), waiting for the owner's merge, then run supabase/upgrade/upgrade_part_10.sql.
 7. Delivery proof, stage order, IMEI and early cheques. Delivery proof: in its own PR (claude/review-fixes-20261226, #148), migrations 0106 and 0107, waiting for the owner's merge, then run supabase/upgrade/upgrade_part_13.sql and after it upgrade_part_14.sql. Stage order, IMEI and early cheques: not started.
     - What changed: intake and delivery each need exactly one proof (typed name, signature on the shop screen, or signature on the customer's own phone by QR), checked by the database; delivery and its proof are saved together; the typed name sits in a locked table technicians cannot read; the route is printed; reception sees "عليه" in the customers list.
@@ -17,11 +17,11 @@ State (24 Dec 2026): no open pull requests, before the item 5 PR and this board 
 9. Phone screens, Arabic text, dates, and the demo checkbox.
 10. The six icons that no part type can use.
 11. Warranty: search, duration, alert, repeat faults.
-12. Finance and shifts, phase one only. In progress in its own PR (claude/cash-shifts, migration 0104): waiting for the owner's merge, then run supabase/upgrade/upgrade_part_11.sql right away.
-    - Financial screen labels: in their own PR (claude/finance-labels, after #148), no SQL. The equation terms are named net assets and net liabilities and marked as shop-wide when a branch is selected; the net worth card is named after the branch; no amounts changed.
-13. The public tracking page: a random token only, and only this ticket's own money. In its own PR (claude/tracking-token), migration 0105, waiting for the owner's merge, then run supabase/upgrade/upgrade_part_12.sql.
+12. Finance and shifts, phase one only. claude/cash-shifts, migration 0104 (upgrade_part_11.sql). Merged in #142 (af8b41b).
+    - Financial screen labels: claude/finance-labels, no SQL. Merged in #150 (eb0989e). The equation terms are named net assets and net liabilities and marked as shop-wide when a branch is selected; the net worth card is named after the branch; no amounts changed.
+13. The public tracking page: a random token only, and only this ticket's own money. claude/tracking-token, migration 0105 (upgrade_part_12.sql). Merged in #145 (687c857).
     - What changed: order number + last 4 phone digits opens nothing any more; the page shows the status with its dates, the model, and this ticket's total / paid / remaining, never the customer's name, phone, other tickets or overall debt.
-14. Forgotten devices at 30 days, and the roles gap. Forgotten devices: not started. Roles gap: in its own PR (claude/invite-roles, after #148), no SQL.
+14. Forgotten devices at 30 days, and the roles gap. Forgotten devices: not started. Roles gap: claude/invite-roles, no SQL. Merged in #149 (0c0b0a9).
     - What changed: the invite form offers the five preset roles by their names in the shop, plus marketing manager; a cashier, accountant or branch manager joins with that role directly; the pending invite shows the chosen role.
 15. The deal partner module.
 16. Two extra themes: labni and ramadi.
@@ -290,7 +290,7 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
 19. Profit vs cash: accounting profit next to cash collected, plus "حلّل شغلي" (step 17).
 20. Warranty module: search, duration per fault type, 21-day alert, repeat-fault counter (step 11).
 21. Shifts phase 1: open and close per payment method, difference with a reason (step 12).
-    - Status: built in claude/cash-shifts (0104). One open shift per cashbox; every movement is tagged with the open shift by the database; cash is refused without a shift (default on, can be switched off); cash limit per cashbox (warning, or block if the shop chooses); closing shows counted, expected and difference before confirming, posts the difference, and prints a summary.
+    - Status: done in claude/cash-shifts (0104), merged in #142 (af8b41b). One open shift per cashbox; every movement is tagged with the open shift by the database; cash is refused without a shift (default on, can be switched off); cash limit per cashbox (warning, or block if the shop chooses); closing shows counted, expected and difference before confirming, posts the difference, and prints a summary.
 
 ## Verified already working (Dec 1 code + live check; do NOT rebuild)
 - Customer tracking page with QR on the label.
