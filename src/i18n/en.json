@@ -1360,20 +1360,22 @@
       "payables": "I owe",
       "inventory": "Inventory value",
       "profit": "Net profit",
-      "net_worth": "Shop net worth"
+      "net_worth": "Shop net worth",
+      "net_worth_branch": "Branch net worth"
     },
     "kpiCap": {
       "cash": "All cashboxes",
       "receivables": "Customer debts and advances",
-      "payables": "Suppliers and salaries due",
+      "payables": "What I owe outsiders: suppliers, salaries, tax, cheques",
       "inventory": "Weighted average",
       "profit": "For the selected period",
       "net_worth": "Cash + owed to me + inventory − I owe"
     },
     "equation": "Accounting equation",
     "eq": {
-      "assets": "Assets",
-      "liabilities": "Liabilities",
+      "shopWide": "This equation covers the whole shop, not the selected branch.",
+      "assets": "Net assets",
+      "liabilities": "Net liabilities",
       "equity": "Capital",
       "earnings": "Earnings"
     },
@@ -2553,7 +2555,7 @@
     "partnersDueSub": "Distributed but not withdrawn yet. This is equity, not external debt",
     "drawings": "Owner drawings",
     "total": "Total equity",
-    "equation": "Assets {{a}} = Liabilities {{l}} + Equity {{e}}"
+    "equation": "Net assets {{a}} = Net liabilities {{l}} + Equity {{e}}"
   },
   "lists": {
     "sub": "Lists used at intake, in inventory and on the device page. Removing an item only hides it from choices; old devices and items keep their value.",
