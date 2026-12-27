@@ -66,10 +66,10 @@ d('الدعوة بالأدوار الجاهزة', () => {
     expect(await devices(u)).toBe(0);
   });
 
+  // تلاتة بس مع الكاشير: الخطة المجانية آخرها 5 في الفريق (صاحب المحل منهم)
   it.each([
     ['branch_manager', 'reception'],
     ['accountant', 'reception'],
-    ['reception', 'reception'],
     ['technician', 'technician'],
   ])('%s: الدور ده بس، وأساسه %s', async (preset, base) => {
     expect(await got(await join(preset, base))).toEqual({ presets: [preset], base });
