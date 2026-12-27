@@ -13,6 +13,7 @@ State (24 Dec 2026): no open pull requests, before the item 5 PR and this board 
 6. Remove the AI assistant, the videos and the community. Done, nothing left to redo: #130 (e57fe02, screens) and #135 (32df28c, SQL 0102), both merged 25 Dec 2026. Production: the owner confirmed on 27 Dec 2026 that 0102 is applied (Claude Code has no production access and did not check it itself).
 7. Delivery proof, stage order, IMEI and early cheques. Delivery proof: done in #148 (15c5843), migrations 0106 and 0107; the owner applied both on production on 27 Dec 2026 (parts 13 and 14). Stage order, IMEI and early cheques: not started.
     - What changed: intake and delivery each need exactly one proof (typed name, signature on the shop screen, or signature on the customer's own phone by QR), checked by the database; delivery and its proof are saved together; the typed name sits in a locked table technicians cannot read; the route is printed; reception sees "عليه" in the customers list.
+    - Offline intake proof (offline brief 0.1): in its own PR (claude/offline-intake-proof), no SQL. A queued intake always carries its proof route (and the typed name); the sync drops the two proof columns only when the database says they do not exist (PGRST204).
 8. Sticker designer: the new default, the reset, and the update prompt.
 9. Phone screens, Arabic text, dates, and the demo checkbox.
 10. The six icons that no part type can use.

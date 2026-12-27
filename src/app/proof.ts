@@ -85,6 +85,8 @@ export function proofColumns(ev: ProofEvent, p: ProofValue, caps: ProofCaps): Re
   const sig = { [`${ev}_signature`]: typed ? null : p.signature };
   return caps.schema ? { ...sig, [`${ev}_attestation`]: p.kind, [`${ev}_attestation_name`]: typed ? p.name.trim() : null } : sig;
 }
+/** اللي بيتسجل في الطابور من غير نت: كامل دايمًا مهما كان المحفوظ عن القاعدة، وقاعدة أقدم من 0106 بيتعامل معاها runItem */
+export const queuedProof = (ev: ProofEvent, p: ProofValue) => proofColumns(ev, p, { ...NO_CAPS, schema: true });
 const proofArgs = (p: ProofValue | null) =>
   p ? { p_signature: p.kind === 'typed' ? null : p.signature, p_attestation: p.kind, p_name: p.kind === 'typed' ? p.name.trim() : null } : {};
 
