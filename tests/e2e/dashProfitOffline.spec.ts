@@ -28,6 +28,13 @@ test('لوحة التحكم من غير نت: إيراد وربح الفرع ا�
     await expect(profit, branch).toHaveAttribute('aria-label', `ربح اليوم: ${prof}`);
   };
 
+  // شرطة بعد ما التحميل يخلص، مش لحظة التبديل بس
+  const noCopy = async (branch: string) => {
+    await sw.selectOption({ label: branch });
+    await page.waitForTimeout(2500);
+    await shows(branch, '—', '—');
+  };
+
   await page.reload();
   await afterSplash(page);
   await shows(MAIN, '111', '1110');
@@ -36,8 +43,10 @@ test('لوحة التحكم من غير نت: إيراد وربح الفرع ا�
   dead = true;
   await context.setOffline(true);
   await shows(MAIN, '111', '1110');
+  await expect(page.getByTestId('stale')).toBeVisible();
   // عمره ما اتفتح: مفيش نسخة
-  await shows(NASR, '—', '');
+  await noCopy(NASR);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-dash-no-copy.png`, fullPage: true, animations: 'disabled' });
   await shows(MAADI, '222', '2220');
 
   // نسخة من يوم فات ما تظهرش على إنها إيراد النهارده
@@ -61,10 +70,11 @@ test('لوحة التحكم من غير نت: إيراد وربح الفرع ا�
         };
       }),
   );
-  await shows(MAIN, '—', '');
+  await noCopy(MAIN);
 
-  // النت رجع: الرقم بيتحدّث لوحده
+  // النت رجع: الرقم بيتحدّث لوحده، حتى الفرع اللي مالوش نسخة
+  await noCopy(NASR);
   dead = false;
   await context.setOffline(false);
-  await expect(revenue).toContainText('111', { timeout: 15_000 });
+  await expect(revenue).toContainText('999', { timeout: 15_000 });
 });

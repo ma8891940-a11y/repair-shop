@@ -7,6 +7,7 @@ import { useBranch } from '../app/branch';
 import { usePerms } from '../app/perms';
 import { branchHas } from '../app/navGroups';
 import { StaleNote } from '../ui/StaleNote';
+import { useOnline } from '../ui/useOnline';
 import { useLoad, must } from '../app/useLoad';
 import { PageHeader, useLiveRefresh } from '../app/AppShell';
 import { DaySummaryButton } from '../app/DaySummaryButton';
@@ -48,13 +49,14 @@ export function DashboardScreen() {
 
   // إيراد وربح اليوم (صاحب المحل بس): الاتنين من نفس طلب الدفتر. الربح = إيرادات اليوم − مصروفاته (ومنها تكلفة القطع)
   const today = cairoDay(new Date());
+  const online = useOnline(); // النت رجع: بيتحمّل تاني حتى لو مكانش فيه نسخة
   const profit = useLoad(
     async () => {
       if (!owner) return null;
       const pos = await rpc<Position>('financial_position', { p_from: cairoDayStart(today).toISOString(), p_to: cairoDayEnd(today).toISOString(), p_branch: br.filter });
       return { branch: br.filter, day: today, pos };
     },
-    [owner, br.filter, today],
+    [owner, br.filter, today, online],
     { cacheKey: owner ? `dash-profit:${profile.id}:${br.filter ?? 'all'}` : undefined },
   );
   // useLoad بيسيب آخر بيانات لحد ما الجديدة توصل (أو لو فشلت): رقم فرع تاني أو يوم فات ما يظهرش كأنه إيراد النهارده
@@ -115,7 +117,8 @@ export function DashboardScreen() {
           )
         }
       />
-      <StaleNote at={stale} />
+      {/* الأقدم من النسختين: الفلوس ممكن تكون محفوظة قبل الأجهزة */}
+      <StaleNote at={money && profit.stale != null ? Math.min(profit.stale, stale ?? profit.stale) : stale} />
 
       {error ? (
         <Panel>
@@ -310,7 +313,7 @@ function Kpi({
     </motion.div>
   );
   return to ? (
-    <Link to={to} className={cn('block rounded-lg', className)} aria-label={`${label}: ${value ?? ''}`}>
+    <Link to={to} className={cn('block rounded-lg', className)} aria-label={`${label}: ${value ?? (loading ? '' : '—')}`}>
       {body}
     </Link>
   ) : (
