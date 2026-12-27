@@ -68,13 +68,13 @@ async function numbers(o: string, s: string) {
     parties[k] = (await as(o, `select name, account, balance::bigint b from party_balances($1) order by name, account`, [k])).rows.map((r) => [r.name, r.account, Number(r.b)]);
   const stock = (await as(o, `select name, kind, qty::bigint, avg_cost::bigint, value::bigint from items_stock() order by name`)).rows.map((r) => [r.name, r.kind, Number(r.qty), Number(r.avg_cost), Number(r.value)]);
   const devices = (await admin(
-    `select d.order_no, d.status, d.brand, d.model, d.issue, d.received_at, d.delivered_at, d.warranty_until, c.estimated_cost, c.final_cost, cu.name customer
+    `select d.order_no, d.intake_attestation, (select string_agg(pn.name, ',') from device_proof_names pn where pn.device_id = d.id) proof_name, d.status, d.brand, d.model, d.issue, d.received_at, d.delivered_at, d.warranty_until, c.estimated_cost, c.final_cost, cu.name customer
        from devices d left join device_costs c on c.device_id = d.id left join customers cu on cu.id = d.customer_id where d.shop_id = $1 order by d.order_no`, [s])).rows;
   const entries = (await admin(
     `select e.entry_no, e.occurred_at, e.source_type, e.memo, (e.reverses_id is not null) rev, sum(l.debit)::bigint dr, sum(l.credit)::bigint cr
        from journal_entries e join journal_lines l on l.entry_id = e.id where e.shop_id = $1 group by e.id order by e.entry_no`, [s])).rows.map((r) => ({ ...r, dr: Number(r.dr), cr: Number(r.cr) }));
   const counts: Record<string, number> = {};
-  for (const t of ['customers', 'devices', 'device_costs', 'status_log', 'device_notes', 'device_checks', 'journal_entries', 'journal_lines', 'payments', 'purchases', 'stock_moves', 'drawer_closings', 'items', 'suppliers', 'repair_steps', 'partners', 'profit_distributions', 'party_links', 'branch_goals', 'printers', 'print_templates', 'check_templates'])
+  for (const t of ['customers', 'devices', 'device_costs', 'status_log', 'device_notes', 'device_checks', 'device_proof_names', 'journal_entries', 'journal_lines', 'payments', 'purchases', 'stock_moves', 'drawer_closings', 'items', 'suppliers', 'repair_steps', 'partners', 'profit_distributions', 'party_links', 'branch_goals', 'printers', 'print_templates', 'check_templates'])
     counts[t] = Number((await admin(`select count(*) n from ${t} where shop_id = $1`, [s])).rows[0].n);
   const unbalanced = Number((await admin(`select count(*) n from (select entry_id from journal_lines where shop_id = $1 group by entry_id having sum(debit) <> sum(credit)) x`, [s])).rows[0].n);
   const notes = (await admin(`select n.body, p.full_name from device_notes n left join profiles p on p.id = n.author_id where n.shop_id = $1 order by n.created_at`, [s])).rows;
@@ -145,7 +145,7 @@ d('استرجاع النسخة الاحتياطية لمحل جديد فاضي',
     for (const [i, c] of cust.entries()) {
       const dv = id();
       dev.push(dv);
-      await as(R, `insert into devices(id, customer_id, brand, model, issue) values ($1, $2, 'Samsung', $3, 'شاشة مكسورة')`, [dv, c, `A5${i}`]);
+      await as(R, `insert into devices(id, customer_id, brand, model, issue, intake_attestation, intake_attestation_name) values ($1, $2, 'Samsung', $3, 'شاشة مكسورة', 'typed', $4)`, [dv, c, `A5${i}`, `مُسلِّم ${i}`]);
       await as(A.o, `insert into device_costs(id, shop_id, device_id, estimated_cost) values ($1, gen_random_uuid(), $2, 150000)`, [id(), dv]);
       await as(T, `insert into device_notes(id, shop_id, device_id, body) values ($1, gen_random_uuid(), $2, $3)`, [id(), dv, `ملاحظة الفني على الجهاز ${i + 1}`]);
     }

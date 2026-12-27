@@ -168,4 +168,26 @@ d('رصيد العميل متقسّم (0093)', () => {
     await expect(as(null, `select * from customer_money($1)`, [c])).rejects.toThrow(/permission denied/);
     expect(await money(X, c)).toEqual({ debt: 0, deposits: 0, credit: 0 });
   });
+
+  it('customers_owed (0106): نفس دين customer_money لكل عميل، والاستقبال من غير المالية يشوفه بفرعه، ومن غير صلاحية العملاء ممنوع', async () => {
+    const owed = async (u: string | null, b?: string) => new Map((await as(u, 'select * from customers_owed()', [], b)).rows.map((r) => [r.customer_id as string, Number(r.debt)]));
+    const [c, credit] = [await customer(), await customer()];
+    await sell(c, 700, main);
+    await sell(c, 50, B2);
+    await pay(credit, 1000);
+    const all = await owed(O);
+    for (const m of (await as(O, 'select customer_id, debt from customer_money()')).rows) expect(all.get(m.customer_id) ?? 0).toBe(Number(m.debt));
+    expect(all.get(c)).toBe(750);
+    expect(all.has(credit)).toBe(false);
+    // الأعمدة: الدين بس، من غير عربون ولا رصيد
+    expect((await as(O, 'select * from customers_owed() limit 1')).fields.map((x) => x.name)).toEqual(['customer_id', 'debt']);
+    await as(O, `select set_staff_override($1, 'finance', 'view', false)`, [R]);
+    expect((await owed(R, main)).get(c)).toBe(700);
+    await as(O, `select set_staff_override($1, 'customers', 'view', false)`, [R]);
+    await expect(owed(R, main)).rejects.toThrow(/E_FORBIDDEN/);
+    for (const m of ['finance', 'customers']) await as(O, `select set_staff_override($1, $2, 'view', null)`, [R, m]);
+    await expect(owed(T, main)).rejects.toThrow(/E_FORBIDDEN/);
+    await expect(owed(null)).rejects.toThrow(/permission denied/);
+    expect((await owed(X)).size).toBe(0);
+  });
 });
