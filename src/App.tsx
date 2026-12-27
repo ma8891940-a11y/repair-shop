@@ -30,8 +30,9 @@ const MfaScreen = lazyScreen(() => import('./screens/auth/MfaScreen').then((m) =
 const PortalScreen = lazyScreen(() => import('./screens/PortalScreen').then((m) => m.PortalScreen));
 const CatalogScreen = lazyScreen(() => import('./screens/CatalogScreen').then((m) => m.CatalogScreen));
 const PhoneUploadScreen = lazyScreen(() => import('./screens/PhoneUploadScreen').then((m) => m.PhoneUploadScreen));
-/** الصفحات العامة: التتبع، ورفع صور الاستلام من الموبايل (C1)، والكتالوج (C8) */
-const isPublicPath = (p: string) => p === '/t' || p.startsWith('/t/') || p.startsWith('/up/') || p.startsWith('/c/') || p.startsWith('/w/');
+const SignScreen = lazyScreen(() => import('./screens/SignScreen').then((m) => m.SignScreen));
+/** الصفحات العامة: التتبع، ورفع صور الاستلام من الموبايل (C1)، وتوقيع العميل من موبايله، والكتالوج (C8) */
+const isPublicPath = (p: string) => p === '/t' || p.startsWith('/t/') || p.startsWith('/up/') || p.startsWith('/s/') || p.startsWith('/c/') || p.startsWith('/w/');
 const DashboardScreen = lazyScreen(() => import('./screens/DashboardScreen').then((m) => m.DashboardScreen));
 const IntakeScreen = lazyScreen(() => import('./screens/IntakeScreen').then((m) => m.IntakeScreen));
 const DeviceDetailScreen = lazyScreen(() => import('./screens/DeviceDetailScreen').then((m) => m.DeviceDetailScreen));
@@ -139,6 +140,7 @@ function Gate() {
         <Route path="/t" element={<TrackingScreen key="form" />} />
         <Route path="/t/:token" element={<TrackingScreen key="token" />} />
         <Route path="/up/:token" element={<PhoneUploadScreen />} />
+        <Route path="/s/:token" element={<SignScreen />} />
         <Route path="/c/:token" element={<CatalogScreen />} />
         <Route path="/w/:token" element={<PortalScreen />} />
       </Routes>

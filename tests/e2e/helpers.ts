@@ -208,9 +208,9 @@ export async function activateInvite(browser: Browser, info: TestInfo, email: st
 }
 
 
-/** العميل بيوقّع: كام حركة حوالين نص المربع (hover بيستنى النافذة تثبت، وبيتأكد إن المربع مش متغطي) */
-export async function sign(page: Page, area: Locator = page.getByLabel('مكان التوقيع')) {
-  await area.scrollIntoViewIfNeeded();
+/** كام حركة حوالين نص مربع التوقيع (شاشة المحل الكاملة، أو صفحة العميل). hover بيستنى المربع يثبت وبيتأكد إنه مش متغطي */
+export async function draw(page: Page) {
+  const area = page.getByLabel('مكان التوقيع');
   await area.hover();
   const b = (await area.boundingBox())!;
   const at = (i: number) => page.mouse.move(b.x + b.width / 2 - 60 + i * 15, b.y + b.height / 2 + (i % 2 ? 15 : -10));
@@ -220,10 +220,47 @@ export async function sign(page: Page, area: Locator = page.getByLabel('مكان
   await page.mouse.up();
 }
 
-/** نافذة تأكيد التسليم: التوقيع مطلوب، وبعده "تأكيد" */
+/** الشاشة الكاملة المفتوحة: يوقّع ويدوس "تم" */
+export async function signOpen(page: Page) {
+  await draw(page);
+  await page.getByTestId('sign-fullscreen-done').click();
+  await expect(page.getByTestId('sign-fullscreen')).toHaveCount(0);
+}
+
+/** العميل بيوقّع على شاشة المحل قبل الحفظ (من زرار "افتح شاشة التوقيع") */
+export async function sign(page: Page) {
+  await page.getByTestId('sign-open').click();
+  await signOpen(page);
+  await expect(page.getByTestId('proof-preview')).toBeVisible();
+}
+
+/** العميل بيقول اسمه: الاستقبال بيكتبه ويعلّم على الموافقة */
+export async function signTyped(page: Page, name: string) {
+  await page.getByLabel('العميل كتب اسمه').check();
+  await fillField(page.getByTestId('proof-name-input'), name);
+  await page.getByTestId('proof-picker').getByRole('checkbox').check();
+}
+
+/** العميل بيفتح رابط الكود المعروض من موبايله (متصفح تاني من غير دخول) ويوقّع */
+export async function signByPhone(page: Page, browser: Browser, info: TestInfo, seen?: (phone: Page) => Promise<void>) {
+  const url = await page.getByTestId('sign-qr-link').innerText();
+  const ctx = await browser.newContext(info.project.use);
+  const phone = await ctx.newPage();
+  await prefs(phone, info);
+  await phone.goto(url.replace(/^.*#/, '/#'));
+  await expect(phone.getByTestId('sign-page')).toBeVisible();
+  await seen?.(phone);
+  await draw(phone);
+  await phone.getByTestId('sign-page-done').click();
+  await expect(phone.getByText('تم التوقيع. ارجع للمحل')).toBeVisible();
+  await ctx.close();
+}
+
+/** نافذة تأكيد التسليم: "تأكيد" بتفتح شاشة التوقيع، وبعد "تم" التسليم بيكمّل لوحده */
 export async function confirmDelivery(page: Page) {
-  await sign(page, page.getByTestId('deliver-signature').getByLabel('مكان التوقيع'));
-  await page.getByRole('button', { name: 'تأكيد' }).click();
+  await page.getByTestId('deliver-signature').waitFor();
+  await page.getByRole('button', { name: 'تأكيد', exact: true }).click();
+  await signOpen(page);
 }
 
 /** استلام جهاز سريع، وبيرجّع رابط صفحة الجهاز */

@@ -18,7 +18,7 @@ export interface AuditRow {
 
 /** الحقول اللي ما ليهاش معنى لصاحب المحل (معرّفات، وتوكن، وأوقات داخلية...) */
 export function isTechnicalField(k: string): boolean {
-  return /^(id|shop_id|created_at|updated_at|idem_key|tracking_token|intake_signature|keywords|steps|extras|search_text)$/.test(k) || /_id$/.test(k) || /(hash|token|secret|encrypted|cipher|nonce)/.test(k);
+  return /^(id|shop_id|created_at|updated_at|idem_key|tracking_token|intake_signature|delivery_signature|intake_attestation_name|delivery_attestation_name|keywords|steps|extras|search_text)$/.test(k) || /_id$/.test(k) || /(hash|token|secret|encrypted|cipher|nonce)/.test(k);
 }
 
 type T = (key: string, opts?: Record<string, unknown>) => string;

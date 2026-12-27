@@ -1,6 +1,6 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import pg from 'pg';
-import { activateInvite, afterSplash, confirmDelivery, fillAmount, noHorizontalScroll, prefs, quickIntake, registerShop, sign, uniq } from './helpers';
+import { activateInvite, afterSplash, confirmDelivery, draw, fillAmount, noHorizontalScroll, prefs, quickIntake, registerShop, sign, uniq } from './helpers';
 
 // ملاحظات مراجعة 2026-12-26: التسليم بالآجل والتوقيع الإجباري، وقايمة العملاء، وإيميلات الموظفين
 const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
@@ -57,24 +57,31 @@ test('التسليم بالآجل: دوسة واحدة ما بتسلّمش، و�
   await page.getByRole('button', { name: 'تسليم بالآجل' }).click();
   await expect(dlg.getByTestId('credit-due')).toContainText('1,000');
   const confirm = dlg.getByTestId('credit-confirm');
-  await expect(confirm).toBeDisabled();
   await shot(page, info, 'credit-unsigned');
+  // من غير توقيع: الزرار بيفتح شاشة التوقيع ومش بيسلّم. Esc ما بيقفلهاش، و"إلغاء" بيرجّع من غير أي تسليم
+  await confirm.click();
+  const full = page.getByTestId('sign-fullscreen');
+  await expect(full).toBeVisible();
+  await expect(page.getByTestId('sign-fullscreen-done')).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(full).toBeVisible();
+  await page.getByTestId('sign-fullscreen-cancel').click();
+  await expect(full).toHaveCount(0);
   expect(await device(id)).toEqual({ status: 'ready', delivery_signature: null });
 
-  // القفل والفتح تاني: التوقيع القديم ما بيفضلش محسوب والمربع فاضي
-  const pad = dlg.getByLabel('مكان التوقيع');
-  await sign(page, pad);
-  await expect(confirm).toBeEnabled();
+  // القفل والفتح تاني: التوقيع القديم ما بيفضلش محسوب
+  await sign(page);
   await dlg.getByRole('button', { name: 'إلغاء' }).click();
   await page.getByRole('button', { name: 'تسليم بالآجل' }).click();
-  await expect(confirm).toBeDisabled();
+  await expect(dlg.getByTestId('sign-open')).toHaveText('افتح شاشة التوقيع');
+  await expect(dlg.getByTestId('proof-preview')).toHaveCount(0);
 
   // السيرفر رفض: النافذة بتفضل مفتوحة بالسبب، ومفيش توقيع بيتسجل
   await page.route('**/rest/v1/rpc/deliver_on_credit', async (r) => {
     await new Promise((ok) => setTimeout(ok, 1500));
     await r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ code: 'P0001', message: 'E_FORBIDDEN' }) });
   });
-  await sign(page, pad);
+  await sign(page);
   await confirm.click();
   // والعملية شغالة: لا "إلغاء" ولا Esc بيقفلوا النافذة
   await expect(dlg.getByRole('button', { name: 'إلغاء' })).toBeDisabled();
@@ -98,7 +105,7 @@ test('التسليم بالآجل: دوسة واحدة ما بتسلّمش، و�
   expect(await sql(`select 1 from audit_log where action = 'deliver_on_credit' and entity_id = $1`, [id])).toHaveLength(1);
 });
 
-test('قايمة العملاء: "إجمالي المسلَّم" و"عليه" كل واحد بعنوانه، و"عليه" لصاحب صلاحية المالية بس', async ({ page, browser }, info) => {
+test('قايمة العملاء: "إجمالي المسلَّم" و"عليه" كل واحد بعنوانه، و"عليه" لصاحب صلاحية العملاء، وبسؤال واحد للقايمة كلها', async ({ page, browser }, info) => {
   test.setTimeout(240_000);
   await prefs(page, info);
   await size(page, info);
@@ -113,9 +120,9 @@ test('قايمة العملاء: "إجمالي المسلَّم" و"عليه" ك
     await db.query('begin');
     await db.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: uid, role: 'authenticated' })]);
     await db.query('set local role authenticated');
-    await db.query('select deliver_on_credit($1)', [id]);
+    await db.query(`select deliver_on_credit($1, null, 'typed', 'عميل الآجل')`, [id]);
     // جهاز تاني مفتوح لنفس العميل: ما بيغيّرش الرقمين
-    await db.query(`insert into devices(id, customer_id, brand, model, issue) select gen_random_uuid(), customer_id, 'Samsung', 'A15', 'شاحن' from devices where id = $1`, [id]);
+    await db.query(`insert into devices(id, customer_id, brand, model, issue, intake_attestation, intake_attestation_name) select gen_random_uuid(), customer_id, 'Samsung', 'A15', 'شاحن', 'typed', 'عميل الآجل' from devices where id = $1`, [id]);
     await db.query('commit');
   } finally {
     await db.end();
@@ -135,7 +142,7 @@ test('قايمة العملاء: "إجمالي المسلَّم" و"عليه" ك
   await noHorizontalScroll(page);
   expect(await row.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
 
-  // الاستقبال من غير صلاحية المالية: مفيش "عليه"، ومفيش سؤال للسيرفر عنه
+  // الاستقبال (صلاحية العملاء من غير المالية): نفس الرقم، وسؤال واحد للقايمة كلها
   const rec = uniq('credit-rec');
   await page.goto('/#/users');
   await page.getByLabel('الاسم').fill('استقبال');
@@ -145,11 +152,12 @@ test('قايمة العملاء: "إجمالي المسلَّم" و"عليه" ك
   const r = await activateInvite(browser, info, rec);
   await size(r.page, info);
   const calls: string[] = [];
-  r.page.on('request', (q) => q.url().includes('/rpc/customer_money') && calls.push(q.url()));
+  r.page.on('request', (q) => /\/rpc\/customer(s_owed|_money)/.test(q.url()) && q.method() === 'POST' && calls.push(q.url().replace(/^.*rpc\//, '')));
   await r.page.goto('/#/customers');
   await expect(r.page.getByTestId('customer-delivered')).toContainText('1,500');
-  await expect(r.page.getByTestId('customer-owed')).toHaveCount(0);
-  expect(calls).toEqual([]);
+  await expect(r.page.getByTestId('customer-owed')).toContainText('1,000');
+  await shot(r.page, info, 'customers-reception');
+  expect(calls).toEqual(['customers_owed']);
   await noHorizontalScroll(r.page);
   await r.ctx.close();
 });
@@ -163,14 +171,13 @@ test('التسليم المرفوض: النافذة بتفضل مفتوحة با
 
   await page.getByRole('button', { name: 'تم التسليم', exact: true }).click();
   const dlg = page.getByRole('dialog');
-  await expect(dlg.getByRole('button', { name: 'تأكيد' })).toBeDisabled();
   await confirmDelivery(page);
   const why = dlg.getByText('لازم الجهاز يتدفع بالكامل قبل التسليم');
   await expect(why).toBeVisible();
   await shot(page, info, 'deliver-refused');
   expect(await device(id)).toEqual({ status: 'ready', delivery_signature: null });
   // توقيع جديد بيشيل الرسالة، والقفل بيسيبها فوق في "تغيير الحالة"
-  await sign(page, dlg.getByLabel('مكان التوقيع'));
+  await sign(page);
   await expect(why).toHaveCount(0);
   await dlg.getByRole('button', { name: 'إلغاء' }).click();
   await expect(page.getByText('لازم الجهاز يتدفع بالكامل قبل التسليم')).toBeVisible();
@@ -189,7 +196,7 @@ test('التسليم المرفوض: النافذة بتفضل مفتوحة با
   expect(d.delivery_signature).toMatch(/^data:image\/png;base64,/);
 });
 
-test('الاستلام من غير توقيع: رسالة جنب المربع ومفيش جهاز بيتسجل، وبعد التوقيع بيتسجل', async ({ page }, info) => {
+test('الاستلام من غير توقيع: مفيش جهاز بيتسجل، والحفظ بيفتح شاشة التوقيع وبعد "تم" بيتسجل مرة واحدة', async ({ page }, info) => {
   await prefs(page, info);
   await size(page, info);
   const email = uniq('nosign');
@@ -199,9 +206,9 @@ test('الاستلام من غير توقيع: رسالة جنب المربع و
   await page.getByLabel('اسم العميل').fill('عميل من غير توقيع');
   await page.getByRole('button', { name: 'Samsung', exact: true }).click();
   await page.getByLabel('الموديل').fill('A35');
-  await page.getByLabel('العطل زي ما العميل وصفه').fill('شاشة');
+  // حاجة تانية ناقصة مع التوقيع: رسالة لكل واحدة، ومفيش شاشة بتتفتح
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
-  const msg = page.getByText('لازم العميل يوقّع قبل الحفظ');
+  const msg = page.getByText('لازم العميل يوقّع على الشاشة قبل الحفظ');
   await expect(msg).toBeVisible();
   await msg.scrollIntoViewIfNeeded();
   await shot(page, info, 'intake-unsigned');
@@ -210,7 +217,16 @@ test('الاستلام من غير توقيع: رسالة جنب المربع و
   expect(await count()).toBe(0);
   await sign(page);
   await expect(msg).toHaveCount(0);
-  await page.getByRole('button', { name: 'حفظ الاستلام' }).dblclick();
+  await page.getByLabel('العطل زي ما العميل وصفه').fill('شاشة');
+  // تبديل الطريقة بيمسح التوقيع: الناقص هو بس، فالحفظ بيفتح الشاشة، و"تم" مرتين = جهاز واحد
+  await page.getByLabel('العميل كتب اسمه').check();
+  await page.getByLabel('العميل يوقّع على الشاشة').check();
+  await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
+  await page.getByTestId('sign-fullscreen-cancel').click();
+  expect(await count()).toBe(0);
+  await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
+  await draw(page);
+  await page.getByTestId('sign-fullscreen-done').dblclick();
   await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
   expect(await count()).toBe(1);
 });

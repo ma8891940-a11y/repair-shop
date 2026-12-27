@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useBackground } from '../app/stage';
+import { hasProof, loadProofNames, ProofMark } from '../app/print/ProofMark';
 import { useMe } from '../app/auth';
 import { useLoad, must } from '../app/useLoad';
 import { useDeviceTemplate, useItemLabel } from '../app/checkTemplates';
@@ -36,10 +37,10 @@ export function ChecklistPrint() {
   useBackground('off');
 
   const { data, error } = useLoad(async () => {
-    const d = must(await supabase.from('devices').select('*').eq('id', id).maybeSingle()) as (Device & { delivery_signature?: string | null }) | null;
+    const d = must(await supabase.from('devices').select('*').eq('id', id).maybeSingle()) as Device | null;
     if (!d) throw new Error('E_NOT_FOUND');
     const checks = (must(await supabase.from('device_checks').select('stage, items, labels, created_at, updated_at').eq('device_id', id).is('deleted_at', null)) ?? []) as CheckRow[];
-    return { d, intake: checks.find((c) => c.stage === 'intake') ?? null, delivery: checks.find((c) => c.stage === 'delivery') ?? null };
+    return { d, names: await loadProofNames(d), intake: checks.find((c) => c.stage === 'intake') ?? null, delivery: checks.find((c) => c.stage === 'delivery') ?? null };
   }, [id]);
   const template = useDeviceTemplate(data?.d.brand, (data?.d as { branch_id?: string | null } | undefined)?.branch_id);
   const ready = !!data && !branding.loading;
@@ -115,15 +116,10 @@ export function ChecklistPrint() {
           </table>
           <p className="mt-3 text-[12px] text-neutral-700">{t('checks.sheetNote')}</p>
           <div className="mt-6 grid grid-cols-2 gap-6">
-            {(
-              [
-                ['intake', data.d.intake_signature],
-                ['delivery', data.d.delivery_signature],
-              ] as const
-            ).map(([k, sig]) => (
+            {(['intake', 'delivery'] as const).map((k) => (
               <div key={k} className="border-t border-neutral-400 pt-2" data-testid={`checklist-sign-${k}`}>
                 <b>{t(k === 'intake' ? 'signature.title' : 'signature.delivery')}</b>
-                {sig ? <img src={sig} alt="" className="mt-1 h-[18mm] w-auto" /> : <div className="mt-6">..............................</div>}
+                {hasProof(data.d, k) ? <ProofMark d={data.d} event={k} names={data.names} imgClass="mt-1 h-[18mm] w-auto" /> : <div className="mt-6">..............................</div>}
               </div>
             ))}
           </div>

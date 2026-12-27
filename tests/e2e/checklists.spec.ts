@@ -54,7 +54,7 @@ test('C2: قالب فحص Samsung فيه بند جديد ← الجهاز بيا
   await page.getByRole('button', { name: 'تم التسليم', exact: true }).click();
   const dlg = page.getByRole('dialog');
   await expect(dlg.getByTestId('deliver-signature')).toBeVisible();
-  await sign(page, dlg.getByLabel('مكان التوقيع'));
+  await sign(page);
   await dlg.getByRole('button', { name: 'تأكيد' }).click();
   // (رسايل "الحالة اتغيّرت" القديمة لسه ظاهرة: بنستنى رسالة التسليم نفسها)
   await expect(page.getByText('الحالة اتغيّرت: تم التسليم').first()).toBeVisible();

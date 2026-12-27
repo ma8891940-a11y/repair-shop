@@ -45,6 +45,8 @@ test('التقارير: إيراد الفني للفرع المختار بس، �
   const M = await activateInvite(browser, info, people.mgr);
 
   const cust = randomUUID();
+  // تجهيز مباشر: الإثبات (0107) مش موضوع الاختبار ده
+  await db.query(`set app.no_proof = 'on'`);
   await db.query(`insert into customers(id, shop_id, name, phone) values ($1, $2, 'عميل', '01055556677')`, [cust, shop]);
   const route = await one(`select id from routes where shop_id = $1 and code = 'screen_battery'`, [shop]);
   for (const [who, branch, cost] of [['ahmed', MAIN, 30000], ['ahmed', MAIN, 20000], ['ahmed', MAADI, 30000], ['sami', MAADI, 15000]] as const) {

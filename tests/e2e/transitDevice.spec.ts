@@ -33,6 +33,8 @@ test('الجهاز اللي في الطريق من فرع لفرع: على ال�
   const [a, b] = [await id(A), await id(B)];
   await db.query(`select set_config('request.jwt.claims', json_build_object('sub', id, 'role', 'authenticated')::text, false) from profiles where email = $1`, [email]);
   await db.query(`select set_config('request.headers', $1, false)`, [JSON.stringify({ 'x-branch-id': a })]);
+  // تجهيز مباشر: الإثبات (0107) مش موضوع الاختبار ده
+  await db.query(`set app.no_proof = 'on'`);
   const [cust, dev, stay] = [randomUUID(), randomUUID(), randomUUID()];
   await db.query(`insert into customers(id, shop_id, name, phone) values ($1, $2, 'عميل تجريبي', '01055556677')`, [cust, shop]);
   // جهاز تاني فاضل في الفرع اللي بعت: الصفر وقت التحميل ما يعدّيش على إنه نتيجة

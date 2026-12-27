@@ -8,6 +8,7 @@ import { pageSize, readPrint, type PrintDoc } from '../lib/printPlan';
 import { ticketMoney } from '../lib/money';
 import { defaultBlocks, normalizeBlocks, type Block, type BlockKey, type Size, type TemplateDoc } from '../lib/printTemplate';
 import { blockStyle } from '../lib/printEngine';
+import { hasProof, loadProofNames, ProofMark } from '../app/print/ProofMark';
 import { FlowBg, FreePage, Offset, PageStyle, fieldCaps, loadForPrint, loadTemplate, printWhenLoaded, useBack, useDocPlan, type LoadedTemplate } from '../app/print/engine';
 import type { PrintLayout } from '../lib/printLayout';
 import { readVat } from '../lib/vat';
@@ -113,7 +114,8 @@ export function PrintScreen() {
       if (draft) tmpl = { mode: 'free', blocks: [], layout: draft, printer: saved?.printer ?? null };
       else if (saved?.mode === 'free') tmpl = saved;
     }
-    return { d, c: (c.data as Customer | null) ?? null, k: (k.data as DeviceCost | null) ?? null, parts, money, vat, tpl, tmpl };
+    const names = sample ? sample.names : await loadProofNames(d);
+    return { d, names, c: (c.data as Customer | null) ?? null, k: (k.data as DeviceCost | null) ?? null, parts, money, vat, tpl, tmpl };
   }, [id, kind, preview, previewV]);
 
   // 50.6: المقاس والإزاحة والخلفية واللغة من القالب والطابعة (الإيصالات والفاتورة)
@@ -429,18 +431,17 @@ export function PrintScreen() {
                 case 'signature':
                   // C2: الإيصال بتوقيع الاستلام، والفاتورة بتوقيع التسليم
                   if (!isReceipt) {
-                    const sig = (data.d as { delivery_signature?: string | null }).delivery_signature;
-                    return sig ? (
+                    return hasProof(data.d, 'delivery') ? (
                       <div key={x.key} className={cn('mt-3 border-t border-neutral-300 pt-2', cls(x))} style={blockStyle(x)} data-block="signature" data-testid="invoice-signature">
                         <b>{t('signature.delivery')}</b>
-                        <img src={sig} alt="" className="mt-1 h-[16mm] w-auto" />
+                        <ProofMark d={data.d} event="delivery" names={data.names} imgClass="mt-1 h-[16mm] w-auto" />
                       </div>
                     ) : null;
                   }
-                  return isReceipt && data.d.intake_signature ? (
+                  return isReceipt && hasProof(data.d, 'intake') ? (
                     <div key={x.key} className={cn('mt-2 border-t border-dashed border-black pt-1.5', cls(x))} style={blockStyle(x)} data-block="signature">
                       <b>{t('signature.title')}</b>
-                      <img src={data.d.intake_signature} alt="" className="mt-1 h-[16mm] w-auto" />
+                      <ProofMark d={data.d} event="intake" names={data.names} imgClass="mt-1 h-[16mm] w-auto" />
                     </div>
                   ) : null;
                 case 'qr':

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { SelectMenu } from '../ui/SelectMenu';
 import { readExtras } from '../lib/extras';
 import type { Preset } from './settings/ExtrasTab';
@@ -28,7 +28,8 @@ import { Dialog } from '../ui/Dialog';
 import { Kbd } from '../ui/Kbd';
 import { LineIcon } from '../ui/fx/LineIcon';
 import { QuickCheck } from '../ui/QuickCheck';
-import { SignaturePad } from '../ui/SignaturePad';
+import { ProofPicker, useProofBlocked, type ProofHandle } from '../ui/ProofPicker';
+import { EMPTY_PROOF, proofColumns, proofReady, useProofCaps, type ProofValue } from '../app/proof';
 import { PhoneUploadQR } from '../app/PhoneUploadQR';
 import { useDeviceTemplate } from '../app/checkTemplates';
 import { getBranchHeader } from '../lib/branchHeader';
@@ -107,7 +108,13 @@ export function IntakeScreen() {
   const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
   const [check, setCheck] = useState<CheckItems>({});
 
-  const [signature, setSignature] = useState<string | null>(null);
+  const proofCaps = useProofCaps();
+  const [proof, setProof] = useState<ProofValue>(EMPTY_PROOF);
+  const picker = useRef<ProofHandle>(null);
+  const proofBlocked = useProofBlocked(proof);
+  // رقم الجهاز جاهز من أول ما الفورم يتفتح: طلب التوقيع من موبايل العميل بيتعمل عليه قبل ما الجهاز نفسه يتسجل
+  const [plannedId, setPlannedId] = useState(() => crypto.randomUUID());
+  const saving = useRef(false);
   const [routing, setRouting] = useState<Routing>({ routeId: null, priority: 'normal', estMinutes: null });
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -209,7 +216,7 @@ export function IntakeScreen() {
     setPhotos((cur) => [...cur, ...files.filter((x) => x.type.startsWith('image/')).map((file) => ({ file, url: URL.createObjectURL(file) }))].slice(0, MAX_PHOTOS));
   }
 
-  function validate(): boolean {
+  function validate(p: ProofValue): boolean {
     const e: Record<string, string> = {};
     if (!normPhone) e.phone = t('intake.phoneInvalid');
     if (lookup.state === 'new' && !custName.trim()) e.custName = t('intake.custNameReq');
@@ -219,17 +226,29 @@ export function IntakeScreen() {
     if (estimate.trim() && estMinor === null) e.estimate = t('intake.estimateBad');
     if (pickup && !PICKUP_OK.test(pickup)) e.pickup = t('intake.pickupBad');
     if (lockType !== 'none' && !lockValue.trim()) e.lock = t('intake.lockReq');
-    if (!signature) e.signature = t('intake.signatureReq');
+    // إثبات واحد بالظبط. لو هو الوحيد الناقص وطريقته بشاشة، الحفظ بيفتحها بدل رسالة (submit)
+    if (!proofReady(p) && (proofBlocked || Object.keys(e).length > 0)) e.signature = t(`proof.need.${p.kind}`);
     setErrors(e);
     return Object.keys(e).length === 0;
   }
 
-  async function submit(ev: FormEvent) {
-    ev.preventDefault();
+  async function submit(proof: ProofValue) {
+    if (saving.current) return;
     setFormError(null);
-    if (!validate()) return setAttempt((a) => a + 1);
+    if (!validate(proof)) return setAttempt((a) => a + 1);
     if (lookup.state === 'loading' || lookup.state === 'idle') return setFormError(t('intake.wait'));
+    if (!proofReady(proof)) return picker.current?.start();
+    saving.current = true;
     setBusy(true);
+    try {
+      await save(proof);
+    } finally {
+      saving.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function save(proof: ProofValue) {
     // المسار من الوصف النهائي (لو الموظف ما اختاروش بإيده): الاقتراح بيتحدّث بعد ربع ثانية من آخر كتابة،
     // فلو حفظ على طول بعد ما كتب الوصف، كان ممكن يتسجل المسار القديم
     let routeId = routing.routeId;
@@ -238,12 +257,13 @@ export function IntakeScreen() {
       if (detected) routeId = detected as string;
     }
     // كل اللي هيتسجل، مبني مرة واحدة بأرقام من التطبيق (عشان لو النت قطع في النص، المزامنة تكمّل من غير تكرار)
-    const id = crypto.randomUUID();
+    const id = plannedId;
+    let inserted = false;
     const newCustomer = lookup.state === 'found' ? null : { id: crypto.randomUUID(), shop_id: profile.shop_id, name: custName.trim(), phone: normPhone, area: custArea.trim() || null };
     const customerIdPlanned = lookup.state === 'found' ? lookup.customer.id : newCustomer!.id;
     const payload = {
       customer: newCustomer,
-      device: { id, shop_id: profile.shop_id, customer_id: customerIdPlanned, brand: brand.trim(), model: model.trim(), imei: imeiClean || null, color: color.trim() || null, device_type: deviceType.trim() || null, accessories, issue: issue.trim(), cosmetic_condition: condition.trim() || null, intake_signature: signature, priority: routing.priority, est_minutes: routing.estMinutes, pickup_on: pickup || null },
+      device: { id, shop_id: profile.shop_id, customer_id: customerIdPlanned, brand: brand.trim(), model: model.trim(), imei: imeiClean || null, color: color.trim() || null, device_type: deviceType.trim() || null, accessories, issue: issue.trim(), cosmetic_condition: condition.trim() || null, ...proofColumns('intake', proof, proofCaps), priority: routing.priority, est_minutes: routing.estMinutes, pickup_on: pickup || null },
       cost: { id: crypto.randomUUID(), shop_id: profile.shop_id, device_id: id, estimated_cost: estMinor },
       check: Object.keys(check).length > 0 ? { id: crypto.randomUUID(), shop_id: profile.shop_id, device_id: id, stage: 'intake', items: check, labels: labelsOf(checkTemplate) } : null,
       route: routeId,
@@ -260,14 +280,7 @@ export function IntakeScreen() {
       draft.clear();
       clearFields();
     };
-    if (!navigator.onLine) {
-      try {
-        await saveOffline();
-      } finally {
-        setBusy(false);
-      }
-      return;
-    }
+    if (!navigator.onLine) return saveOffline();
     try {
       let customerId = lookup.state === 'found' ? lookup.customer.id : null;
       if (!customerId) {
@@ -281,6 +294,7 @@ export function IntakeScreen() {
         .select('order_no')
         .single();
       if (d.error) throw d.error;
+      inserted = true;
       const c = await supabase.from('device_costs').insert(payload.cost);
       if (c.error) throw c.error;
       // المرحلة 4: المسار والتوزيع على الفنيين
@@ -308,11 +322,11 @@ export function IntakeScreen() {
         await saveOffline();
         return;
       }
+      // الجهاز نفسه اتسجل وخطوة بعده فشلت: الحفظ الجاي برقم جديد (زي الأول)
+      if (inserted) setPlannedId(crypto.randomUUID());
       setAttempt((a) => a + 1);
       setFormError(errorMessage(e));
       toast({ tone: 'danger', title: t('common.errorTitle'), description: errorMessage(e) });
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -336,7 +350,8 @@ export function IntakeScreen() {
     setPickup('');
     setPhotos([]);
     setCheck({});
-    setSignature(null);
+    setProof(EMPTY_PROOF);
+    setPlannedId(crypto.randomUUID());
     setRouting({ routeId: null, priority: 'normal', estMinutes: null });
     setErrors({});
   }
@@ -360,7 +375,14 @@ export function IntakeScreen() {
   const cur = f.currency(shop.currency);
 
   return (
-    <form ref={formRef} onSubmit={submit} noValidate>
+    <form
+      ref={formRef}
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit(proof);
+      }}
+      noValidate
+    >
       <PageHeader
         title={t('intake.title')}
         sub={t('intake.subtitle')}
@@ -724,12 +746,17 @@ export function IntakeScreen() {
             <PanelHeader index="06" title={t('signature.title')} />
             <div className="p-4">
               <p className="mb-2 text-xs text-fg-3">{t('signature.text')}</p>
-              <SignaturePad
-                value={signature}
+              <ProofPicker
+                ref={picker}
+                event="intake"
+                deviceId={plannedId}
+                caps={proofCaps}
+                value={proof}
                 onChange={(v) => {
-                  setSignature(v);
-                  if (v && errors.signature) setErrors(({ signature: _old, ...rest }) => rest);
+                  setProof(v);
+                  if (errors.signature) setErrors(({ signature: _old, ...rest }) => rest);
                 }}
+                onProof={(v) => void submit(v)}
               />
               {errors.signature && (
                 <p className="mt-1 text-xs text-danger" role="alert">
@@ -776,7 +803,7 @@ export function IntakeScreen() {
                   <Alert tone="warn">{t('intake.fix', { n: errCount })}</Alert>
                 </div>
               )}
-              <Button type="submit" variant="primary" size="lg" loading={busy} className="w-full justify-center" shortcut="Ctrl+Enter" tip={t('intake.save')}>
+              <Button type="submit" variant="primary" size="lg" loading={busy} disabled={proofBlocked} className="w-full justify-center" shortcut="Ctrl+Enter" tip={t('intake.save')}>
                 {t('intake.save')}
               </Button>
               <Button variant="ghost" size="sm" className="w-full justify-center" onClick={() => navigate('/')}>

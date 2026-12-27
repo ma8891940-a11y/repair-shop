@@ -391,7 +391,6 @@
     "issueSec": "Issue & condition",
     "issue": "Issue as the customer described it",
     "issueReq": "Describe the issue in the customer's words",
-    "signatureReq": "The customer must sign before you save",
     "quick": {
       "screen": "Broken screen",
       "battery": "Battery",
@@ -594,7 +593,15 @@
       "E_SHIFT_REQUIRED": "No open shift on «{{name}}». Open one from the Drawer screen first. If you are not its holder, ask the owner.",
       "E_CASH_LIMIT": "This would take «{{name}}» over its limit ({{available}}). Move money out first or pick another cash box.",
       "E_SHIFT_OPEN": "This cash box has an open shift. Close it from the Drawer screen first.",
-      "E_SHIFT_CLOSED": "This shift is already closed."
+      "E_SHIFT_CLOSED": "This shift is already closed.",
+      "E_SIGNATURE_REQUIRED": "The customer must confirm: a name or a signature. If the screen did not ask for it, reload the page",
+      "E_PROOF_CONFLICT": "Only one confirmation: a typed name or a signature",
+      "E_SIGN_EXPIRED": "The signing code has expired. Create a new one",
+      "E_SIGN_USED": "This signing code was already used. Create a new one",
+      "E_SIGN_PENDING": "The customer has not signed yet",
+      "E_DEVICE_EXISTS": "This device is already saved",
+      "E_PROOF_UNSAVED": "The device was delivered, but the customer confirmation was not saved. Press the delivery button again without closing this window to save it",
+      "E_RELOAD_PAGE": "Reload the page and try again"
     },
     "waitSeconds": "Wait {{s}} seconds and try again (protection against repeated sending).",
     "emailRate": "Too many emails were sent this hour (Supabase’s free limit, about 2 per hour). Wait a while, or set up a free custom email (Brevo) to raise the limit to 300 a day.",
@@ -850,7 +857,9 @@
       "sale_lines": "Sale line",
       "attendance": "Attendance",
       "cheques": "Cheques",
-      "shifts": "shift"
+      "shifts": "shift",
+      "device_proof_names": "Customer name on the confirmation",
+      "signature_requests": "Signature request"
     },
     "actions": {
       "insert": "add",
@@ -1754,13 +1763,14 @@
     "errDiscount": "Must be 0 to 100"
   },
   "signature": {
-    "kept": "This device already has a delivery signature, which can't change. The new one was not saved",
     "title": "Customer signature",
     "text": "The customer signs to accept the device condition and the receipt terms. It appears on the receipt.",
     "area": "Signature area",
     "hint": "Sign here with the mouse or your finger",
     "clear": "Clear signature",
-    "delivery": "Customer signature at delivery"
+    "delivery": "Customer signature at delivery",
+    "done": "Done",
+    "wipe": "Clear"
   },
   "tech": {
     "priority": "Priority",
@@ -4111,5 +4121,46 @@
     "title": "This customer owes money",
     "body": "Total owed:",
     "details": "See details"
+  },
+  "proof": {
+    "legend": "Customer confirmation",
+    "typed": "Customer gives their name",
+    "drawn": "Customer signs on this screen",
+    "remote": "Customer signs on their phone",
+    "name": "Customer full name",
+    "agree": {
+      "intake": "The customer handed over the device in the condition described",
+      "delivery": "The customer received the device and agrees to the remaining amount"
+    },
+    "typedMissing": "Enter the customer name (2 to 120 characters) and tick the agreement",
+    "need": {
+      "typed": "The customer name and the agreement are needed before saving",
+      "drawn": "The customer must sign on the screen before you save",
+      "remote": "The customer must sign on their phone before you save"
+    },
+    "open": "Open the signing screen",
+    "again": "Sign again",
+    "showCode": "Show the code to the customer",
+    "needOnline": "Signing on the customer phone needs internet",
+    "kept": "This device already has a confirmation from the first delivery, and it does not change",
+    "qrTitle": "Customer signs on their phone",
+    "qrSub": "The customer scans the code with their phone camera and signs. This screen continues by itself when the signature arrives",
+    "until": "Valid until {{time}}",
+    "expired": "The code has expired",
+    "newCode": "New code",
+    "offline": "No internet. We continue when it is back, or close this window and use the name or the signing screen",
+    "remoteOff": "Signing by phone is not enabled on the database yet",
+    "page": {
+      "intake": "Sign for handing over a device",
+      "delivery": "Sign for receiving a device",
+      "done": "Signed. You can return to the shop",
+      "expired": "This link has ended. Ask the shop for a new code"
+    },
+    "print": {
+      "drawn": "Customer signature on the shop screen",
+      "remote": "Customer signature from their phone",
+      "intake": "The customer handed over the device and agreed, name: {{name}}",
+      "delivery": "The customer received the device and agreed, name: {{name}}"
+    }
   }
 }

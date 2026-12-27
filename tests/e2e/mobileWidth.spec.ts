@@ -106,6 +106,18 @@ for (const lang of ['ar', 'en'] as const) {
           if (wide < 140) note(`${w}px ${p}: عمود اسم الجهاز ضيق (${Math.round(wide)}px)`);
           if (w === 390) await page.screenshot({ path: `test-results/screens/${info.project.name}-${lang}-device-header.png` });
         }
+        if (p === '/#/intake') {
+          await page.getByTestId('sign-open').click();
+          await expect(page.getByTestId('sign-fullscreen')).toBeVisible();
+          await check(`${w}px شاشة التوقيع`);
+          await page.getByTestId('sign-fullscreen-cancel').click();
+          await page.locator('input[type=radio][value=remote]').check();
+          await page.getByTestId('sign-qr-open').click();
+          await expect(page.getByTestId('sign-qr-link')).toBeVisible();
+          await check(`${w}px كود التوقيع`);
+          await page.keyboard.press('Escape');
+          await expect(page.getByTestId('sign-qr')).toHaveCount(0);
+        }
         if (p === '/#/inventory') {
           await page.getByTestId('op-sale').click();
           const dlg = page.getByRole('dialog');

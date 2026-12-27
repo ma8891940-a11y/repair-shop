@@ -16,10 +16,11 @@ export function sampleDevice(t: T, branchId: string | null | undefined) {
     order_no: s('orderNo'), brand: 'Samsung', model: 'A54', imei: s('imei'), color: null, accessories: [],
     issue: s('issue'), cosmetic_condition: null, status: 'received', received_by: null, received_at: AT,
     delivered_at: null, tracking_token: SAMPLE_ID, warranty_days: null, warranty_until: null, intake_signature: null,
+    intake_attestation: 'typed', delivery_attestation: 'typed',
   };
   const c = { id: SAMPLE_ID, name: s('customer'), phone: s('phone') } as Customer;
   const k = { id: SAMPLE_ID, device_id: SAMPLE_ID, estimated_cost: 150000, final_cost: 150000 } as DeviceCost;
-  return { d, c, k, parts: [{ item_id: SAMPLE_ID, name: s('parts').replace(/ × \d+$/, ''), qty: 1 }], money: { final: 150000, paid: 50000, due: 100000 } };
+  return { d, c, k, names: { intake: c.name, delivery: c.name }, parts: [{ item_id: SAMPLE_ID, name: s('parts').replace(/ × \d+$/, ''), qty: 1 }], money: { final: 150000, paid: 50000, due: 100000 } };
 }
 
 export function sampleStatement(): Statement {

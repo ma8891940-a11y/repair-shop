@@ -27,10 +27,11 @@ import { useToast } from '../../ui/Toast';
 import { cn } from '../../ui/cn';
 import { withMasterResult } from '../masterAsk';
 import { Dialog } from '../../ui/Dialog';
-import { SignaturePad } from '../../ui/SignaturePad';
+import { ProofPicker, useProofBlocked, type ProofHandle } from '../../ui/ProofPicker';
+import { deliverOnCredit, EMPTY_PROOF, proofReady, useProofCaps, type ProofValue } from '../proof';
 
 /** فلوس الجهاز (صاحب المحل والاستقبال): التكلفة، والمدفوع، والباقي، والدفعات، والتسليم بالآجل */
-export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCost, estimate, version = 0, branchId, onChanged, onDelivered }: { deviceId: string; customer: { id: string; name: string } | null; orderNo: string; status: DeviceStatus; finalCost: number | null | undefined; /** التكلفة المتوقعة (الاستلام): بتتعرض لحد ما تتكتب النهائية، زي الاستيكر */ estimate?: number | null; version?: number; branchId?: string; onChanged: () => void; /** الجهاز اتسلّم بالآجل: التوقيع والفاتورة ورسالة العميل زي التسليم العادي */ onDelivered: (signature: string) => Promise<void> }) {
+export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCost, estimate, version = 0, branchId, proven, onChanged, onDelivered }: { deviceId: string; customer: { id: string; name: string } | null; orderNo: string; status: DeviceStatus; finalCost: number | null | undefined; /** التكلفة المتوقعة (الاستلام): بتتعرض لحد ما تتكتب النهائية، زي الاستيكر */ estimate?: number | null; version?: number; branchId?: string; /** عليه إثبات من تسليم قديم (مرتجع ضمان) */ proven: boolean; onChanged: () => void; /** الجهاز اتسلّم بالآجل: الفاتورة ورسالة العميل زي التسليم العادي */ onDelivered: () => void }) {
   const { t } = useTranslation();
   const f = useFormat();
   const { profile, shop } = useMe();
@@ -61,28 +62,39 @@ export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCos
     onChanged();
   };
   const [creditOpen, setCreditOpen] = useState(false);
-  const [creditSig, setCreditSig] = useState<string | null>(null);
+  const proofCaps = useProofCaps();
+  const [proof, setProof] = useState<ProofValue>(EMPTY_PROOF);
+  const picker = useRef<ProofHandle>(null);
+  const proofBlocked = useProofBlocked(proof);
+  // قبل 0107: الجهاز اتسلّم والإثبات ما اتحفظش، فالدوسة الجاية بتحفظ الإثبات بس
+  const unproven = useRef(false);
   const [creditErr, setCreditErr] = useState<string | null>(null);
   const [crediting, setCrediting] = useState(false);
   function closeCredit() {
     setCreditOpen(false);
-    setCreditSig(null);
+    setProof(EMPTY_PROOF);
     setCreditErr(null);
+    unproven.current = false;
   }
-  async function credit() {
-    if (!creditSig) return;
+  const inFlight = useRef(false);
+  async function credit(p: ProofValue) {
+    if (inFlight.current) return;
+    if (!proven && !proofReady(p)) return picker.current?.start();
+    inFlight.current = true;
     setCrediting(true);
     setCreditErr(null);
     try {
-      // التسليم الأول، والتوقيع بعد ما ينجح بس (بيتكتب مرة واحدة وما بيتغيّرش)
-      await rpc('deliver_on_credit', { p_device: deviceId });
+      await deliverOnCredit(deviceId, proven ? null : p, proofCaps, unproven.current);
+      // بعد التسليم والإثبات الاتنين
       toast({ tone: 'ok', title: t('money.creditDone') });
-      await onDelivered(creditSig);
+      onDelivered();
       closeCredit();
       done();
     } catch (e) {
+      unproven.current ||= (e as { message?: string } | null)?.message === 'E_PROOF_UNSAVED';
       setCreditErr(errorMessage(e));
     } finally {
+      inFlight.current = false;
       setCrediting(false);
     }
   }
@@ -219,7 +231,7 @@ export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCos
             <Button variant="ghost" disabled={crediting} onClick={closeCredit}>
               {t('common.cancel')}
             </Button>
-            <Button variant="primary" needsNet loading={crediting} disabled={!creditSig} onClick={() => void credit()} data-testid="credit-confirm">
+            <Button variant="primary" needsNet loading={crediting} disabled={!proven && proofBlocked} onClick={() => void credit(proof)} data-testid="credit-confirm">
               {t('money.deliverCredit')}
             </Button>
           </>
@@ -227,16 +239,22 @@ export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCos
       >
         <div className="flex flex-col gap-3">
           <Cell label={t('money.creditDue')} value={`${f.money(due)} ${cur}`} tone="text-warn" testid="credit-due" />
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs text-fg-2">{t('signature.delivery')}</span>
-            <SignaturePad
-              value={creditSig}
+          {proven ? (
+            <Alert tone="info">{t('proof.kept')}</Alert>
+          ) : (
+            <ProofPicker
+              ref={picker}
+              event="delivery"
+              deviceId={deviceId}
+              caps={proofCaps}
+              value={proof}
               onChange={(v) => {
-                setCreditSig(v);
+                setProof(v);
                 setCreditErr(null);
               }}
+              onProof={(v) => void credit(v)}
             />
-          </div>
+          )}
           {creditErr && <Alert tone="danger">{creditErr}</Alert>}
         </div>
       </Dialog>
