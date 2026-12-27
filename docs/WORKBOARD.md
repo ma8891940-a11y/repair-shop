@@ -19,6 +19,7 @@ State (24 Dec 2026): no open pull requests, before the item 5 PR and this board 
 11. Warranty: search, duration, alert, repeat faults.
 12. Finance and shifts, phase one only. In progress in its own PR (claude/cash-shifts, migration 0104): waiting for the owner's merge, then run supabase/upgrade/upgrade_part_11.sql right away.
     - Financial screen labels: in their own PR (claude/finance-labels, after #148), no SQL. The equation terms are named net assets and net liabilities and marked as shop-wide when a branch is selected; the net worth card is named after the branch; no amounts changed.
+    - Dashboard revenue and profit offline (offline brief 0.2): in its own PR (claude/dash-profit-branch), no SQL. Each branch keeps its own saved copy (dash-profit:<uid>:<branch|all>); with no copy the card shows a dash, never another branch's money. The device counters key stays v2 on purpose: that copy holds every branch and is filtered on the device.
 13. The public tracking page: a random token only, and only this ticket's own money. In its own PR (claude/tracking-token), migration 0105, waiting for the owner's merge, then run supabase/upgrade/upgrade_part_12.sql.
     - What changed: order number + last 4 phone digits opens nothing any more; the page shows the status with its dates, the model, and this ticket's total / paid / remaining, never the customer's name, phone, other tickets or overall debt.
 14. Forgotten devices at 30 days, and the roles gap. Forgotten devices: not started. Roles gap: in its own PR (claude/invite-roles, after #148), no SQL.

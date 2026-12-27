@@ -47,11 +47,19 @@ export function DashboardScreen() {
   const showDevices = may('devices') && branchHas(kind, 'devices');
 
   // إيراد وربح اليوم (صاحب المحل بس): الاتنين من نفس طلب الدفتر. الربح = إيرادات اليوم − مصروفاته (ومنها تكلفة القطع)
-  const profit = useLoad(async () => {
-    if (profile.role !== 'owner') return null;
-    const day = cairoDay(new Date());
-    return rpc<Position>('financial_position', { p_from: cairoDayStart(day).toISOString(), p_to: cairoDayEnd(day).toISOString(), p_branch: br.filter });
-  }, [profile.role, br.filter]);
+  const today = cairoDay(new Date());
+  const profit = useLoad(
+    async () => {
+      if (!owner) return null;
+      const pos = await rpc<Position>('financial_position', { p_from: cairoDayStart(today).toISOString(), p_to: cairoDayEnd(today).toISOString(), p_branch: br.filter });
+      return { branch: br.filter, day: today, pos };
+    },
+    [owner, br.filter, today],
+    { cacheKey: owner ? `dash-profit:${profile.id}:${br.filter ?? 'all'}` : undefined },
+  );
+  // useLoad بيسيب آخر بيانات لحد ما الجديدة توصل (أو لو فشلت): رقم فرع تاني أو يوم فات ما يظهرش كأنه إيراد النهارده
+  const money = br.ready && profit.data?.branch === br.filter && profit.data.day === today ? profit.data.pos : undefined;
+  const moneyLoading = !money && !profit.error && profit.stale == null;
   // فرع الأجهزة: زي br.filter، وكمان للموظف اللي ليه فرع واحد في محل بفروع (الجهاز اللي اتبعت لفرع تاني يختفي من عنده)
   const branch = br.all.length > 1 && br.view !== 'all' ? br.view : null;
   const { data, error, loading: fetching, reload, stale } = useLoad(
@@ -134,8 +142,8 @@ export function DashboardScreen() {
                 label={t('dashboard.revenue')}
                 caption={t('dashboard.revenueCap')}
                 icon={Wallet}
-                value={profit.data?.revenue}
-                loading={profit.loading}
+                value={money?.revenue}
+                loading={moneyLoading}
                 tone="accent"
                 format={(n) => f.money(n)}
                 unit={f.currency(shop.currency)}
@@ -147,9 +155,9 @@ export function DashboardScreen() {
                 label={t('dashboard.profit')}
                 caption={t('dashboard.profitCap')}
                 icon={TrendingUp}
-                value={profit.data?.profit}
-                loading={profit.loading}
-                tone={profit.data && profit.data.profit < 0 ? 'danger' : 'ok'}
+                value={money?.profit}
+                loading={moneyLoading}
+                tone={money && money.profit < 0 ? 'danger' : 'ok'}
                 format={(n) => f.money(n)}
                 unit={f.currency(shop.currency)}
                 to="/finance"
@@ -283,8 +291,10 @@ function Kpi({
         </span>
       </div>
       <div className={cn('num @container mt-2 text-2xl font-medium', toneText, tone === 'accent' && 'text-glow')}>
-        {loading || value === undefined ? (
+        {loading ? (
           <Skeleton className="h-9 w-16" />
+        ) : value === undefined ? (
+          '—'
         ) : (
           <>
             <FitNumber value={value} format={format ?? ((n) => f.number(n))} />
