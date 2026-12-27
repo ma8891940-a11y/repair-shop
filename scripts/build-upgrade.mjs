@@ -134,8 +134,8 @@ export function markers(root = process.cwd()) {
         sql: `${tables.map((n) => `to_regclass(${q(`public.${n}`)}) is null and `).join('')}not exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = any(array[${fns.map(q).join(', ')}]::text[])) and ${prev.sql}`,
         what: `dropped ${[...tables, ...fns].join(', ')}`,
       };
-    // 8) ملف بيشيل policy بس: نفس الفكرة
-    const pols = [...t.matchAll(/^drop\s+policy\s+(?:if\s+exists\s+)?"?(\w+)"?\s+on\s/gim)].map((x) => x[1].toLowerCase());
+    // 8) ملف بيشيل policy بس (ومحدش بيعملها تاني بعده): نفس الفكرة
+    const pols = [...t.matchAll(/^drop\s+policy\s+(?:if\s+exists\s+)?"?(\w+)"?\s+on\s/gim)].map((x) => x[1].toLowerCase()).filter((n) => !new RegExp(`create\\s+policy\\s+"?${n}\\b`, 'i').test(`${t}\n${later}`));
     if (!m && prev && pols.length)
       m = { kind: 'dropped', sql: `not exists (select 1 from pg_policies where policyname = any(array[${pols.map(q).join(', ')}]::text[])) and ${prev.sql}`, what: `dropped policy ${pols.join(', ')}` };
     res.push({ file: files[i], marker: m, text: t });
