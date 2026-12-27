@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { afterSplash, fillAmount, prefs, quickIntake, registerShop, uniq, confirmDelivery } from './helpers';
+import { afterSplash, fillAmount, prefs, quickIntake, registerShop, uniq, confirmDelivery, sign } from './helpers';
 
 const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 
@@ -106,6 +106,7 @@ test('طباعة وإرسال في شاشة الاستلام: التلقائي �
   await page.getByLabel('الموديل').fill('A35');
   await page.getByLabel('العطل زي ما العميل وصفه').fill('شاشة مكسورة');
   await page.getByLabel('التكلفة التقديرية').fill('500');
+  await sign(page);
   // Enter في آخر خانة بيحفظ، و"طباعة وإرسال" بيظهر على طول في نفس الشاشة
   await page.getByLabel('التكلفة التقديرية').press('Enter');
   const panel = page.getByTestId('print-send');
