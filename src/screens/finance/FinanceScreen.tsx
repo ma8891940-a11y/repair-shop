@@ -104,13 +104,13 @@ export function FinanceScreen() {
   const money = (n: number) => f.money(n);
   // "افتح الصفحة كاملة" من اللوح الجانبي: نفس الصفحات اللي الكروت كانت بتفتحها
   const kpiPage = (k: KpiKey) => (k === 'cash' ? `/finance${query}&focus=cashboxes` : (kpis.find((x) => x.key === k)?.to.startsWith('#') ? `/finance${query}` : kpis.find((x) => x.key === k)!.to));
-  const kpis: { key: string; value?: number; icon: LucideIcon; to: string; tone?: 'ok' | 'danger' }[] = [
+  const kpis: { key: string; label?: string; value?: number; icon: LucideIcon; to: string; tone?: 'ok' | 'danger' }[] = [
     { key: 'cash', value: p?.cash, icon: Wallet, to: '#cashboxes' },
     { key: 'receivables', value: p?.receivables, icon: HandCoins, to: '/finance/balances/customers' },
     { key: 'payables', value: p?.payables, icon: Landmark, to: '/finance/balances/suppliers' },
     { key: 'inventory', value: p?.inventory, icon: Boxes, to: '/inventory' },
     { key: 'profit', value: p?.profit, icon: TrendingUp, to: `/finance/pl${query}`, tone: p && p.profit < 0 ? 'danger' : 'ok' },
-    ...(owner ? [{ key: 'net_worth', value: p?.net_worth ?? undefined, icon: Scale, to: '#equation' }] : []),
+    ...(owner ? [{ key: 'net_worth', label: t(br.filter ? 'fin.kpi.net_worth_branch' : 'fin.kpi.net_worth'), value: p?.net_worth ?? undefined, icon: Scale, to: '#equation' }] : []),
   ];
 
   const periodLine = t('export.period', { from: f.dateNum(range.days[0], { plain: true }), to: f.dateNum(range.days.at(-1)!, { plain: true }) });
@@ -121,7 +121,7 @@ export function FinanceScreen() {
       meta: grant('private_finance') ? [periodLine] : [periodLine, t('fin.privateNote')],
       columns: [{ header: t('export.cols.item') }, { header: t('fin.cols.amount'), type: 'money' }],
       rows: [
-        ...kpis.map((k) => [t(`fin.kpi.${k.key}`), Number(k.value ?? 0)]),
+        ...kpis.map((k) => [k.label ?? t(`fin.kpi.${k.key}`), Number(k.value ?? 0)]),
         ...(p.equation
           ? [
               [t('fin.eq.assets'), Number(p.equation.assets)],
@@ -190,7 +190,7 @@ export function FinanceScreen() {
                   data-testid={`kpi-${k.key}`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="readout-label">{t(`fin.kpi.${k.key}`)}</span>
+                    <span className="readout-label">{k.label ?? t(`fin.kpi.${k.key}`)}</span>
                     <k.icon className={cn('size-4', k.tone === 'danger' ? 'text-danger' : k.tone === 'ok' ? 'text-ok' : 'text-fg-3')} aria-hidden />
                   </div>
                   <div className={cn('num @container mt-2 text-xl font-semibold', k.tone === 'danger' ? 'text-danger' : 'text-fg')}>
@@ -213,13 +213,13 @@ export function FinanceScreen() {
                 <div className="flex flex-wrap items-center gap-3" aria-label={t('fin.equation')}>
                   {p.equation && (
                     <>
-                  <EqTerm label={t('fin.eq.assets')} value={f.money(p.equation.assets)} />
+                  <EqTerm testid="eq-assets" label={t('fin.eq.assets')} value={f.money(p.equation.assets)} />
                   <span className="text-lg text-fg-3">=</span>
-                  <EqTerm label={t('fin.eq.liabilities')} value={f.money(p.equation.liabilities)} />
+                  <EqTerm testid="eq-liabilities" label={t('fin.eq.liabilities')} value={f.money(p.equation.liabilities)} />
                   <span className="text-lg text-fg-3">+</span>
-                  <EqTerm label={t('fin.eq.equity')} value={f.money(p.equation.equity)} />
+                  <EqTerm testid="eq-equity" label={t('fin.eq.equity')} value={f.money(p.equation.equity)} />
                   <span className="text-lg text-fg-3">+</span>
-                  <EqTerm label={t('fin.eq.earnings')} value={f.money(p.equation.earnings)} />
+                  <EqTerm testid="eq-earnings" label={t('fin.eq.earnings')} value={f.money(p.equation.earnings)} />
                     </>
                   )}
                   <div className="ms-auto">
@@ -230,6 +230,12 @@ export function FinanceScreen() {
                     ) : null}
                   </div>
                 </div>
+                {/* المعادلة ما ينفعش تتقسم على الفروع: رأس المال للمحل كله */}
+                {p.equation && br.filter !== null && (
+                  <p className="mt-2 text-2xs text-fg-3" data-testid="eq-scope">
+                    {t('fin.eq.shopWide')}
+                  </p>
+                )}
                 {!p.balanced && <p className="mt-2 text-sm font-medium text-danger">{t('fin.unbalancedTitle')}</p>}
               </>
             )}
@@ -307,11 +313,13 @@ export function FinanceScreen() {
   );
 }
 
-function EqTerm({ label, value }: { label: string; value: string }) {
+function EqTerm({ label, value, testid }: { label: string; value: string; testid: string }) {
   return (
     <div className="rounded-md border border-glass-border bg-sunken/40 px-3 py-1.5">
       <div className="readout-label">{label}</div>
-      <div className="num text-md text-fg">{value}</div>
+      <div className="num text-md text-fg" data-testid={testid}>
+        {value}
+      </div>
     </div>
   );
 }

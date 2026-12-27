@@ -8,12 +8,13 @@ import { pageSize, readPrint, type PrintDoc } from '../lib/printPlan';
 import { ticketMoney } from '../lib/money';
 import { defaultBlocks, normalizeBlocks, type Block, type BlockKey, type Size, type TemplateDoc } from '../lib/printTemplate';
 import { blockStyle } from '../lib/printEngine';
+import { hasProof, loadProofNames, ProofMark } from '../app/print/ProofMark';
 import { FlowBg, FreePage, Offset, PageStyle, fieldCaps, loadForPrint, loadTemplate, printWhenLoaded, useBack, useDocPlan, type LoadedTemplate } from '../app/print/engine';
 import type { PrintLayout } from '../lib/printLayout';
 import { readVat } from '../lib/vat';
 import { cn } from '../ui/cn';
 import { StickerTest } from '../app/print/StickerLabel';
-import { TicketSticker, type TicketData } from '../app/print/TicketSticker';
+import { fitFont, TicketSticker, type TicketData } from '../app/print/TicketSticker';
 import { readShopPage } from '../lib/shopPage';
 import { SAMPLE_ID, sampleDevice } from '../app/print/sample';
 import { useTranslation } from 'react-i18next';
@@ -113,7 +114,8 @@ export function PrintScreen() {
       if (draft) tmpl = { mode: 'free', blocks: [], layout: draft, printer: saved?.printer ?? null };
       else if (saved?.mode === 'free') tmpl = saved;
     }
-    return { d, c: (c.data as Customer | null) ?? null, k: (k.data as DeviceCost | null) ?? null, parts, money, vat, tpl, tmpl };
+    const names = sample ? sample.names : await loadProofNames(d);
+    return { d, names, c: (c.data as Customer | null) ?? null, k: (k.data as DeviceCost | null) ?? null, parts, money, vat, tpl, tmpl };
   }, [id, kind, preview, previewV]);
 
   // 50.6: المقاس والإزاحة والخلفية واللغة من القالب والطابعة (الإيصالات والفاتورة)
@@ -186,6 +188,8 @@ export function PrintScreen() {
   const rcCost = rcFinal ?? data?.k?.estimated_cost ?? null;
   const rcPaid = Number(data?.money?.paid ?? 0);
   const rcDue = ticketMoney(rcCost, rcPaid).remaining;
+  // الفاتورة بالتكلفة النهائية بس (من غير المتوقعة)
+  const invDue = ticketMoney(rcFinal, rcPaid).remaining;
   const freeValues = (): Partial<Record<string, ReactNode>> => {
     if (!data) return {};
     const money = (n: number | null | undefined) => (n == null ? '' : <span className="num" dir="ltr">{f.money(Number(n))} {cur}</span>);
@@ -206,9 +210,9 @@ export function PrintScreen() {
       warranty: shop.warranty_days > 0 ? tl('print.warrantyDays', { n: shop.warranty_days }) : '',
       terms: terms.join(' - '),
       qr: qr ? <img src={qr} alt="" style={{ height: '100%', width: 'auto' }} /> : null,
-      price: isReceipt ? (rcCost != null ? money(rcCost) : tl('print.awaitPricing')) : money(total),
+      price: isReceipt ? (rcCost != null ? money(rcCost) : tl('print.awaitPricing')) : total != null ? money(total) : tl('print.awaitPricing'),
       paid: money(data.money?.paid),
-      remaining: !data.money ? '' : isReceipt ? (rcDue != null ? money(rcDue) : tl('print.awaitPricing')) : money(ticketMoney(data.money.final, Number(data.money.paid)).remaining ?? 0),
+      remaining: !data.money ? '' : (isReceipt ? rcDue : invDue) != null ? money(isReceipt ? rcDue : invDue) : tl('print.awaitPricing'),
       parts: data.parts.map((x) => `${x.name} × ${Number(x.qty)}`).join(tl('common.sep')),
     };
   };
@@ -218,7 +222,7 @@ export function PrintScreen() {
     const cost = data.money?.final != null ? Number(data.money.final) : (data.k?.estimated_cost ?? null);
     const paid = Number(data.money?.paid ?? 0);
     const due = ticketMoney(cost, paid).remaining;
-    const money = (n: number | null) => <span className="num" dir="ltr">{n == null ? '—' : f.money(n)}</span>;
+    const money = (n: number | null) => (n == null ? null : <span className="num" dir="ltr">{f.money(n)}</span>);
     return { ...freeValues(), orderNo: <span dir="ltr">{noOverride || data.d.order_no}</span>, date: f.date(data.d.received_at), price: money(cost), paid: money(paid), remaining: money(due) };
   };
   const ticketData = (): TicketData => {
@@ -305,9 +309,10 @@ export function PrintScreen() {
       ) : isLabel ? (
         <article className="mx-auto flex h-[28mm] w-[48mm] items-center gap-[1.5mm] overflow-hidden text-[9px] text-black" aria-label={t('label.title')} data-testid="qr-label">
           {qr ? <img src={qr} alt="" className="size-[24mm] shrink-0" data-testid="qr-img" /> : <div className="size-[24mm] shrink-0 bg-neutral-100" />}
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1 [container-type:inline-size]">
             {b?.logo_thermal ? <img src={b.logo_thermal} alt={shop.name} className="mb-0.5 h-[7mm] w-auto max-w-full object-contain" data-testid="shop-logo-thermal" /> : <div className="truncate text-[13px] font-extrabold" data-testid="shop-name-big">{shop.name}</div>}
-            <div className="font-mono text-[20px] font-bold leading-tight" dir="ltr">
+            {/* سطر واحد دايمًا: الخط بيصغر على عرض العمود (الشرطة كانت بتكسر الرقم على سطرين). 5.3mm = 20px */}
+            <div className="whitespace-nowrap font-mono font-bold leading-tight tabular-nums" style={{ fontSize: fitFont(data.d.order_no, 5.3) }} dir="ltr">
               {data.d.order_no}
             </div>
             <div className="truncate">
@@ -405,11 +410,11 @@ export function PrintScreen() {
                       </Fragment>
                     );
                   }
-                  return row(x, t('print.total'), data.k?.final_cost != null ? `${f.money(data.k.final_cost)} ${cur}` : t('common.none'), { mono: true, testid: 'invoice-total' });
+                  return row(x, t('print.total'), data.k?.final_cost != null ? `${f.money(data.k.final_cost)} ${cur}` : t('print.awaitPricing'), { mono: data.k?.final_cost != null, testid: 'invoice-total' });
                 case 'paid':
                   return !isReceipt && data.money ? row(x, t('print.paid'), `${f.money(rcPaid)} ${cur}`, { mono: true, testid: 'invoice-paid' }) : null;
                 case 'remaining':
-                  return !isReceipt && data.money ? row(x, t('print.remaining'), `${f.money(ticketMoney(data.money.final, Number(data.money.paid)).remaining ?? 0)} ${cur}`, { mono: true, testid: 'invoice-due' }) : null;
+                  return !isReceipt && data.money ? row(x, t('print.remaining'), invDue != null ? `${f.money(invDue)} ${cur}` : t('print.awaitPricing'), { mono: invDue != null, testid: 'invoice-due' }) : null;
                 case 'warranty':
                   return !isReceipt ? row(x, t('print.warranty'), shop.warranty_days > 0 ? t('print.warrantyDays', { n: shop.warranty_days }) : t('print.noWarranty')) : null;
                 case 'terms':
@@ -426,18 +431,17 @@ export function PrintScreen() {
                 case 'signature':
                   // C2: الإيصال بتوقيع الاستلام، والفاتورة بتوقيع التسليم
                   if (!isReceipt) {
-                    const sig = (data.d as { delivery_signature?: string | null }).delivery_signature;
-                    return sig ? (
+                    return hasProof(data.d, 'delivery') ? (
                       <div key={x.key} className={cn('mt-3 border-t border-neutral-300 pt-2', cls(x))} style={blockStyle(x)} data-block="signature" data-testid="invoice-signature">
                         <b>{t('signature.delivery')}</b>
-                        <img src={sig} alt="" className="mt-1 h-[16mm] w-auto" />
+                        <ProofMark d={data.d} event="delivery" names={data.names} imgClass="mt-1 h-[16mm] w-auto" />
                       </div>
                     ) : null;
                   }
-                  return isReceipt && data.d.intake_signature ? (
+                  return isReceipt && hasProof(data.d, 'intake') ? (
                     <div key={x.key} className={cn('mt-2 border-t border-dashed border-black pt-1.5', cls(x))} style={blockStyle(x)} data-block="signature">
                       <b>{t('signature.title')}</b>
-                      <img src={data.d.intake_signature} alt="" className="mt-1 h-[16mm] w-auto" />
+                      <ProofMark d={data.d} event="intake" names={data.names} imgClass="mt-1 h-[16mm] w-auto" />
                     </div>
                   ) : null;
                 case 'qr':

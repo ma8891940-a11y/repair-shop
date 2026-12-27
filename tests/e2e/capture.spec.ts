@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { afterSplash, prefs, registerShop, uniq } from './helpers';
+import { afterSplash, prefs, registerShop, uniq, sign } from './helpers';
 
 // صورة صغيرة حقيقية (8×8) بدل صورة الكاميرا
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC', 'base64');
@@ -15,6 +15,7 @@ async function intakeWithImei(page: Page, phone: string, issue: string, newCusto
   await page.getByLabel('الموديل').fill('A35');
   await page.getByLabel('IMEI', { exact: true }).fill(IMEI);
   await page.getByLabel('العطل زي ما العميل وصفه').fill(issue);
+  await sign(page);
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
 }

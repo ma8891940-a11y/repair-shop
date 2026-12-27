@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { prefs, registerShop, uniq } from './helpers';
+import { prefs, registerShop, uniq, sign } from './helpers';
 
 // الميزات الإضافية: الأعطال الجاهزة، والطباعة التلقائية، وملخص اليوم على واتساب. وكل واحدة بتتقفل من الإعدادات
 test('الإضافات: عطل جاهز بيملا العطل والتكلفة ← الطباعة التلقائية ← ملخص اليوم من غير بيانات عملاء ← القفل من الإعدادات', async ({ page }, info) => {
@@ -38,6 +38,7 @@ test('الإضافات: عطل جاهز بيملا العطل والتكلفة �
   await page.getByTestId('intake-presets').getByRole('button', { name: /^شاشة A54/ }).click();
   await expect(page.getByLabel('العطل زي ما العميل وصفه')).toHaveValue('تغيير شاشة أصلية');
   await expect(page.getByLabel('التكلفة التقديرية')).toHaveValue('1,500.50');
+  await sign(page);
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   // "اطبع تلقائي" = الاستيكر والإيصال الورقي بيتطبعوا لوحدهم من نفس الشاشة ("طباعة وإرسال")، من غير ما نسيبها
   await expect(page.getByTestId('print-send')).toBeVisible();

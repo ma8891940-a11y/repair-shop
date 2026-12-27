@@ -24,17 +24,17 @@ test('المرحلة 6: دور التسويق ← تقييم العميل ← ا
   await invite(page, 'فني المحل', emT, 'technician');
   await invite(page, 'مسوق المحل', emM, 'marketing');
   const T = await activateInvite(browser, info, emT);
-  const M = await activateInvite(browser, info, emM, 'الإعدادات');
+  const M = await activateInvite(browser, info, emM, 'تذكيرات التسويق');
 
-  // 1) مدير التسويق: الإعدادات بس، ومفيش طريق للأجهزة حتى بالرابط المباشر
+  // 1) مدير التسويق: تذكيرات التسويق بس، ومفيش طريق للأجهزة حتى بالرابط المباشر
   await M.page.reload();
   await afterSplash(M.page);
-  await expect(M.page.getByRole('heading', { name: 'الإعدادات' })).toBeVisible();
+  await expect(M.page.getByRole('heading', { name: 'تذكيرات التسويق' })).toBeVisible();
   await expect(M.page.getByRole('link', { name: 'الأجهزة' })).toHaveCount(0);
   await expect(M.page.getByRole('link', { name: 'العملاء' })).toHaveCount(0);
   await M.page.goto('/#/devices');
-  await expect(M.page).toHaveURL(/#\/settings$/);
-  await expect(M.page.getByRole('heading', { name: 'الإعدادات' })).toBeVisible();
+  await expect(M.page).toHaveURL(/#\/marketing$/);
+  await expect(M.page.getByRole('heading', { name: 'تذكيرات التسويق' })).toBeVisible();
   await noHorizontalScroll(M.page);
 
   const devicePath = await quickIntake(page, '01088889999', 'عميل التقييم');

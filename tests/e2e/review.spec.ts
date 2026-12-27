@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { activateInvite, prefs, quickIntake, registerShop, uniq, fillAmount } from './helpers';
+import { activateInvite, prefs, quickIntake, registerShop, uniq, fillAmount, sign } from './helpers';
 
 // المراجعة الشاملة: اللغتين، ومفيش أخطاء في الـ console، ومفيش نصوص مش مترجمة، والحالات الغلط
 
@@ -98,6 +98,7 @@ test('الحالات الغلط: حقول فاضية، ومبالغ كبيرة،
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('رقم غير صحيح. مثال: 350 أو 350.50')).toBeVisible();
   await page.getByLabel('التكلفة التقديرية').fill('١٩٬٩٩٩٬٩٩٩٫٩٩');
+  await sign(page);
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
 

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { activateInvite, noHorizontalScroll, prefs, registerShop, uniq } from './helpers';
+import { activateInvite, noHorizontalScroll, prefs, registerShop, uniq, sign, confirmDelivery } from './helpers';
 
 test('المرحلة 1: تسجيل ← استلام ← فني ← حالات ← تسليم ← طباعة ← بحث', async ({ page, browser }, info) => {
   test.setTimeout(180_000);
@@ -22,6 +22,7 @@ test('المرحلة 1: تسجيل ← استلام ← فني ← حالات �
   await page.getByLabel('التكلفة التقديرية').fill('1250.5');
   await page.locator('input[type=file]').setInputFiles(['public/icon-192.png']);
   // حفظ فاضي الأول؟ لأ: كل الحقول المطلوبة متملية
+  await sign(page);
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
   const year = new Date().getFullYear();
@@ -58,21 +59,25 @@ test('المرحلة 1: تسجيل ← استلام ← فني ← حالات �
     await expect(page.getByRole('button', { name: s, exact: true })).toHaveCount(0);
   }
   await page.getByRole('button', { name: 'تم التسليم', exact: true }).click();
-  await page.getByRole('button', { name: 'تأكيد' }).click();
-  await expect(page.getByText('لازم تكتب التكلفة النهائية قبل التسليم')).toBeVisible();
+  await confirmDelivery(page);
+  await expect(page.getByRole('dialog').getByText('لازم تكتب التكلفة النهائية قبل التسليم')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'إلغاء' }).click();
   await page.getByLabel('التكلفة النهائية').fill('1,400.75');
   await page.getByRole('button', { name: 'حفظ التكلفة' }).click();
   await expect(page.getByText('اتحفظت التكلفة')).toBeVisible();
   // المرحلة 3: التسليم قبل السداد ممنوع، والدفعة بتتسجل من فلوس الجهاز
   await page.getByRole('button', { name: 'تم التسليم', exact: true }).click();
-  await page.getByRole('button', { name: 'تأكيد' }).click();
-  await expect(page.getByText('لازم الجهاز يتدفع بالكامل قبل التسليم').first()).toBeVisible();
+  await expect(page.getByTestId('proof-preview')).toBeVisible(); // توقيعه من قبل الرفض لسه موجود
+  await page.getByRole('button', { name: 'تأكيد', exact: true }).click();
+  await expect(page.getByRole('dialog').getByText('لازم الجهاز يتدفع بالكامل قبل التسليم')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'إلغاء' }).click();
   await page.getByRole('button', { name: 'تسجيل دفعة' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'سجّل' }).click();
   await expect(page.getByText('اتسجلت العملية')).toBeVisible();
   await expect(page.getByTestId('device-due')).toHaveText('0');
   await page.getByRole('button', { name: 'تم التسليم', exact: true }).click();
-  await page.getByRole('button', { name: 'تأكيد' }).click();
+  await expect(page.getByTestId('proof-preview')).toBeVisible(); // توقيعه من قبل الرفض لسه موجود
+  await page.getByRole('button', { name: 'تأكيد', exact: true }).click();
   await expect(page.getByText('القفل اتمسح بعد التسليم.')).toBeVisible();
 
   // لوحة التحكم: إيراد اليوم

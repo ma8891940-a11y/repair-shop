@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { activateInvite, afterSplash, fillAmount, noHorizontalScroll, prefs, registerShop, uniq, fillField } from './helpers';
+import { activateInvite, afterSplash, fillAmount, noHorizontalScroll, prefs, registerShop, uniq, fillField, sign } from './helpers';
 
 // B. الفروع: محل بفرع واحد بسيط زي ما هو، وفرع جديد ببادئة، ومبدّل الفروع، والجهاز في الطريق لفرع،
 // وخزن الفرع في الدفعة، ومقارنة الفروع، والموظف بيشوف فرعه بس
@@ -14,6 +14,7 @@ async function intake(page: Page, name: string, phone: string) {
   await page.getByLabel('الموديل').fill('A15');
   await page.getByLabel('العطل زي ما العميل وصفه').fill('شاحن');
   await page.getByLabel('التكلفة التقديرية').fill('300');
+  await sign(page);
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
   await page.getByRole('button', { name: 'فتح الجهاز' }).click();

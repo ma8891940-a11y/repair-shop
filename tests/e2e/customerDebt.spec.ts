@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
-import { activateInvite, afterSplash, prefs, quickIntake, registerShop, uniq } from './helpers';
+import { activateInvite, afterSplash, prefs, quickIntake, registerShop, uniq, sign } from './helpers';
 
 const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 
@@ -47,6 +47,7 @@ test('العميل عليه فلوس: تنبيه بالإجمالي في الا�
   await page.getByRole('button', { name: 'Samsung', exact: true }).click();
   await page.getByLabel('الموديل').fill('A15');
   await page.getByLabel('العطل زي ما العميل وصفه').fill('مش بيشحن');
+  await sign(page);
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
   await page.screenshot({ path: `test-results/screens/${info.project.name}-debt-intake.png` });

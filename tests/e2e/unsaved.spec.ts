@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { afterSplash, prefs, quickIntake, registerShop, uniq, fillAmount } from './helpers';
+import { afterSplash, prefs, quickIntake, registerShop, uniq, fillAmount, sign } from './helpers';
 
 // البند 9: الفحص السريع بتلات اختيارات وحفظ تلقائي، وتنبيه قبل الخروج من غير حفظ، والمسودات في كل الفورمات
 test('من غير حفظ: الاستلام بيسأل قبل الخروج ومسودته بترجع، والنوافذ بتسأل قبل ما تتقفل، والفحص بيرجع زي ما سبته', async ({ page }, info) => {
@@ -53,6 +53,7 @@ test('من غير حفظ: الاستلام بيسأل قبل الخروج ومس
   await expect(page.getByTestId('draft-banner')).toHaveCount(0);
   // الحفظ بيمسح المسودة
   await page.getByRole('button', { name: 'Samsung', exact: true }).click();
+  await sign(page);
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
   await page.keyboard.press('Escape');

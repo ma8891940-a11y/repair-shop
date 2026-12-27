@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
-import { afterSplash, fillAmount, noHorizontalScroll, prefs, quickIntake, registerShop, uniq } from './helpers';
+import { afterSplash, fillAmount, noHorizontalScroll, prefs, quickIntake, registerShop, uniq, confirmDelivery } from './helpers';
 
 const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 
@@ -52,7 +52,7 @@ test('رصيد العميل: عربون قبل التسليم، ورصيد له 
     await expect(page.getByRole('button', { name: st, exact: true })).toHaveCount(0);
   }
   await page.getByRole('button', { name: 'تم التسليم', exact: true }).click();
-  await page.getByRole('button', { name: 'تأكيد' }).click();
+  await confirmDelivery(page);
   await expect(page.getByRole('button', { name: 'تم التسليم', exact: true })).toHaveCount(0);
 
   await page.goto(`/#/finance/customer/${cust}`);

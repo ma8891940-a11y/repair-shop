@@ -10,15 +10,19 @@ State (24 Dec 2026): no open pull requests, before the item 5 PR and this board 
 3. The paper the customer takes (receipt: paid, remaining, pickup date). claude/intake-receipt. Done in #101 (41df923), with #103 (7289cc8), #107 (af745e0) and #108 (dea8340) on top.
 4. The drawer can never go below zero. claude/drawer-nonnegative. Done in #104 (fc0e4d9), with #106 (083ac44) and #109 (af50345) on top.
 5. Today's revenue comes from the ledger. In progress in its own PR (claude/revenue-from-ledger).
-6. Remove the AI assistant, the videos and the community. In progress in its own PR (claude/remove-assistant). Tables and data stay; dropping them is the owner's decision.
-7. Delivery proof, stage order, IMEI and early cheques.
+6. Remove the AI assistant, the videos and the community. Screens done (#130). Database leftovers: 0102 in its own PR (claude/drop-unused-modules), waiting for the owner's merge, then run supabase/upgrade/upgrade_part_10.sql.
+7. Delivery proof, stage order, IMEI and early cheques. Delivery proof: in its own PR (claude/review-fixes-20261226, #148), migrations 0106 and 0107, waiting for the owner's merge, then run supabase/upgrade/upgrade_part_13.sql and after it upgrade_part_14.sql. Stage order, IMEI and early cheques: not started.
+    - What changed: intake and delivery each need exactly one proof (typed name, signature on the shop screen, or signature on the customer's own phone by QR), checked by the database; delivery and its proof are saved together; the typed name sits in a locked table technicians cannot read; the route is printed; reception sees "عليه" in the customers list.
 8. Sticker designer: the new default, the reset, and the update prompt.
 9. Phone screens, Arabic text, dates, and the demo checkbox.
 10. The six icons that no part type can use.
 11. Warranty: search, duration, alert, repeat faults.
-12. Finance and shifts, phase one only.
-13. The public tracking page: a random token, and no money.
-14. Forgotten devices at 30 days, and the roles gap.
+12. Finance and shifts, phase one only. In progress in its own PR (claude/cash-shifts, migration 0104): waiting for the owner's merge, then run supabase/upgrade/upgrade_part_11.sql right away.
+    - Financial screen labels: in their own PR (claude/finance-labels, after #148), no SQL. The equation terms are named net assets and net liabilities and marked as shop-wide when a branch is selected; the net worth card is named after the branch; no amounts changed.
+13. The public tracking page: a random token only, and only this ticket's own money. In its own PR (claude/tracking-token), migration 0105, waiting for the owner's merge, then run supabase/upgrade/upgrade_part_12.sql.
+    - What changed: order number + last 4 phone digits opens nothing any more; the page shows the status with its dates, the model, and this ticket's total / paid / remaining, never the customer's name, phone, other tickets or overall debt.
+14. Forgotten devices at 30 days, and the roles gap. Forgotten devices: not started. Roles gap: in its own PR (claude/invite-roles, after #148), no SQL.
+    - What changed: the invite form offers the five preset roles by their names in the shop, plus marketing manager; a cashier, accountant or branch manager joins with that role directly; the pending invite shows the chosen role.
 15. The deal partner module.
 16. Two extra themes: labni and ramadi.
 17. Profit against cash actually collected, and "حلّل شغلي".
@@ -216,7 +220,7 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
 
 ### Product features from the board and the market study (after F1, in this order)
 - Board items 4 (repair Kanban), 6 (warranty lookup), 5 (appointments), 8 (loading skeletons), 10 (mobile select truncation), and the "Next" list as it stands.
-- Customer tracking page (QR): version 1 shows device status only (received / inspection / ready). No money and no customer data on the public link until the access design is reviewed. Deposit/balance on the link and the customer statement link come later (F3), with expiring and revocable links. [SENSITIVE]
+- Customer tracking page (QR): opened by the ticket's random token only (owner decision, 3 Dec 2026; see item 13 in the current order). It shows the status and its dates, the model, and this ticket's own total / paid / remaining. Never the customer's name, phone, other tickets or overall debt. The customer statement link comes later (F3), with expiring and revocable links. [SENSITIVE]
 - Automatic WhatsApp on status change needs the WhatsApp Business API. [PAID] Owner decision; not started. The free one-tap wa.me path (board item 7) comes first.
 - Public pricing, free trial and plan tiers are business decisions, not code tasks. The study's price suggestion (349 / 649 / 1199 EGP per month) is a suggestion, not market fact. [OWNER]
 - ETA e-invoicing: paid/compliance track, owner decision (see "Later").
@@ -274,17 +278,19 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
     - Status: done in claude/drawer-nonnegative (merged in #104 (fc0e4d9)). Migration 0095: a trigger on every ledger line that takes money out of a cashbox (any method) refuses it if the cashbox would go below zero, whatever the operation (expense, transfer, purchase, salary, supplier, cheque, return, reversal). The message names the cashbox and the available balance. Closing a drawer whose computed balance is negative is refused until the entries are fixed; the drawer screen shows it in red and disables the close button. Restore imports old data as-is. There is no shift and no manual balance edit in the app, so rule 3 holds already (e2e checks it); whether to build open/close shifts is an Advisor question in the PR. Owner decision (23 Dec): no separate cash adjustment; the real opening balance goes in through «إضافة رأس مال» and «سحب صاحب المحل», which now require a reason (database E_REASON_REQUIRED and the form). Both post a balanced entry, are in the activity log and are owner only.
     - Follow-up (claude/allow-negative, merged in #109 (af50345)): migration 0097 adds accounts.allow_negative (default false; true for the existing bank_transfer boxes, and a new bank_transfer box starts true). The trigger and close_drawer read the flag instead of the method name (0096). The owner sets it per cashbox in Settings → «الخزن والمصروفات» → «تسمح بالسالب (بنك)»; the negative-balance message points there.
 14. Ledger revenue: "today's revenue" and profit from the ledger, the same as the daily report (step 5).
-15. Removals: the AI assistant, the videos and the community, with no data dropped (step 6).
-    - Status: done in claude/remove-assistant. Sidebar entries, routes, screens, the assistant settings tab, the assistant panels and the edge function source are gone. Old links open the dashboard (the marketing role has no dashboard, so it opens Settings). Kept because they are local and use no AI: the "?" screen help, intake suggestions from shop history, purchase suggestions, the built-in fault guide.
-    - No SQL. Unused now, waiting for the owner's decision: tables ai_usage, community_posts, community_reports; functions ai_take, ai_take_area, assistant_info, assistant_settings, assistant_area_roles, has_private_data, add_video, review_video, community_post, community_report, community_feed, admin_reports, admin_moderate. Not free to drop as they are: repair_videos is read by tech_report, plan_usage and the backup; the repair-videos bucket (policies videos_upload, videos_read) holds the only copy of the uploaded files, and the app no longer shows them; ai_usage, plans.ai_daily and plans.max_videos are read by plan_usage. items_sold30 (created in 0033) is still used by purchase suggestions.
-    - Owner decision, separate from dropping data: revoke EXECUTE on those functions and the video upload policy. Until then a signed-in user can still call them directly, and there is no moderation screen.
+15. Removals: the AI assistant, the videos and the community (step 6).
+    - Status: done (#130). Sidebar entries, routes, screens, the assistant settings tab, the assistant panels and the edge function source are gone. Old links open the dashboard (the marketing role has no dashboard, so it opens Settings). Kept because they are local and use no AI: the "?" screen help, intake suggestions from shop history, purchase suggestions, the built-in fault guide.
+    - Database (claude/drop-unused-modules, SQL 0102, owner decision): drops community_posts and community_reports with their rows, for good, and the functions community_feed, community_post, community_report, admin_reports, admin_moderate, add_video, review_video, ai_take, ai_take_area, assistant_info, assistant_settings, assistant_area_roles, has_private_data. Right after the merge, run supabase/upgrade/upgrade_part_10.sql. Kept on purpose: ai_usage, plans.ai_daily and plans.max_videos (read by plan_usage), repair_videos (read by tech_report, plan_usage and the backup) and the repair-videos bucket (the only copy of the uploaded files).
+    - Still open, owner decision: the policies videos_upload and videos_read on the repair-videos bucket still let a signed-in owner or technician upload directly.
     - Owner: delete the deployed "assistant" edge function and its secrets in the Supabase dashboard; decide whether the marketing role stays.
-16. Tracking-page token: a long random token per ticket and no money on the public page by default (step 13).
+    - Marketing role (claude/marketing-role, SQL 0103): it stays, with one job: the marketing reminders list (consented customers, last delivery 180+ days ago) and Settings (appearance). No table access; the server gives it marketing_due, log_marketing_message and reading the message templates only.
+16. Tracking-page token: a long random token per ticket, the only way in, and this ticket's own amounts only (step 13).
 17. Deal partner: a partner share per device, from the final cost and price only (step 15).
 18. Themes: labni and ramadi, see R6b (step 16).
 19. Profit vs cash: accounting profit next to cash collected, plus "حلّل شغلي" (step 17).
 20. Warranty module: search, duration per fault type, 21-day alert, repeat-fault counter (step 11).
 21. Shifts phase 1: open and close per payment method, difference with a reason (step 12).
+    - Status: built in claude/cash-shifts (0104). One open shift per cashbox; every movement is tagged with the open shift by the database; cash is refused without a shift (default on, can be switched off); cash limit per cashbox (warning, or block if the shop chooses); closing shows counted, expected and difference before confirming, posts the difference, and prints a summary.
 
 ## Verified already working (Dec 1 code + live check; do NOT rebuild)
 - Customer tracking page with QR on the label.
@@ -306,7 +312,7 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
 - In-app tutorial videos per screen (QuickSale) and a changelog page.
 
 ## Check in the MobiCareX trial before it expires (about Dec 4)
-- Cash drawer shift closing: the exact flow (who closes, blind count or not, per-method breakdown).
+- Cash drawer shift closing, answered by the phase 1 brief: the owner or the cashbox holder opens and closes; the count is typed first, then the expected amount and the difference are shown before confirming; one shift per cashbox (so per method). Still open: whether reception should stay fully blind.
 - Technician commission statement: fields and settlement flow.
 - ETA e-invoicing: what data is sent, per invoice or bulk, and where it appears.
 - Online Store instalment companies setup.

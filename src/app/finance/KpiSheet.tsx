@@ -66,13 +66,13 @@ export function KpiSheet({ kpi, onClose, p, range, query, page }: { kpi: KpiKey 
     }
     // صافي قيمة المحل: نفس بنود الكارت ونفس الفرع، فالمجموع = الكارت. (المعادلة p.equation للمحل كله دايمًا)
     if (p.net_worth == null) return [];
-    const [assets, liabilities] = [t('fin.eq.assets'), t('fin.eq.liabilities')];
+    const assets = t('fin.eq.assets');
     return [
       { id: 'cash', label: t('fin.kpi.cash'), group: assets, amount: Number(p.cash) },
       { id: 'receivables', label: t('fin.kpi.receivables'), group: assets, amount: Number(p.receivables) },
       { id: 'inventory', label: t('fin.kpi.inventory'), group: assets, amount: Number(p.inventory) },
       { id: 'fixed_assets', label: t('partners.kinds.equipment.title'), group: assets, amount: Number(p.fixed_assets ?? 0) },
-      { id: 'payables', label: t('fin.kpi.payables'), group: liabilities, amount: -Number(p.payables) },
+      { id: 'payables', label: t('fin.kpi.payables'), group: t('fin.kpi.payables'), amount: -Number(p.payables) },
     ];
   }, [kpi, p, range.from.getTime(), range.to.getTime(), br.filter]);
 
@@ -88,7 +88,8 @@ export function KpiSheet({ kpi, onClose, p, range, query, page }: { kpi: KpiKey 
     return [...list].sort(cmp[sort]);
   }, [data, group, hideZero, needle, sort]);
   const total = rows.reduce((a, r) => a + r.amount, 0);
-  const title = kpi ? t(`fin.kpi.${kpi}`) : '';
+  // نفس اسم الكارت اللي اتفتح منه
+  const title = kpi ? t(kpi === 'net_worth' && br.filter ? 'fin.kpi.net_worth_branch' : `fin.kpi.${kpi}`) : '';
   const period = t('export.period', { from: f.dateNum(range.days[0], { plain: true }), to: f.dateNum(range.days.at(-1)!, { plain: true }) });
 
   return (

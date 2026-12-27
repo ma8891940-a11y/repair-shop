@@ -1,3 +1,4 @@
+import type { ProofKind } from '../app/proof';
 import type { DeviceStatus, Role } from './status';
 
 export interface Shop {
@@ -67,6 +68,10 @@ export interface Device {
   warranty_days: number | null;
   warranty_until: string | null;
   intake_signature?: string | null;
+  delivery_signature?: string | null;
+  /** 0106: طريقة الإثبات. الاسم المكتوب مش هنا: في device_proof_names (صاحب المحل والاستقبال بس) */
+  intake_attestation?: ProofKind | null;
+  delivery_attestation?: ProofKind | null;
   priority?: 'urgent' | 'normal' | 'warranty';
   route_id?: string | null;
   est_minutes?: number | null;

@@ -140,11 +140,31 @@ export async function finishWizard(page: Page) {
   await expect(page.getByRole('heading', { name: 'لوحة التحكم' })).toBeVisible();
 }
 
-export async function registerShop(page: Page, email: string, shopName = 'مركز الاختبار', opts: { branches?: { name: string; kind?: 'both' | 'repair' | 'sales' }[] } = {}) {
+/** 0104: الوردية مطلوبة افتراضيًا قبل أي كاش. الاختبارات القديمة مش عن الورديات، فالإلزام بيتقفل للمحل بعد التسجيل */
+async function shiftOptional(page: Page) {
+  const status = await page.evaluate(
+    async ([url, anon]) => {
+      const key = Object.keys(localStorage).find((k) => /^sb-.*-auth-token$/.test(k))!;
+      const token = JSON.parse(localStorage.getItem(key)!).access_token as string;
+      const r = await fetch(`${url}/rest/v1/rpc/set_shop_extras`, {
+        method: 'POST',
+        headers: { apikey: anon, authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ p_patch: { shift: { required: false } }, p_merge: true }),
+      });
+      return r.status;
+    },
+    [process.env.E2E_SUPABASE_URL ?? 'http://127.0.0.1:54321', process.env.E2E_SUPABASE_ANON_KEY ?? ''] as const,
+  );
+  expect(status).toBeLessThan(300);
+}
+
+/** shift: true = المحل بالسلوك الافتراضي الحقيقي (الوردية مطلوبة) */
+export async function registerShop(page: Page, email: string, shopName = 'مركز الاختبار', opts: { branches?: { name: string; kind?: 'both' | 'repair' | 'sales' }[]; shift?: boolean } = {}) {
   await startRegister(page, email, shopName);
   await page.locator('input[autocomplete=one-time-code]').click();
   await page.keyboard.type(await otpFor(email));
   await expect(page.getByRole('heading', { name: 'البلد والعملة' })).toBeVisible();
+  if (!opts.shift) await shiftOptional(page);
   await page.getByRole('button', { name: 'التالي' }).click();
   await expect(page.getByRole('heading', { name: 'طرق الدفع' })).toBeVisible();
   await page.getByRole('button', { name: 'التالي' }).click();
@@ -188,6 +208,61 @@ export async function activateInvite(browser: Browser, info: TestInfo, email: st
 }
 
 
+/** كام حركة حوالين نص مربع التوقيع (شاشة المحل الكاملة، أو صفحة العميل). hover بيستنى المربع يثبت وبيتأكد إنه مش متغطي */
+export async function draw(page: Page) {
+  const area = page.getByLabel('مكان التوقيع');
+  await area.hover();
+  const b = (await area.boundingBox())!;
+  const at = (i: number) => page.mouse.move(b.x + b.width / 2 - 60 + i * 15, b.y + b.height / 2 + (i % 2 ? 15 : -10));
+  await at(0);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await at(i);
+  await page.mouse.up();
+}
+
+/** الشاشة الكاملة المفتوحة: يوقّع ويدوس "تم" */
+export async function signOpen(page: Page) {
+  await draw(page);
+  await page.getByTestId('sign-fullscreen-done').click();
+  await expect(page.getByTestId('sign-fullscreen')).toHaveCount(0);
+}
+
+/** العميل بيوقّع على شاشة المحل قبل الحفظ (من زرار "افتح شاشة التوقيع") */
+export async function sign(page: Page) {
+  await page.getByTestId('sign-open').click();
+  await signOpen(page);
+  await expect(page.getByTestId('proof-preview')).toBeVisible();
+}
+
+/** العميل بيقول اسمه: الاستقبال بيكتبه ويعلّم على الموافقة */
+export async function signTyped(page: Page, name: string) {
+  await page.getByLabel('العميل كتب اسمه').check();
+  await fillField(page.getByTestId('proof-name-input'), name);
+  await page.getByTestId('proof-picker').getByRole('checkbox').check();
+}
+
+/** العميل بيفتح رابط الكود المعروض من موبايله (متصفح تاني من غير دخول) ويوقّع */
+export async function signByPhone(page: Page, browser: Browser, info: TestInfo, seen?: (phone: Page) => Promise<void>) {
+  const url = await page.getByTestId('sign-qr-link').innerText();
+  const ctx = await browser.newContext(info.project.use);
+  const phone = await ctx.newPage();
+  await prefs(phone, info);
+  await phone.goto(url.replace(/^.*#/, '/#'));
+  await expect(phone.getByTestId('sign-page')).toBeVisible();
+  await seen?.(phone);
+  await draw(phone);
+  await phone.getByTestId('sign-page-done').click();
+  await expect(phone.getByText('تم التوقيع. ارجع للمحل')).toBeVisible();
+  await ctx.close();
+}
+
+/** نافذة تأكيد التسليم: "تأكيد" بتفتح شاشة التوقيع، وبعد "تم" التسليم بيكمّل لوحده */
+export async function confirmDelivery(page: Page) {
+  await page.getByTestId('deliver-signature').waitFor();
+  await page.getByRole('button', { name: 'تأكيد', exact: true }).click();
+  await signOpen(page);
+}
+
 /** استلام جهاز سريع، وبيرجّع رابط صفحة الجهاز */
 export async function quickIntake(page: Page, phone: string, name = 'عميل') {
   await page.goto('/#/intake');
@@ -196,6 +271,7 @@ export async function quickIntake(page: Page, phone: string, name = 'عميل') 
   await page.getByRole('button', { name: 'Samsung', exact: true }).click();
   await page.getByLabel('الموديل').fill('A35');
   await page.getByLabel('العطل زي ما العميل وصفه').fill('شاشة مكسورة');
+  await sign(page);
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
   await page.getByRole('button', { name: 'فتح الجهاز' }).click();

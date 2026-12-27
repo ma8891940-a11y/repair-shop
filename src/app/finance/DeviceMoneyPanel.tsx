@@ -26,9 +26,12 @@ import { Alert, Skeleton } from '../../ui/Feedback';
 import { useToast } from '../../ui/Toast';
 import { cn } from '../../ui/cn';
 import { withMasterResult } from '../masterAsk';
+import { Dialog } from '../../ui/Dialog';
+import { ProofPicker, useProofBlocked, type ProofHandle } from '../../ui/ProofPicker';
+import { deliverOnCredit, EMPTY_PROOF, proofReady, useProofCaps, type ProofValue } from '../proof';
 
 /** فلوس الجهاز (صاحب المحل والاستقبال): التكلفة، والمدفوع، والباقي، والدفعات، والتسليم بالآجل */
-export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCost, estimate, version = 0, branchId, onChanged }: { deviceId: string; customer: { id: string; name: string } | null; orderNo: string; status: DeviceStatus; finalCost: number | null | undefined; /** التكلفة المتوقعة (الاستلام): بتتعرض لحد ما تتكتب النهائية، زي الاستيكر */ estimate?: number | null; version?: number; branchId?: string; onChanged: () => void }) {
+export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCost, estimate, version = 0, branchId, proven, onChanged, onDelivered }: { deviceId: string; customer: { id: string; name: string } | null; orderNo: string; status: DeviceStatus; finalCost: number | null | undefined; /** التكلفة المتوقعة (الاستلام): بتتعرض لحد ما تتكتب النهائية، زي الاستيكر */ estimate?: number | null; version?: number; branchId?: string; /** عليه إثبات من تسليم قديم (مرتجع ضمان) */ proven: boolean; onChanged: () => void; /** الجهاز اتسلّم بالآجل: الفاتورة ورسالة العميل زي التسليم العادي */ onDelivered: () => void }) {
   const { t } = useTranslation();
   const f = useFormat();
   const { profile, shop } = useMe();
@@ -58,13 +61,43 @@ export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCos
     reload();
     onChanged();
   };
-  async function credit() {
+  const [creditOpen, setCreditOpen] = useState(false);
+  const proofCaps = useProofCaps();
+  const [proof, setProof] = useState<ProofValue>(EMPTY_PROOF);
+  const picker = useRef<ProofHandle>(null);
+  const proofBlocked = useProofBlocked(proof);
+  // قبل 0107: الجهاز اتسلّم والإثبات ما اتحفظش، فالدوسة الجاية بتحفظ الإثبات بس
+  const unproven = useRef(false);
+  const [creditErr, setCreditErr] = useState<string | null>(null);
+  const [crediting, setCrediting] = useState(false);
+  function closeCredit() {
+    setCreditOpen(false);
+    // زي التسليم العادي: الإثبات بيفضل لو التسليم اترفض بس
+    if (!creditErr) setProof(EMPTY_PROOF);
+    setCreditErr(null);
+    unproven.current = false;
+  }
+  const inFlight = useRef(false);
+  async function credit(p: ProofValue) {
+    if (inFlight.current) return;
+    if (!proven && !proofReady(p)) return picker.current?.start();
+    inFlight.current = true;
+    setCrediting(true);
+    setCreditErr(null);
     try {
-      await rpc('deliver_on_credit', { p_device: deviceId });
+      await deliverOnCredit(deviceId, proven ? null : p, proofCaps, unproven.current);
+      // بعد التسليم والإثبات الاتنين
       toast({ tone: 'ok', title: t('money.creditDone') });
+      onDelivered();
+      closeCredit();
+      setProof(EMPTY_PROOF);
       done();
     } catch (e) {
-      toast({ tone: 'danger', title: errorMessage(e) });
+      unproven.current ||= (e as { message?: string } | null)?.message === 'E_PROOF_UNSAVED';
+      setCreditErr(errorMessage(e));
+    } finally {
+      inFlight.current = false;
+      setCrediting(false);
     }
   }
   const canDeliver = status === 'ready' || status === 'unrepairable';
@@ -181,7 +214,7 @@ export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCos
               </Button>
             )}
             {owner && canDeliver && due > 0 && (
-              <Button size="sm" variant="ghost" icon={<Truck className="size-4" />} onClick={() => void credit()}>
+              <Button size="sm" variant="ghost" icon={<Truck className="size-4" />} onClick={() => setCreditOpen(true)}>
                 {t('money.deliverCredit')}
               </Button>
             )}
@@ -189,6 +222,44 @@ export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCos
           {canDeliver && due > 0 && <p className="text-2xs text-fg-3">{t('money.mustPay', { v: `${f.money(due)} ${cur}` })}</p>}
         </div>
       )}
+      <Dialog
+        open={creditOpen}
+        // ما بتتقفلش والتسليم شغال: "إلغاء" ما بيوقفش اللي اتبعت للسيرفر
+        onOpenChange={(v) => !v && !crediting && closeCredit()}
+        title={t('money.creditTitle')}
+        description={t('money.creditText')}
+        footer={
+          <>
+            <Button variant="ghost" disabled={crediting} onClick={closeCredit}>
+              {t('common.cancel')}
+            </Button>
+            <Button variant="primary" needsNet loading={crediting} disabled={!proven && proofBlocked} onClick={() => void credit(proof)} data-testid="credit-confirm">
+              {t('money.deliverCredit')}
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <Cell label={t('money.creditDue')} value={`${f.money(due)} ${cur}`} tone="text-warn" testid="credit-due" />
+          {proven ? (
+            <Alert tone="info">{t('proof.kept')}</Alert>
+          ) : (
+            <ProofPicker
+              ref={picker}
+              event="delivery"
+              deviceId={deviceId}
+              caps={proofCaps}
+              value={proof}
+              onChange={(v) => {
+                setProof(v);
+                setCreditErr(null);
+              }}
+              onProof={(v) => void credit(v)}
+            />
+          )}
+          {creditErr && <Alert tone="danger">{creditErr}</Alert>}
+        </div>
+      </Dialog>
       <EditEntryDialog entry={fix?.mode === 'edit' ? fix : null} onOpenChange={(v) => !v && setFix(null)} onDone={done} />
       <ReverseDialog move={fix?.mode === 'cancel' ? { ...fix, source_type: 'payment' } : null} onOpenChange={(v) => !v && setFix(null)} onDone={done} />
       {/* نافذة الدفعة بتفضل موجودة بعد أول مرة يبان العميل (عشان أي تحديث ما يقفلهاش ويفتحها تاني باللي اتكتب ضايع) */}

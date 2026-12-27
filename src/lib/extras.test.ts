@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daySummaryText, readExtras, waShareUrl, DEFAULT_EXTRAS } from './extras';
+import { daySummaryText, readExtras, readShift, waShareUrl, DEFAULT_EXTRAS } from './extras';
 
 const L = { title: 'Day', received: 'In', delivered: 'Out', ready: 'Ready', revenue: 'Rev', expenses: 'Exp', profit: 'Profit', collected: 'Collected', currency: 'EGP' };
 
@@ -33,5 +33,13 @@ describe('الميزات الإضافية', () => {
     const u = waShareUrl('ملخص اليوم\n1');
     expect(u.startsWith('https://wa.me/?text=')).toBe(true);
     expect(decodeURIComponent(u.split('text=')[1])).toBe('ملخص اليوم\n1');
+  });
+});
+
+describe('إعدادات الوردية (0104)', () => {
+  it('مطلوبة إلا لو اتقفلت صراحة، والمنع عند الحد مقفول إلا لو اتفتح صراحة', () => {
+    expect(readShift(null)).toEqual({ required: true, limit_block: false });
+    expect(readShift({ shift: { required: 'no', limit_block: 'yes' } })).toEqual({ required: true, limit_block: false });
+    expect(readShift({ shift: { required: false, limit_block: true } })).toEqual({ required: false, limit_block: true });
   });
 });

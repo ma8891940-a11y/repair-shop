@@ -22,7 +22,9 @@ import { supabase } from '../lib/supabase';
 import { nextStatusesFor, type DeviceStatus } from '../lib/status';
 import { errorMessage } from '../lib/errors';
 import { PhoneUploadQR } from '../app/PhoneUploadQR';
-import { SignaturePad } from '../ui/SignaturePad';
+import { ProofPicker, useProofBlocked, type ProofHandle } from '../ui/ProofPicker';
+import { deliverDevice, EMPTY_PROOF, proofReady, useProofCaps, type ProofValue } from '../app/proof';
+import { hasProof } from '../app/print/ProofMark';
 import { withMasterResult } from '../app/masterAsk';
 import { useDeviceTemplate } from '../app/checkTemplates';
 import { formatPounds, parsePounds } from '../lib/money';
@@ -90,8 +92,14 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<{ msg: string; n: number } | null>(null);
   const [confirmDeliver, setConfirmDeliver] = useState(false);
-  // C2: توقيع العميل وقت التسليم (اختياري)، وبيتطبع على الفاتورة وورقة الفحص
-  const [deliverSig, setDeliverSig] = useState<string | null>(null);
+  // C2: إثبات العميل وقت التسليم (مطلوب)، وبيتطبع على الفاتورة وورقة الفحص
+  const proofCaps = useProofCaps();
+  const [proof, setProof] = useState<ProofValue>(EMPTY_PROOF);
+  const picker = useRef<ProofHandle>(null);
+  const proofBlocked = useProofBlocked(proof);
+  const delivering = useRef(false);
+  // التسليم اترفض: السبب (err) بيبان جوه النافذة كمان، مش في "تغيير الحالة" بس
+  const [deliverFailed, setDeliverFailed] = useState(false);
   const [wa, setWa] = useState(false);
   const canCorrect = useCanCorrect()('devices');
   const [del, setDel] = useState(false);
@@ -166,44 +174,69 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
     }
   }
 
-  async function change(to: DeviceStatus) {
-    if (to === 'delivered' && !confirmDeliver) return setConfirmDeliver(true);
+  // الإثبات بيتمسح مع القفل، إلا لو التسليم اترفض (لسه عليه فلوس مثلًا): بيفضل لحد ما السبب يتصلّح، والعميل ما بيوقّعش تاني
+  function closeDeliver() {
     setConfirmDeliver(false);
+    if (!deliverFailed) setProof(EMPTY_PROOF);
+    setDeliverFailed(false);
+  }
+
+  /** بعد ما الحالة اتغيّرت فعلًا (والتسليم اتحفظ إثباته). التسليم العادي والتسليم بالآجل بيعدّوا من هنا الاتنين */
+  function changed(to: DeviceStatus) {
+    setLocalStatus(null);
+    // رفض قديم (مثلًا "لازم يتدفع") ما يفضلش ظاهر بعد ما التسليم بالآجل نجح
+    setErr(null);
+    // التسليم: فاتورة التسليم الورقية (لو متعلّمة في الإعدادات ← الطباعة)
+    if (to === 'delivered' && readPrint(shop.extras).deliveryPaper) {
+      toast({ tone: 'info', title: t('print.deliveryReady'), duration: 10000, action: { label: t('print.docs.invoice'), onClick: () => navigate(`/print/invoice/${id}`) } });
+    }
+    // كل تغيير حالة بيبعت رسالة للعميل (واتساب برابط جاهز): التنبيه فيه زرار يفتح الرسالة المناسبة للحالة
+    toast({
+      tone: 'ok',
+      title: `${t('device.statusChanged')}: ${t(`status.${to}`)}`,
+      ...(target ? { duration: 8000, action: { label: t('device.notifyCustomer'), onClick: () => setWa(true) } } : {}),
+    });
+  }
+
+  async function deliver(p: ProofValue) {
+    if (delivering.current) return;
+    if (!proven && !proofReady(p)) return picker.current?.start();
+    delivering.current = true;
+    const ok = await run(async () => {
+      await deliverDevice(id, proven ? null : p, proofCaps);
+      changed('delivered');
+    });
+    delivering.current = false;
+    if (ok) {
+      closeDeliver();
+      setProof(EMPTY_PROOF);
+    } else setDeliverFailed(true);
+  }
+
+  async function change(to: DeviceStatus) {
+    if (to === 'delivered') return setConfirmDeliver(true);
     // بدون نت: التغيير بيتسجل على الجهاز ويتبعت بعدين ("آخر تعديل بالوقت يكسب"). التسليم محتاج نت (الدفع)
     const offline = async () => {
       await sync.queue('status', crypto.randomUUID(), { device: id, status: to });
       setLocalStatus(to);
       toast({ tone: 'warn', title: t('sync.queued'), description: t(`status.${to}`) });
     };
-    if (!navigator.onLine && to !== 'delivered') return void offline();
+    if (!navigator.onLine) return void offline();
     await run(
       async () => {
         const r = await supabase.from('devices').update({ status: to }).eq('id', id);
         if (r.error) {
-          if (shouldQueue(r.error) && to !== 'delivered') return offline();
+          if (shouldQueue(r.error)) return offline();
           throw r.error;
         }
-        setLocalStatus(null);
-        if (to === 'delivered' && deliverSig) {
-          const sg = await supabase.from('devices').update({ delivery_signature: deliverSig }).eq('id', id);
-          if (sg.error) toast({ tone: 'warn', title: errorMessage(sg.error) });
-          setDeliverSig(null);
-        }
-        // التسليم: فاتورة التسليم الورقية (لو متعلّمة في الإعدادات ← الطباعة)
-        if (to === 'delivered' && readPrint(shop.extras).deliveryPaper) {
-          toast({ tone: 'info', title: t('print.deliveryReady'), duration: 10000, action: { label: t('print.docs.invoice'), onClick: () => navigate(`/print/invoice/${id}`) } });
-        }
-        // كل تغيير حالة بيبعت رسالة للعميل (واتساب برابط جاهز): التنبيه فيه زرار يفتح الرسالة المناسبة للحالة
-        toast({
-          tone: 'ok',
-          title: `${t('device.statusChanged')}: ${t(`status.${to}`)}`,
-          ...(target ? { duration: 8000, action: { label: t('device.notifyCustomer'), onClick: () => setWa(true) } } : {}),
-        });
+        changed(to);
       },
     );
   }
 
   const d = data?.device ? { ...data.device, status: localStatus ?? data.device.status } : undefined;
+  // جهاز اتسلّم قبل كده (مرتجع ضمان): إثبات أول تسليم بيفضل، ومفيش إثبات تاني
+  const proven = !!d && hasProof(d, 'delivery');
   const readyLog = data?.log.filter((l) => l.new_status === 'ready').at(-1);
   const target: MessageTarget | null =
     d && data?.customer
@@ -287,7 +320,8 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
                 {d.order_no}
               </motion.div>
             </div>
-            <div className="min-w-0 flex-1">
+            {/* الموبايل: الاسم في سطر لوحده تحت الرقم والحالة، بدل عمود ضيق بيكسر الكلمة من نصها */}
+            <div className="order-last min-w-0 flex-1 basis-full sm:order-none sm:basis-0">
               <div className="break-words text-lg font-semibold text-fg" data-testid="device-title">
                 {d.brand} {d.model}
               </div>
@@ -383,13 +417,15 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
                   version={moneyVer}
                   branchId={d.branch_id}
                   onChanged={reload}
+                  proven={proven}
+                  onDelivered={() => changed('delivered')}
                 />
               )}
               {front && <DeviceBranchPanel device={d} onChanged={reload} />}
               {/* "طباعة وإرسال": نفس أزرار شاشة الاستلام، عشان تطبع أو تبعت تاني بعدين */}
               {front && (
                 <Panel className="p-4">
-                  <PrintSendPanel deviceId={id} />
+                  <PrintSendPanel deviceId={id} estMinutes={d.est_minutes} />
                 </Panel>
               )}
               {(profile.role !== 'reception' || !readExtras(shop.extras).link_inventory) && (
@@ -478,24 +514,44 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
       <WhatsAppDialog open={wa} onOpenChange={setWa} target={target} initial={waInitial} />
       <Dialog
         open={confirmDeliver}
-        onOpenChange={setConfirmDeliver}
+        // ما بتتقفلش والتسليم شغال: "إلغاء" ما بيوقفش اللي اتبعت للسيرفر
+        onOpenChange={(v) => !v && !busy && closeDeliver()}
         title={t('detail.deliverTitle')}
         description={t('detail.deliverText')}
         footer={
           <>
-            <Button variant="ghost" onClick={() => setConfirmDeliver(false)}>
+            <Button variant="ghost" disabled={busy} onClick={closeDeliver}>
               {t('common.cancel')}
             </Button>
-            <Button variant="primary" needsNet loading={busy} onClick={() => void change('delivered')}>
+            <Button variant="primary" needsNet loading={busy} disabled={!proven && proofBlocked} onClick={() => void deliver(proof)}>
               {t('detail.confirm')}
             </Button>
           </>
         }
       >
-        <div className="flex flex-col gap-1.5" data-testid="deliver-signature">
-          <span className="text-xs text-fg-2">{t('signature.delivery')}</span>
-          <SignaturePad value={deliverSig} onChange={setDeliverSig} />
+        <div data-testid="deliver-signature">
+          {proven ? (
+            <Alert tone="info">{t('proof.kept')}</Alert>
+          ) : (
+            <ProofPicker
+              ref={picker}
+              event="delivery"
+              deviceId={id}
+              caps={proofCaps}
+              value={proof}
+              onChange={(v) => {
+                setProof(v);
+                setDeliverFailed(false);
+              }}
+              onProof={(v) => void deliver(v)}
+            />
+          )}
         </div>
+        {deliverFailed && err && (
+          <Alert tone="danger" className="mt-3">
+            {err.msg}
+          </Alert>
+        )}
       </Dialog>
     </div>
   );

@@ -75,7 +75,8 @@
     "used": "Used devices",
     "categories": "Categories",
     "attendance": "Attendance",
-    "cheques": "Cheques"
+    "cheques": "Cheques",
+    "marketing": "Marketing reminders"
   },
   "roles": {
     "owner": "Owner",
@@ -588,7 +589,19 @@
       "E_CHEQUE_REVERSAL": "Cheque entries can't be reversed. If the cheque didn't clear, mark it as bounced from the Cheques screen",
       "E_BAD_QTY": "Quantity must be a whole number above zero",
       "E_BAD_PRICE": "Invalid price",
-      "E_FREE_SALE": "A free sale (zero price) needs the \"Inventory: amounts\" permission"
+      "E_FREE_SALE": "A free sale (zero price) needs the \"Inventory: amounts\" permission",
+      "E_SHIFT_REQUIRED": "No open shift on «{{name}}». Open one from the Drawer screen first. If you are not its holder, ask the owner.",
+      "E_CASH_LIMIT": "This would take «{{name}}» over its limit ({{available}}). Move money out first or pick another cash box.",
+      "E_SHIFT_OPEN": "This cash box has an open shift. Close it from the Drawer screen first.",
+      "E_SHIFT_CLOSED": "This shift is already closed.",
+      "E_SIGNATURE_REQUIRED": "The customer must confirm: a name or a signature. If the screen did not ask for it, reload the page",
+      "E_PROOF_CONFLICT": "Only one confirmation: a typed name or a signature",
+      "E_SIGN_EXPIRED": "The signing code has expired. Create a new one",
+      "E_SIGN_USED": "This signing code was already used. Create a new one",
+      "E_SIGN_PENDING": "The customer has not signed yet",
+      "E_DEVICE_EXISTS": "This device is already saved",
+      "E_PROOF_UNSAVED": "The device was delivered, but the customer confirmation was not saved. Press the delivery button again without closing this window to save it",
+      "E_RELOAD_PAGE": "Reload the page and try again"
     },
     "waitSeconds": "Wait {{s}} seconds and try again (protection against repeated sending).",
     "emailRate": "Too many emails were sent this hour (Supabase’s free limit, about 2 per hour). Wait a while, or set up a free custom email (Brevo) to raise the limit to 300 a day.",
@@ -724,6 +737,7 @@
     "name": "Name",
     "email": "Email",
     "role": "Role",
+    "pickRole": "Choose a role",
     "send": "Send invite",
     "sent": "Invite created",
     "sentText": "Ask {{name}} to open the app and sign up with {{email}}; they'll join the shop automatically.",
@@ -843,7 +857,10 @@
       "push_sent": "Notification sent to device",
       "sale_lines": "Sale line",
       "attendance": "Attendance",
-      "cheques": "Cheques"
+      "cheques": "Cheques",
+      "shifts": "shift",
+      "device_proof_names": "Customer name on the confirmation",
+      "signature_requests": "Signature request"
     },
     "actions": {
       "insert": "add",
@@ -962,7 +979,15 @@
       "section": "Section",
       "op": "Operation",
       "allow": "Allowed",
-      "role_ids": "Roles"
+      "role_ids": "Roles",
+      "opening_count": "Opening count",
+      "closing_count": "Closing count",
+      "opened_at": "Opened at",
+      "closed_at": "Closed at",
+      "expected": "Expected",
+      "difference": "Difference",
+      "notes": "Notes",
+      "cash_limit": "Cash limit"
     },
     "sentence": {
       "insert": "{{who}} added the {{target}}",
@@ -1081,18 +1106,19 @@
   },
   "track": {
     "title": "Track your device",
-    "sub": "Enter your order number and the last 4 digits of your phone.",
-    "order": "Order number",
-    "last4": "Last 4 digits of your phone",
-    "go": "Track",
-    "notFound": "We couldn't find a device with these details. Check the order number and last 4 digits.",
+    "notFound": "This link isn't valid. Ask the shop to send you the tracking link again.",
+    "noTokenTitle": "Open your tracking link",
+    "noTokenText": "Open the link the shop sent you, or scan the QR code on your receipt or label.",
+    "history": "Status history",
+    "historyHint": "Every step your device went through, newest first.",
+    "total": "Total",
+    "paid": "Paid",
     "rateLimit": "Too many wrong attempts. Please wait 15 minutes and try again.",
     "status": "Status",
     "updated": "Last update",
     "received": "Received on",
     "cost": "Cost",
     "estimated": "Estimated cost",
-    "final": "Final cost",
     "tech": "Technician",
     "warranty": "Warranty until",
     "approveTitle": "We need your approval",
@@ -1113,11 +1139,9 @@
       "ready": "Ready",
       "delivered": "Picked up"
     },
-    "another": "Track another device",
     "privacy": "This page never shows personal information.",
     "due": "Remaining",
     "paidFull": "Fully paid",
-    "ambiguous": "This order number is shared. Scan the QR code on your receipt or label to open your exact device.",
     "warrantyActive": "active",
     "warrantyEnded": "ended",
     "photos": "Device photos at intake",
@@ -1218,7 +1242,8 @@
       "phone": "Phone",
       "area": "Area",
       "devices": "Devices",
-      "spent": "Paid",
+      "spent": "Delivered total",
+      "owed": "Owes",
       "category": "Category",
       "last": "Last visit"
     },
@@ -1235,7 +1260,7 @@
     "history": "Previous devices",
     "marketing": "Agreed to marketing messages",
     "saved": "Saved",
-    "spent": "Total paid",
+    "spent": "Delivered total",
     "visits": "Devices"
   },
   "follow": {
@@ -1267,6 +1292,48 @@
     "noneText": "The owner assigns each drawer's holder in Settings → Cashboxes & expenses.",
     "history": "Recent closings"
   },
+  "shift": {
+    "title": "Shift",
+    "manage": "Drawer & shift",
+    "open": "Open shift",
+    "close": "Close shift",
+    "opened": "Shift opened",
+    "closed": "Shift closed",
+    "none": "No open shift. Open one before taking cash.",
+    "openHint": "Count the money in the drawer now and enter the amount. Every movement after this belongs to this shift.",
+    "closeHint": "Count the money actually in the drawer and enter the amount. You will see the expected amount and the difference before confirming.",
+    "diffOpen": "The count does not match the ledger balance. The difference is recorded before the shift starts, so it is not charged to it.",
+    "diffClose": "The difference will be recorded in the ledger as a shortage or overage in your name. If the count is wrong, go back and recount.",
+    "recount": "Recount",
+    "confirmOpen": "Confirm opening",
+    "confirmClose": "Confirm closing",
+    "openBy": "Opened by {{by}} · {{at}}",
+    "opening": "Opening count",
+    "in": "Cash in",
+    "out": "Cash out",
+    "moves": "Movements",
+    "over": "This cash box is over its limit ({{limit}}). Move the extra to the bank or the main cash box.",
+    "print": "Print summary",
+    "report": "Shift closing summary",
+    "reportOpen": "Shift summary (still open)",
+    "openedBy": "Opened by",
+    "openedAt": "Opened at",
+    "closedBy": "Closed by",
+    "closedAt": "Closed at",
+    "signOwner": "Owner signature",
+    "status": {
+      "open": "Open",
+      "closed": "Closed"
+    },
+    "settings": {
+      "title": "Shift & cash limit",
+      "required": "Require an open shift before any cash movement",
+      "requiredHint": "Cash boxes only. Shifts are optional for wallets, cards and bank. The owner or the cash box holder opens and closes shifts.",
+      "limit": "{{name}} limit",
+      "noLimit": "No limit",
+      "block": "Block money that would pass the limit (unticked: warning only)"
+    }
+  },
   "fin": {
     "balanceCredit": "Customer credit",
     "creditTag": "In credit",
@@ -1294,20 +1361,22 @@
       "payables": "I owe",
       "inventory": "Inventory value",
       "profit": "Net profit",
-      "net_worth": "Shop net worth"
+      "net_worth": "Shop net worth",
+      "net_worth_branch": "Branch net worth"
     },
     "kpiCap": {
       "cash": "All cashboxes",
       "receivables": "Customer debts and advances",
-      "payables": "Suppliers and salaries due",
+      "payables": "What I owe outsiders: suppliers, salaries, tax, cheques",
       "inventory": "Weighted average",
       "profit": "For the selected period",
       "net_worth": "Cash + owed to me + inventory − I owe"
     },
     "equation": "Accounting equation",
     "eq": {
-      "assets": "Assets",
-      "liabilities": "Liabilities",
+      "shopWide": "This equation covers the whole shop, not the selected branch.",
+      "assets": "Net assets",
+      "liabilities": "Net liabilities",
       "equity": "Capital",
       "earnings": "Earnings"
     },
@@ -1655,6 +1724,9 @@
     "recordPayment": "Record payment",
     "deposit": "Deposit",
     "deliverCredit": "Deliver on credit",
+    "creditTitle": "Confirm delivery on credit",
+    "creditText": "The remainder becomes customer debt, the device is marked as delivered, and the lock is erased permanently.",
+    "creditDue": "Recorded as customer debt",
     "creditDone": "Delivered on credit; the remainder is recorded as customer debt",
     "mustPay": "The remaining {{v}} must be paid before delivery, or the owner delivers on credit.",
     "calculator": "Pricing calculator",
@@ -1699,7 +1771,9 @@
     "area": "Signature area",
     "hint": "Sign here with the mouse or your finger",
     "clear": "Clear signature",
-    "delivery": "Customer signature at delivery"
+    "delivery": "Customer signature at delivery",
+    "done": "Done",
+    "wipe": "Clear"
   },
   "tech": {
     "priority": "Priority",
@@ -2473,7 +2547,7 @@
   },
   "equity": {
     "title": "Equity",
-    "sub": "This is the owner’s and partners’ share of the shop, not debt to outsiders. “I owe people” holds suppliers, salaries and customer deposits only.",
+    "sub": "This is the owner’s and partners’ share of the shop, not debt to outsiders. “I owe people” holds suppliers, salaries, tax, cheques and customer deposits only.",
     "owner": "Owner’s capital",
     "partnerCapital": "Partner capital: {{name}}",
     "retained": "Retained earnings",
@@ -2482,7 +2556,7 @@
     "partnersDueSub": "Distributed but not withdrawn yet. This is equity, not external debt",
     "drawings": "Owner drawings",
     "total": "Total equity",
-    "equation": "Assets {{a}} = Liabilities {{l}} + Equity {{e}}"
+    "equation": "Net assets {{a}} = Net liabilities {{l}} + Equity {{e}}"
   },
   "lists": {
     "sub": "Lists used at intake, in inventory and on the device page. Removing an item only hides it from choices; old devices and items keep their value.",
@@ -4051,5 +4125,48 @@
     "title": "This customer owes money",
     "body": "Total owed:",
     "details": "See details"
+  },
+  "proof": {
+    "legend": "Customer confirmation",
+    "typed": "Customer gives their name",
+    "drawn": "Customer signs on this screen",
+    "remote": "Customer signs on their phone",
+    "name": "Customer full name",
+    "agree": {
+      "intake": "The customer handed over the device in the condition described",
+      "delivery": "The customer received the device and agrees to the remaining amount"
+    },
+    "typedMissing": "Enter the customer name (2 to 120 characters) and tick the agreement",
+    "need": {
+      "typed": "The customer name and the agreement are needed before saving",
+      "drawn": "The customer must sign on the screen before you save",
+      "remote": "The customer must sign on their phone before you save"
+    },
+    "open": "Open the signing screen",
+    "again": "Sign again",
+    "showCode": "Show the code to the customer",
+    "needOnline": "Signing on the customer phone needs internet",
+    "kept": "This device already has a confirmation from the first delivery, and it does not change",
+    "qrTitle": "Customer signs on their phone",
+    "qrSub": "The customer scans the code with their phone camera and signs. This screen continues by itself when the signature arrives",
+    "until": "Valid until {{time}}",
+    "expired": "The code has expired",
+    "newCode": "New code",
+    "offline": "No internet. We continue when it is back, or close this window and use the name or the signing screen",
+    "remoteOff": "Signing by phone is not enabled on the database yet",
+    "page": {
+      "intake": "Sign for handing over a device",
+      "delivery": "Sign for receiving a device",
+      "done": "Signed. You can return to the shop",
+      "expired": "This link has ended. Ask the shop for a new code"
+    },
+    "print": {
+      "drawn": "Customer signature on the shop screen",
+      "remote": "Customer signature from their phone",
+      "intake": "The customer handed over the device and agreed, name: {{name}}",
+      "delivery": "The customer received the device and agreed, name: {{name}}",
+      "intakeNoName": "The customer handed over the device and agreed by name",
+      "deliveryNoName": "The customer received the device and agreed by name"
+    }
   }
 }

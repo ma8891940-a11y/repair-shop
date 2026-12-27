@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
-import { fillAmount, prefs, quickIntake, registerShop, uniq } from './helpers';
+import { fillAmount, prefs, quickIntake, registerShop, uniq, sign } from './helpers';
 
 const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 
@@ -150,6 +150,7 @@ test('ميعاد الاستلام: من الاستلام للإيصال، وال
   await pk.scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollBy(0, -160));
   await page.screenshot({ path: `test-results/screens/${info.project.name}-intake-pickup.png` });
+  await sign(page);
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
   await page.getByRole('button', { name: 'فتح الجهاز' }).click();
