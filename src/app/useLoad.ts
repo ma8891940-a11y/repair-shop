@@ -9,6 +9,8 @@ export interface Loaded<T> {
   reload: () => void;
   /** وقت النسخة المحفوظة على الجهاز لو البيانات المعروضة منها (بدون نت) */
   stale: number | null;
+  /** الشبكة فشلت ومفيش نسخة محفوظة للمفتاح الحالي */
+  noCache: boolean;
 }
 
 /**
@@ -20,6 +22,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: DependencyList, opts: { p
   const [stale, setStale] = useState<number | null>(null);
   const keyRef = useRef(opts.cacheKey);
   keyRef.current = opts.cacheKey;
+  const [missing, setMissing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(0);
@@ -40,6 +43,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: DependencyList, opts: { p
         setData(d);
         setError(null);
         setStale(null);
+        setMissing(null);
         // نسخة على الجهاز عشان تتفتح بدون نت
         if (keyRef.current) void cacheSet(localDb(), keyRef.current, d).catch(() => undefined);
       })
@@ -60,8 +64,10 @@ export function useLoad<T>(fn: () => Promise<T>, deps: DependencyList, opts: { p
             setData(c.value);
             setStale(c.updatedAt);
             setError(null);
+            setMissing(null);
             return;
           }
+          setMissing(keyRef.current);
         }
         setError(errorMessage(e));
       })
@@ -89,7 +95,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: DependencyList, opts: { p
     retries.current = 0;
     setTick((x) => x + 1);
   }, []);
-  return { data, error, loading: loading && data === undefined, reload, stale };
+  return { data, error, loading: loading && data === undefined, reload, stale, noCache: missing != null && missing === opts.cacheKey };
 }
 
 /** يرمي الخطأ لو رد Supabase فيه خطأ، ويرجّع البيانات */

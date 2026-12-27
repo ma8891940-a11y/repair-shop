@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { afterSplash, prefs, registerShop, uniq } from './helpers';
 
-// إيراد وربح اليوم من غير نت: كل فرع بنسخته، وفرع من غير نسخة بيعرض شرطة، مش فلوس فرع تاني.
+// لوحة التحكم من غير نت: كل فرع بنسخته، وفرع ما اتفتحش على الجهاز بيقول مفيش نسخة، مش أرقام فرع تاني ولا أصفار.
 // رد financial_position متحدد هنا (111 و222)، لأن الموضوع هو النسخة المحفوظة مش الحساب نفسه.
 const [MAIN, MAADI, NASR] = ['جوالك', 'فرع المعادي', 'فرع مدينة نصر'];
 const REVENUE = { [MAIN]: 11_100, [MAADI]: 22_200 } as Record<string, number>;
@@ -28,11 +28,12 @@ test('لوحة التحكم من غير نت: إيراد وربح الفرع ا�
     await expect(profit, branch).toHaveAttribute('aria-label', `ربح اليوم: ${prof}`);
   };
 
-  // شرطة بعد ما التحميل يخلص، مش لحظة التبديل بس
   const noCopy = async (branch: string) => {
     await sw.selectOption({ label: branch });
-    await page.waitForTimeout(2500);
-    await shows(branch, '—', '—');
+    await expect(page.getByTestId('no-saved')).toContainText(branch, { timeout: 15_000 });
+    await expect(revenue).toHaveCount(0);
+    await expect(page.locator('a[aria-label^="أجهزة اليوم: "]')).toHaveCount(0);
+    await expect(page.getByTestId('stale')).toHaveCount(0);
   };
 
   await page.reload();
@@ -49,7 +50,7 @@ test('لوحة التحكم من غير نت: إيراد وربح الفرع ا�
   await page.screenshot({ path: `test-results/screens/${info.project.name}-dash-no-copy.png`, fullPage: true, animations: 'disabled' });
   await shows(MAADI, '222', '2220');
 
-  // نسخة من يوم فات ما تظهرش على إنها إيراد النهارده
+  // فلوس من يوم فات ما تظهرش على إنها إيراد النهارده، ونسخة v2 القديمة (من غير فرع) ما بتتعرضش لأي فرع
   await page.evaluate(
     () =>
       new Promise<void>((ok, no) => {
@@ -60,7 +61,9 @@ test('لوحة التحكم من غير نت: إيراد وربح الفرع ا�
           const store = tx.objectStore('cache');
           const all = store.getAll();
           all.onsuccess = () => {
-            for (const x of all.result) if (String(x.key).startsWith('dash-profit:')) store.put({ ...x, value: { ...x.value, day: '2000-01-01' } });
+            const saved = all.result.filter((x) => String(x.key).startsWith('dash-profit:'));
+            for (const x of saved) store.put({ ...x, value: { ...x.value, day: '2000-01-01' } });
+            store.put({ key: `dashboard:v2:${String(saved[0].key).split(':')[1]}`, value: { rows: [], events: [] }, updatedAt: Date.now() });
           };
           tx.onerror = () => no(tx.error);
           tx.oncomplete = () => {
@@ -70,7 +73,8 @@ test('لوحة التحكم من غير نت: إيراد وربح الفرع ا�
         };
       }),
   );
-  await noCopy(MAIN);
+  await shows(MAIN, '—', '—');
+  await expect(page.locator('a[aria-label="أجهزة اليوم: 0"]')).toBeVisible({ timeout: 15_000 });
 
   // النت رجع: الرقم بيتحدّث لوحده، حتى الفرع اللي مالوش نسخة
   await noCopy(NASR);

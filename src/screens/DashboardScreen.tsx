@@ -1,7 +1,7 @@
 import { Link, useLocation, useNavigate } from 'react-router';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { AlarmClock, ArrowRight, CheckCheck, Inbox, PackagePlus, TrendingUp, Wallet, Wrench, type LucideIcon } from 'lucide-react';
+import { AlarmClock, ArrowRight, CheckCheck, CloudOff, Inbox, PackagePlus, TrendingUp, Wallet, Wrench, type LucideIcon } from 'lucide-react';
 import { useMe } from '../app/auth';
 import { useBranch } from '../app/branch';
 import { usePerms } from '../app/perms';
@@ -64,7 +64,7 @@ export function DashboardScreen() {
   const moneyLoading = !money && !profit.error && profit.stale == null;
   // فرع الأجهزة: زي br.filter، وكمان للموظف اللي ليه فرع واحد في محل بفروع (الجهاز اللي اتبعت لفرع تاني يختفي من عنده)
   const branch = br.all.length > 1 && br.view !== 'all' ? br.view : null;
-  const { data, error, loading: fetching, reload, stale } = useLoad(
+  const { data: loaded, error, reload, stale, noCache } = useLoad(
     async () => {
       const since = new Date(Date.now() - 14 * 86_400_000).toISOString();
       const [rows, events] = await Promise.all([
@@ -77,14 +77,17 @@ export function DashboardScreen() {
           .limit(5000),
         supabase.from('status_log').select('device_id, new_status, created_at').eq('new_status', 'ready').gte('created_at', since).limit(5000),
       ]);
-      return { rows: must(rows) as Row[], events: must(events) as (StatusEvent & { device_id: string })[] };
+      return { branch, rows: must(rows) as Row[], events: must(events) as (StatusEvent & { device_id: string })[] };
     },
-    [branch],
-    // نسخة واحدة لكل الفروع (التصفية تحت)، عشان تبديل الفرع يشتغل من غير نت. v2: النسخ القديمة مفيهاش الفرع
-    { pollMs: 120_000, cacheKey: `dashboard:v2:${profile.id}` },
+    [branch, online],
+    // نسخة لكل فرع (قرار صاحب المشروع 2026-12-27): فرع ما اتفتحش على الجهاز بيقول مفيش نسخة. نسخ v2 من غير فرع وما بتتقريش
+    { pollMs: 120_000, cacheKey: `dashboard:v3:${profile.id}:${branch ?? 'all'}` },
   );
+  // من غير نت: نسخة الفرع نفسه بس، مش اللي لسه في الذاكرة من الفرع اللي قبله
+  const data = online || loaded?.branch === branch ? loaded : undefined;
   // لحد ما الفروع تتعرف: من غير ما أرقام المحل كله تظهر لحظة مكان أرقام الفرع
-  const loading = fetching || !br.ready;
+  const loading = !data || !br.ready;
+  const noSaved = noCache && br.ready;
 
   // تحديث لحظي: أي تغيير في الأجهزة أو الأسعار أو الحالات بيحدّث اللوحة
   useLiveRefresh(reload);
@@ -118,9 +121,23 @@ export function DashboardScreen() {
         }
       />
       {/* الأقدم من النسختين: الفلوس ممكن تكون محفوظة قبل الأجهزة */}
-      <StaleNote at={money && profit.stale != null ? Math.min(profit.stale, stale ?? profit.stale) : stale} />
+      {!noSaved && <StaleNote at={money && profit.stale != null ? Math.min(profit.stale, stale ?? profit.stale) : stale} />}
 
-      {error ? (
+      {noSaved ? (
+        <Panel data-testid="no-saved">
+          <EmptyState
+            icon={<CloudOff className="size-5" />}
+            title={branch ? t('offline.noSavedBranch', { name: br.name(branch) }) : t('offline.noSavedTitle')}
+            action={
+              <Button size="sm" variant="outline" onClick={reload}>
+                {t('common.retry')}
+              </Button>
+            }
+          >
+            {t('offline.noSaved')}
+          </EmptyState>
+        </Panel>
+      ) : error && online ? (
         <Panel>
           <ErrorState message={error} onRetry={reload} />
         </Panel>

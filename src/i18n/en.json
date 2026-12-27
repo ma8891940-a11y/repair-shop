@@ -2895,6 +2895,9 @@
   },
   "offline": {
     "needsNet": "Needs internet. This button turns back on by itself when you’re online.",
+    "noSavedTitle": "No saved data on this device",
+    "noSavedBranch": "No saved data for “{{name}}” on this device",
+    "noSaved": "Open this screen once while online, and its last copy will be here when you’re offline.",
     "settings": "You’re offline: settings are saved on the server, so they’ll unlock by themselves when you’re back online. “Appearance” still works."
   },
   "sticker": {
