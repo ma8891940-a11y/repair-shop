@@ -321,7 +321,7 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
                 {f.dateTime(d.received_at)}
               </div>
             </div>
-            <div className="ms-auto flex flex-col items-end gap-1">
+            <div className="flex flex-col items-end gap-1">
               <StatusBadge status={d.status} />
               {d.sub_status && (
                 <span className="text-2xs text-fg-2" data-testid="device-sub-status">

@@ -33,6 +33,10 @@ async function readyDevice(page: Page, name: string, final: string, paid: string
     await page.getByRole('button', { name: s, exact: true }).click();
     await expect(page.getByRole('button', { name: s, exact: true })).toHaveCount(0);
   }
+  // إشعارات الحالات بتغطي النافذة في الصور: صفحة نضيفة
+  await page.reload();
+  await afterSplash(page);
+  await expect(page.getByTestId('device-due')).toBeVisible();
   return { url, id: url.split('/devices/')[1] };
 }
 
