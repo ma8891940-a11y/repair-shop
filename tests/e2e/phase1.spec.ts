@@ -67,7 +67,8 @@ test('المرحلة 1: تسجيل ← استلام ← فني ← حالات �
   await expect(page.getByText('اتحفظت التكلفة')).toBeVisible();
   // المرحلة 3: التسليم قبل السداد ممنوع، والدفعة بتتسجل من فلوس الجهاز
   await page.getByRole('button', { name: 'تم التسليم', exact: true }).click();
-  await confirmDelivery(page);
+  await expect(page.getByTestId('proof-preview')).toBeVisible(); // توقيعه من قبل الرفض لسه موجود
+  await page.getByRole('button', { name: 'تأكيد', exact: true }).click();
   await expect(page.getByRole('dialog').getByText('لازم الجهاز يتدفع بالكامل قبل التسليم')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'إلغاء' }).click();
   await page.getByRole('button', { name: 'تسجيل دفعة' }).click();
@@ -75,7 +76,8 @@ test('المرحلة 1: تسجيل ← استلام ← فني ← حالات �
   await expect(page.getByText('اتسجلت العملية')).toBeVisible();
   await expect(page.getByTestId('device-due')).toHaveText('0');
   await page.getByRole('button', { name: 'تم التسليم', exact: true }).click();
-  await confirmDelivery(page);
+  await expect(page.getByTestId('proof-preview')).toBeVisible(); // توقيعه من قبل الرفض لسه موجود
+  await page.getByRole('button', { name: 'تأكيد', exact: true }).click();
   await expect(page.getByText('القفل اتمسح بعد التسليم.')).toBeVisible();
 
   // لوحة التحكم: إيراد اليوم
