@@ -126,6 +126,17 @@ d('المرحلة 6: النمو', () => {
     expect((await admin(`select column_name from information_schema.columns where table_schema = 'public' and table_name = 'plans' and column_name in ('ai_daily', 'max_videos')`)).rowCount).toBe(2);
   });
 
+  it('0108: رفع الفيديوهات مقفول للكل حتى في فولدر المحل، والملف القديم لسه بيتقري', async () => {
+    const old = `${shop}/old-${tag}.mp4`;
+    await admin(`insert into storage.objects(bucket_id, name) values ('repair-videos', $1)`, [old]);
+    for (const who of [owner, tech, mkt]) {
+      await expect(as(who, `insert into storage.objects(bucket_id, name) values ('repair-videos', $1)`, [`${shop}/${id()}.mp4`])).rejects.toThrow(/row-level security/);
+      expect((await as(who, `select name from storage.objects where bucket_id = 'repair-videos' and name = $1`, [old])).rowCount).toBe(1);
+      expect((await as(who, `update storage.objects set name = name || 'x' where bucket_id = 'repair-videos' and name = $1`, [old])).rowCount).toBe(0);
+    }
+    expect((await admin(`select policyname, cmd from pg_policies where schemaname = 'storage' and concat(qual, with_check) like '%repair-videos%'`)).rows).toEqual([{ policyname: 'videos_read', cmd: 'SELECT' }]);
+  });
+
   it('الخطط والحدود: الحد بيتطبق في القاعدة، وصاحب المحل ما يغيّرش خطته', async () => {
     await admin(`insert into plans(code, max_devices_month, max_staff, ai_daily, max_videos) values ('tiny-${tag}', 1, 3, 1, 1) on conflict do nothing`);
     await expect(as(owner, `update shops set plan_code = 'pro'`)).rejects.toThrow(/E_FORBIDDEN/);
