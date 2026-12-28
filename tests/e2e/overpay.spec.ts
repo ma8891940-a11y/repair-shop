@@ -127,7 +127,7 @@ test('الدفع على الحساب: زيادة من غير دين محتاجة
     await save.click();
     await expect(dlg.getByTestId('pay-over')).toContainText('300');
     await expect(save).toBeDisabled();
-    await dlg.getByText('تسجيل الزيادة كرصيد للعميل').click();
+    await dlg.getByTestId('pay-over').getByText('تسجيل الزيادة كرصيد للعميل').click();
     await expect(save).toBeEnabled();
     await page.screenshot({ path: `test-results/screens/${info.project.name}-overpay-account.png` });
     // دوسة مرتين: دفعة واحدة
