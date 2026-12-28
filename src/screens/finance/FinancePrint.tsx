@@ -626,6 +626,14 @@ export function ShiftPrint() {
         [t('shift.in'), money(s.cash_in)],
         [t('shift.out'), money(s.cash_out)],
         [t('shift.moves'), f.number(Number(s.moves))],
+        ...(Number(s.late_count) > 0
+          ? ([
+              [
+                t('shift.late'),
+                t('shift.lateLine', { count: Number(s.late_count), amount: money(s.late_amount), overage: money(s.late_from_overage), rest: money(Number(s.late_amount) - Number(s.late_from_overage)) }),
+              ],
+            ] as [string, string][])
+          : []),
         [t('fin.expected'), money(s.closed_at ? s.expected : Number(s.opening_count) + Number(s.cash_in) - Number(s.cash_out)), true],
         ...(s.closed_at
           ? ([

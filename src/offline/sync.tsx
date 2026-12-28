@@ -65,7 +65,10 @@ export async function runItem(item: OutboxItem): Promise<RunResult> {
       return { ok: true, ...(data as object) } as RunResult;
     }
     if (item.kind === 'payment') {
-      const { error } = await H(supabase.rpc('record_payment', p));
+      // 0110: الدفعة بتتسجل بتاريخ ما الفلوس اتقبضت، مش بتاريخ ما النت رجع
+      let { error } = await H(supabase.rpc('record_payment', { p_collected_at: new Date(item.createdAt).toISOString(), ...p }));
+      // القاعدة أقدم من 0110 (الموقع بيتنشر قبل ما ملف SQL يتشغّل): زي الأول، بتاريخ المزامنة
+      if (error?.code === 'PGRST202') ({ error } = await H(supabase.rpc('record_payment', p)));
       if (error) throw error;
       return { ok: true };
     }

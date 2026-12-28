@@ -1326,6 +1326,8 @@
     "openedAt": "Opened at",
     "closedBy": "Closed by",
     "closedAt": "Closed at",
+    "late": "Late payments",
+    "lateLine": "{{count}} · {{amount}} · from the closing overage {{overage}} · in a later drawer {{rest}}",
     "signOwner": "Owner signature",
     "status": {
       "open": "Open",
@@ -1915,6 +1917,7 @@
     "pendingLine": "Waiting: {{n}}",
     "now": "Sync now",
     "retry": "Resend rejected",
+    "bookedOn": "Will be booked on the collection date: {{date}}",
     "over": {
       "title": "Payment above the amount due, not recorded yet",
       "detail": "The customer paid {{amount}}; at sync time they owed {{owed}}. Extra {{extra}}.",
