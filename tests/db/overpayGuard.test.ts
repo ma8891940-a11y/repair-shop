@@ -82,6 +82,7 @@ d('سقف الدفعة (0109)', () => {
     await sell(c, 5000);
     const before = await written();
     await expect(pay(c, 5001)).rejects.toThrow(/E_OVERPAY:5000\b/);
+    await expect(as(O, `select record_payment($1, $2, $3, 5001, p_allow_overpay => null)`, [id(), c, cash], main)).rejects.toThrow(/E_OVERPAY:5000\b/);
     await expect(pay(c, 5001, null, false)).rejects.toThrow(/E_OVERPAY:5000\b/);
     expect(await written()).toEqual(before);
     await pay(c, 5000);
@@ -127,6 +128,45 @@ d('سقف الدفعة (0109)', () => {
     await sell(c, 5000);
     await expect(pay(c, 5001)).rejects.toThrow(/E_OVERPAY:5000\b/);
     await pay(c, 5000);
+  });
+
+  it('خزنتين في نفس اللحظة: التانية بتستنى الأولى وتترفض، ونفس العملية مرتين مع بعض = قيد واحد', async () => {
+    const c = await customer();
+    await sell(c, 5000);
+    const [one, two] = [id(), id()];
+    const other = new pg.Client({ connectionString: url });
+    await other.connect();
+    const start = async (k: pg.Client) => {
+      await k.query('begin');
+      await k.query(`select set_config('request.headers', $1, true), set_config('request.jwt.claims', $2, true)`, [JSON.stringify({ 'x-branch-id': main }), JSON.stringify({ sub: O, role: 'authenticated' })]);
+      await k.query('set local role authenticated');
+    };
+    const sql = `select record_payment($1, $2, $3, 5000) e`;
+    try {
+      const pid = (await other.query(`select pg_backend_pid() p`)).rows[0].p;
+      /** الأولى فتحت العملية وما خلصتش، والتانية اتبعتت: لازم تكون مستنية القفل قبل ما الأولى تخلص */
+      const race = async (first: string, second: string) => {
+        await start(db);
+        const e = (await db.query(sql, [first, c, cash])).rows[0].e as string;
+        await start(other);
+        const late = other.query(sql, [second, c, cash]).then((r) => r.rows[0].e as string, (x: Error) => x.message);
+        await db.query('reset role');
+        await expect.poll(async () => (await db.query(`select cardinality(pg_blocking_pids($1)) n`, [pid])).rows[0].n, { timeout: 10_000 }).toBeGreaterThan(0);
+        await db.query('commit');
+        const r = await late;
+        await other.query('rollback');
+        return { e, r };
+      };
+      expect((await race(one, two)).r).toMatch(/E_OVERPAY:0\b/);
+      expect(await ar(c)).toBe(0);
+      await sell(c, 5000);
+      const p = id();
+      const same = await race(p, p);
+      expect(same.r).toBe(same.e);
+      expect(await ar(c)).toBe(0);
+    } finally {
+      await other.end();
+    }
   });
 
   it('السقف على المحل كله: دين من فرع تاني بيتدفع هنا من غير موافقة', async () => {

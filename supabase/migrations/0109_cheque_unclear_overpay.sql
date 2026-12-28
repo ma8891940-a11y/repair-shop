@@ -76,6 +76,8 @@ grant execute on function public.cheque_unclear(uuid, uuid, text) to authenticat
 create or replace function public.tg_no_cheque_reversal() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
+  -- نسخة احتياطية فيها شيك اتفك قفله: القيد العكسي بتاعه لازم يرجع زي ما هو (نفس استثناء 0023)
+  if public.restoring() then return new; end if;
   if new.reverses_id is not null and coalesce(current_setting('app.cheque_unclear', true), '') = new.reverses_id::text then
     return new;
   end if;
@@ -106,7 +108,9 @@ begin
   if e is not null then return e; end if;
   perform public.ledger_amount(p_amount);
   cb := public.ledger_cashbox(p_cashbox);
-  if not exists (select 1 from public.customers where id = p_customer and shop_id = cb.shop_id and deleted_at is null) then raise exception 'E_NOT_FOUND'; end if;
+  -- قفل صف العميل: خزنتين بتحصّل نفس الدين في نفس اللحظة، التانية تستنى وتحسب السقف بعد الأولى
+  perform 1 from public.customers where id = p_customer and shop_id = cb.shop_id and deleted_at is null for no key update;
+  if not found then raise exception 'E_NOT_FOUND'; end if;
   if p_device is not null then
     select * into dev from public.devices where id = p_device and shop_id = cb.shop_id and deleted_at is null;
     if not found or dev.customer_id <> p_customer then raise exception 'E_CROSS_SHOP'; end if;
@@ -125,7 +129,7 @@ begin
     cap := public.customer_owed(p_customer);
   end if;
   if cap is not null and p_amount > cap then
-    if not p_allow_overpay then raise exception 'E_OVERPAY:%', cap; end if;
+    if p_allow_overpay is not true then raise exception 'E_OVERPAY:%', cap; end if;
     insert into public.audit_log(shop_id, actor_id, action, entity, entity_id, before, after)
     values (cb.shop_id, auth.uid(), 'payment_overpay', 'payments', p_id, jsonb_build_object('owed', cap),
             jsonb_build_object('amount', p_amount, 'device', p_device));

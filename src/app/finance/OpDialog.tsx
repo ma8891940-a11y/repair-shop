@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { supabase } from '../../lib/supabase';
 import { cacheSet, localDb } from '../../offline/outbox';
 import { parsePounds } from '../../lib/money';
-import { errorMessage } from '../../lib/errors';
+import { errorMessage, overpayCap } from '../../lib/errors';
 import { useFormat } from '../../i18n/format';
 import { useMe } from '../auth';
 import { useLoad } from '../useLoad';
@@ -84,6 +84,8 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
   const [err, setErr] = useState<string | null>(null);
   const [id, setId] = useState(opId);
   const [overOk, setOverOk] = useState(false);
+  // السقف اللي القاعدة رفضت بيه (فرع تاني، أو حد دفع وهي مفتوحة): بيبقى هو الباقي، فالتأكيد يظهر
+  const [cap, setCap] = useState<number | null>(null);
   const sync = useSync();
 
   // نسخة على الجهاز (وهو مفتوح بس) عشان الدفعة تتسجل بخزنة صح والنت فاصل
@@ -129,13 +131,14 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
     const rows = await rpc<{ debt: number }[]>('customer_money', { p_customer: partyId });
     return Number(rows[0]?.debt ?? 0);
   }, [open, onAccount, partyId]);
-  const due = fixed.due ?? (onAccount ? owed.data : null) ?? null;
+  const due = cap ?? fixed.due ?? (onAccount ? owed.data : null) ?? null;
   // دفعة أكبر من الباقي: متتسجلش غير بتأكيد. القيد نفسه زي ما هو (الذمم بتاخد المبلغ كله)، فالزيادة بتبقى رصيد للعميل مرة واحدة
   const extra = op === 'payment' && due != null && amountMinor != null && amountMinor > due ? amountMinor - due : 0;
   const blockedOver = extra > 0 && !overOk;
   const reasonNeeded = op === 'capital' || op === 'drawing';
   // الباقي اتغير وهي مفتوحة (دفعة من جهاز تاني مثلًا): التأكيد القديم ما يعديش زيادة أكبر
   useEffect(() => setOverOk(false), [due]);
+  useEffect(() => setCap(null), [open, op, partyId]);
 
   async function submit() {
     setErr(null);
@@ -185,7 +188,11 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
       onDone?.();
     } catch (e) {
       if (op === 'payment' && shouldQueue(e)) await queueIt();
-      else setErr(errorMessage(e));
+      else {
+        const over = overpayCap(e);
+        if (over != null) setCap(over);
+        setErr(errorMessage(e));
+      }
     } finally {
       setBusy(false);
     }

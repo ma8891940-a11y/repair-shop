@@ -168,6 +168,11 @@ d('استرجاع النسخة الاحتياطية لمحل جديد فاضي',
     await as(A.o, `select pay_salary($1, $2, $3, 250000)`, [id(), R, cash]);
     const wrong = (await as(A.o, `select record_expense($1, $2, $3, 12345, 'غلط') e`, [id(), acc.exp_electricity, cash])).rows[0].e;
     await as(A.o, `select reverse_entry($1, 'اتسجل بالغلط')`, [wrong]);
+    // 0109: شيك اتصرف واتفك قفله: القيد العكسي بتاعه جوه النسخة ولازم يرجع
+    const chq = id();
+    await as(A.o, `select cheque_receive($1, $2, '900100', null, '2030-01-15', 5000)`, [chq, cust[1]]);
+    await as(A.o, `select cheque_clear($1, $2, $3)`, [id(), chq, bank]);
+    await as(A.o, `select cheque_unclear($1, $2, 'اتصرف بالغلط')`, [id(), chq]);
     // تقفيل الدرج بعجز 10 جنيه
     const exp = Number((await as(A.o, `select close_drawer($1, $2, 0) r`, [id(), wallet])).rows[0].r.expected);
     expect(exp).toBe(90000);

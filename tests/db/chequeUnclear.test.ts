@@ -205,15 +205,14 @@ d('فك قفل الشيك (0109)', () => {
   });
 
   it('رجع من البنك بعد الصرف: فك القفل وبعدين رفض، والعميل عليه المبلغ كله ومفيش فلوس اتحركت', async () => {
-    for (const c of [await fresh(6000), await legacy(6000)]) {
+    for (const [c, back] of [[await fresh(6000), 0], [await legacy(6000), 6000]] as const) {
       const [b0, ar0, in0] = [await box(bank), await party(cust, 'ar'), await party(cust, 'cheques_in')];
       await clear(c);
       await unclear(c);
       await as(O, `select cheque_bounce($1, $2, 'رجع من البنك')`, [id(), c], main);
       expect(await box(bank)).toBe(b0);
       // القديم: الدين اتخصم وقت الاستلام، فالرفض بيرجّعه من "تحت التحصيل"
-      expect((await party(cust, 'ar')) + (await party(cust, 'cheques_in'))).toBe(ar0 + in0);
-      expect(await party(cust, 'cheques_in')).toBe(0);
+      expect([await party(cust, 'ar'), await party(cust, 'cheques_in')]).toEqual([ar0 + back, in0 - back]);
       expect((await cheque(c)).status).toBe('bounced');
       await healthy();
     }
