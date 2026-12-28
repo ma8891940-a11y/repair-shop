@@ -28,6 +28,9 @@ State (24 Dec 2026): no open pull requests, before the item 5 PR and this board 
 16. Two extra themes: labni and ramadi.
 17. Profit against cash actually collected, and "حلّل شغلي".
 18. The full test, and the restore test.
+19. A cleared cheque can be unlocked, and overpayment is blocked in the database. In its own PR (claude/cheque-unclear-overpay), migration 0109, waiting for the owner's merge, then run supabase/upgrade/upgrade_part_16.sql.
+    - What changed: a cheque cleared by mistake goes back to pending with one reversing entry (cheque_unclear, reason required, owner or a user with the correction permission); the cash box and the balances return to what they were.
+    - What changed: record_payment refuses a payment above what is owed (device: final cost minus paid; on account: the customer's debt) unless the user confirms the extra as customer credit, and the confirmation is written to the activity log. A device with no final cost still takes any deposit.
 
 ## Rules
 - At the start of every session, read this board and work through "Now" in order. One PR per item, never merge.

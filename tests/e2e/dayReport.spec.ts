@@ -31,7 +31,7 @@ async function seedDay(email: string) {
     const srv = randomUUID();
     await as(`insert into customers(id, shop_id, name, phone) values ($1, gen_random_uuid(), 'عميل التقرير', '01055558888')`, [cust]);
     await as(`insert into items(id, shop_id, kind, name, sale_price) values ($1, gen_random_uuid(), 'service', 'خدمة التقرير', 1000)`, [srv]);
-    for (const a of [250000, 50000]) await as(`select record_payment($1, $2, $3, $4)`, [randomUUID(), cust, cash, a]);
+    for (const a of [250000, 50000]) await as(`select record_payment($1, $2, $3, $4, p_allow_overpay => true)`, [randomUUID(), cust, cash, a]);
     for (const p of [60000, 15025]) await as(`select record_sale($1, $2::jsonb, $3)`, [randomUUID(), JSON.stringify([{ item: srv, qty: 1, price: p }]), cash]);
   } finally {
     await db.end();

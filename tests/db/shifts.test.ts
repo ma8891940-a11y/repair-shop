@@ -56,7 +56,7 @@ d('وردية الخزنة (0104)', () => {
   const close = async (s: string, count: number, u = O, note: string | null = null) => (await as(u, `select close_shift($1, $2, $3) r`, [s, count, note])).rows[0].r;
   const capital = async (box: string, n: number) => (await as(O, `select owner_capital($1, $2, $3, 'سبب اختبار') e`, [id(), box, n])).rows[0].e as string;
   const expense = async (box: string, n: number) => (await as(O, `select record_expense($1, $2, $3, $4) e`, [id(), rent, box, n])).rows[0].e as string;
-  const pay = async (box: string, n: number, u = O) => (await as(u, `select record_payment($1, $2, $3, $4) e`, [id(), cust, box, n])).rows[0].e as string;
+  const pay = async (box: string, n: number, u = O) => (await as(u, `select record_payment($1, $2, $3, $4, p_allow_overpay => true) e`, [id(), cust, box, n])).rows[0].e as string;
   const shiftOf = async (e: string) => (await admin(`select shift_id from journal_entries where id = $1`, [e])).rows[0].shift_id as string | null;
   const info = async (box: string, u = O) => ((await as(u, `select drawer_shifts() r`)).rows[0].r as Record<string, never>[]).find((x) => x.id === box) as unknown as {
     expected: number; over_limit: boolean; cash_limit: number | null; shift: null | { id: string; opened_by: string; opening_count: number; cash_in: number; cash_out: number; moves: number };

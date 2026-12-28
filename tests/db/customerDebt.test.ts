@@ -51,7 +51,7 @@ d('العميل عليه كام (0092)', () => {
     return c;
   };
   const sell = (c: string, amount: number, b = main) => as(O, `select record_sale($1, $2::jsonb, null, $3)`, [id(), JSON.stringify([{ item: srv, qty: 1, price: amount }]), c], b);
-  const pay = (c: string, amount: number) => as(O, `select record_payment($1, $2, $3, $4)`, [id(), c, cash, amount], main);
+  const pay = (c: string, amount: number) => as(O, `select record_payment($1, $2, $3, $4, p_allow_overpay => true)`, [id(), c, cash, amount], main);
   const debt = async (u: string, c: string, b?: string) => Number((await as(u, `select customer_debt($1) v`, [c], b)).rows[0].v);
 
   beforeAll(async () => {

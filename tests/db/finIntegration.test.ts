@@ -147,7 +147,7 @@ d('تكامل مالي (بند 2)', () => {
     const pay = id();
     const exp = id();
     const rent = (await admin(`select id from accounts where shop_id = $1 and code = 'exp_rent'`, [shop])).rows[0].id;
-    await twice(O, `select record_payment($1, $2, $3, 20000)`, [pay, cust, cash], main);
+    await twice(O, `select record_payment($1, $2, $3, 20000, p_allow_overpay => true)`, [pay, cust, cash], main);
     await twice(O, `select record_expense($1, $2, $3, 7000)`, [exp, rent, cash], main);
     const b = await snap();
     expect(b.cash - a.cash).toBe(20000 - 7000);

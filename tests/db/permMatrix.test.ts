@@ -186,7 +186,7 @@ d('(34) مصفوفة الصلاحيات', () => {
     ['record_sale', `select record_sale($1, $2::jsonb, $3)`, [id(), sale(5000), cash], [R, M, C]],
     ['sale_return من غير فاتورة (قرار 2026-11-24)', `select sale_return($1, $2, 1, 5000, $3, null, true, 'رجع')`, [id(), item, cash], []],
     ['sale_line_return بفاتورة', `select sale_line_return($1, $2, 1, $3, true, 'رجع')`, [id(), saleLine, cash], [R, M, C]],
-    ['record_payment', `select record_payment($1, $2, $3, 1000)`, [id(), cust, cash], [R, M, C]],
+    ['record_payment', `select record_payment($1, $2, $3, 1000, p_allow_overpay => true)`, [id(), cust, cash], [R, M, C]],
     ['record_expense', `select record_expense($1, $2, $3, 1000)`, [id(), rent, cash], [M, A]],
     ['transfer_cash', `select transfer_cash($1, $2, $3, 100)`, [id(), cash, bank], [M]],
     // الأجهزة
@@ -473,7 +473,7 @@ d('(34) مصفوفة الصلاحيات', () => {
     const S: Record<string, string> = {};
     const mk = async (k: string, sql: string, p: unknown[]) => (S[k] = (await as(O, sql, p)).rows[0].e);
     await mk('sales', `select record_sale($1, $2::jsonb, $3) e`, [id(), sale(5000), cash]);
-    await mk('cashbox', `select record_payment($1, $2, $3, 700) e`, [id(), cust, cash]);
+    await mk('cashbox', `select record_payment($1, $2, $3, 700, p_allow_overpay => true) e`, [id(), cust, cash]);
     await mk('transfer', `select transfer_cash($1, $2, $3, 100) e`, [id(), cash, bank]);
     await mk('expenses', `select record_expense($1, $2, $3, 900) e`, [id(), rent, cash]);
     await mk('purchases', `select record_purchase($1, $2, $3::jsonb) e`, [id(), sup, buy()]);
