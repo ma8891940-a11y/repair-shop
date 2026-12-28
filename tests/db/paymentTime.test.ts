@@ -74,6 +74,15 @@ d('وقت تحصيل الدفعة (0110)', () => {
     return ((r.cashboxes as { id: string; in: number; out: number }[]).find((x) => x.id === b) ?? { in: 0, out: 0 }) as { in: number; out: number };
   };
 
+  /** التحصيل النقدي للمحل كله في يوم */
+  const collected = async (back: number) =>
+    Number(
+      (
+        (await as(O, `select day_cash_report((((now() at time zone 'Africa/Cairo')::date - $1::int)::timestamp at time zone 'Africa/Cairo'), (((now() at time zone 'Africa/Cairo')::date - $1::int + 1)::timestamp at time zone 'Africa/Cairo'), null) r`, [back])).rows[0].r
+          .collections as { method: string; total: number }[]
+      ).find((c) => c.method === 'cash')?.total ?? 0,
+    );
+
   beforeAll(async () => {
     db = new pg.Client({ connectionString: url });
     db2 = new pg.Client({ connectionString: url });
@@ -272,6 +281,22 @@ d('وقت تحصيل الدفعة (0110)', () => {
     await expect(as(O, `select payment_post($1, $2, $3, 100, null, null, null, true, now(), true)`, [id(), cust, b])).rejects.toThrow(/permission denied/);
   });
 
+  it('التحصيل في تقرير اليوم = مبلغ الدفعة المتأخرة كله، والخزنة ما بتتحسبش مرتين', async () => {
+    const { b, at } = await closedWith(20000);
+    const c0 = await collected(0);
+    const e1 = await pay(b, 15000, at);
+    expect(await collected(0)).toBe(c0 + 15000);
+    expect((await dayCash(b, 0)).in).toBe(20000);
+    await open(b, 20000);
+    const e2 = await pay(b, 10000, at);
+    expect(await collected(0)).toBe(c0 + 25000);
+    expect((await dayCash(b, 0)).in).toBe(25000);
+    await edit(e1, b, 14000);
+    expect(await collected(0)).toBe(c0 + 24000);
+    await as(O, `select reverse_entry($1, 'إلغاء')`, [e2]);
+    expect(await collected(0)).toBe(c0 + 14000);
+  });
+
   it('فحص السلامة نضيف بعد دفعة متأخرة (كلها من الزيادة، وجزء منها)، ولسه بيمسك الفرق الحقيقي', async () => {
     const clean = async () => (await as(O, `select integrity_report() r`)).rows[0].r as { kind: string; amount: number; entry_id: string }[];
     const { b, at } = await closedWith(20000);
@@ -308,16 +333,9 @@ d('وقت تحصيل الدفعة (0110)', () => {
     const s = await open(b, 0);
     const e = await pay(b, 10000, old);
     // تحصيلات امبارح في المحل كله: بتزيد 20 بس، مش 120
-    const collected = async () =>
-      Number(
-        (
-          (await as(O, `select day_cash_report((((now() at time zone 'Africa/Cairo')::date - 1)::timestamp at time zone 'Africa/Cairo'), ((now() at time zone 'Africa/Cairo')::date::timestamp at time zone 'Africa/Cairo'), null) r`)).rows[0].r
-            .collections as { method: string; total: number }[]
-        ).find((c) => c.method === 'cash')?.total,
-      );
-    const before = await collected();
+    const before = await collected(1);
     await edit(e, b, 12000);
-    expect(await collected()).toBe(before + 2000);
+    expect(await collected(1)).toBe(before + 2000);
     expect((await admin(`select occurred_at = $2::timestamptz ok, created_at > now() - interval '1 minute' fresh, shift_id from journal_entries where reverses_id = $1`, [e, old])).rows[0]).toEqual({ ok: true, fresh: true, shift_id: s });
     expect(await report(s)).toMatchObject({ cash_in: 22000, cash_out: 10000 });
     expect(await dayCash(b, 1)).toMatchObject({ in: 22000, out: 10000, closing: 12000 });
