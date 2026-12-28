@@ -177,7 +177,7 @@ d('مراجعة الحسابات: 3 أيام و50 عملية', () => {
     await op(O, `select record_expense($1, $2, $3, 45050)`, [id(), acc.exp_electricity, cash]); // 45) كهربا 450.50
     await op(O, `select pay_salary($1, $2, $3, 220000)`, [id(), T, cash]); // 46) صرف باقي مرتب الفني 2,200
     await op(O, `select owner_capital($1, $2, 100000, 'سبب اختبار')`, [id(), insta]); // 47) رأس مال 1,000 على InstaPay
-    const wrongPay = (await op(R, `select record_payment($1, $2, $3, 5000) as e`, [id(), c1, cash])).rows[0].e; // 48) دفعة غلط 50
+    const wrongPay = (await op(R, `select record_payment($1, $2, $3, 5000, p_allow_overpay => true) as e`, [id(), c1, cash])).rows[0].e; // 48) دفعة غلط 50
     await op(O, `select reverse_entry($1, 'دفعة مكررة')`, [wrongPay]); // 49) قيد عكسي
     // درج اليوم التالت: 12,839.50 + 1,200 + 500 + 210 − 3,000 − 450.50 − 2,200 = 9,099، والمعدود زيادة 20 جنيه
     const close3 = (await op(R, `select close_drawer($1, $2, 911900) as r`, [id(), cash])).rows[0].r; // 50)

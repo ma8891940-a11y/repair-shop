@@ -130,8 +130,8 @@ d('الحسابات: عمليات عشوائية، وبعد كل عملية كل
       ['شراء آجل', () => as(O, `select record_purchase($1, $2, $3::jsonb)`, [randomUUID(), pick(sups), JSON.stringify([{ item: pick(items), qty: 1 + Math.floor(r() * 8), unit_cost: amt(30_000) }])])],
       ['شراء كاش', () => as(O, `select record_purchase($1, $2, $3::jsonb, $4)`, [randomUUID(), pick(sups), JSON.stringify([{ item: pick(items), qty: 1 + Math.floor(r() * 8), unit_cost: amt(30_000) }]), cash()])],
       ['دفع لمورد', () => as(O, `select pay_supplier($1, $2, $3, $4)`, [randomUUID(), pick(sups), cash(), amt(40_000)])],
-      ['دفعة عميل على جهاز', () => { const dv = pick(devs); return as(R, `select record_payment($1, $2, $3, $4, $5)`, [randomUUID(), dv.cust, cash(), amt(60_000), dv.id]); }],
-      ['دفعة عميل', () => as(R, `select record_payment($1, $2, $3, $4)`, [randomUUID(), pick(custs), cash(), amt(60_000)])],
+      ['دفعة عميل على جهاز', () => { const dv = pick(devs); return as(R, `select record_payment($1, $2, $3, $4, $5, p_allow_overpay => true)`, [randomUUID(), dv.cust, cash(), amt(60_000), dv.id]); }],
+      ['دفعة عميل', () => as(R, `select record_payment($1, $2, $3, $4, p_allow_overpay => true)`, [randomUUID(), pick(custs), cash(), amt(60_000)])],
       ['قطعة في جهاز', () => as(T, `select use_part($1, $2, $3, $4)`, [randomUUID(), pick(devs).id, pick(items), 1 + Math.floor(r() * 2)])],
       ['بيع', () => as(R, `select record_sale($1, $2::jsonb, $3)`, [randomUUID(), JSON.stringify([{ item: pick(items), qty: 1 + Math.floor(r() * 2), price: amt(40_000) }]), cash()])],
       ['سلفة', () => as(O, `select give_advance($1, $2, $3, $4)`, [randomUUID(), pick([R, T]), cash(), amt(30_000)])],
@@ -178,8 +178,8 @@ d('الحسابات: عمليات عشوائية، وبعد كل عملية كل
         const dv = pick(devs);
         const a = amt(20_000);
         const before = Number((await admin(`select count(*) n from journal_entries where shop_id = $1`, [S])).rows[0].n);
-        await as(R, `select record_payment($1, $2, $3, $4, $5)`, [id, dv.cust, acc.cash_cash, a, dv.id]);
-        await as(R, `select record_payment($1, $2, $3, $4, $5)`, [id, dv.cust, acc.cash_cash, a, dv.id]).catch(() => undefined);
+        await as(R, `select record_payment($1, $2, $3, $4, $5, p_allow_overpay => true)`, [id, dv.cust, acc.cash_cash, a, dv.id]);
+        await as(R, `select record_payment($1, $2, $3, $4, $5, p_allow_overpay => true)`, [id, dv.cust, acc.cash_cash, a, dv.id]).catch(() => undefined);
         const after = Number((await admin(`select count(*) n from journal_entries where shop_id = $1`, [S])).rows[0].n);
         expect(after - before, 'المزامنة كررت العملية').toBe(1);
       }],

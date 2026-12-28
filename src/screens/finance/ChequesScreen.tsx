@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowDownLeft, ArrowUpRight, Check, X } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Check, RotateCcw, X } from 'lucide-react';
 import { PageHeader, useLiveRefresh } from '../../app/AppShell';
 import { useMe } from '../../app/auth';
 import { useBranch } from '../../app/branch';
+import { useCanCorrect } from '../../app/correct';
 import { usePerms } from '../../app/perms';
 import { useLoad, must } from '../../app/useLoad';
 import { cashboxesFor, loadCashboxes, opId, rpc, useAccountName } from '../../app/ledgerApi';
@@ -47,9 +48,11 @@ export function ChequesScreen() {
   const br = useBranch();
   // التسجيل والصرف والرفض: صاحب المحل أو "المالية ← يضيف" (زي قاعدة البيانات). الباقي بيشوف بس
   const canAct = usePerms().grant('finance', 'add');
+  // فك القفل: قيد عكسي، فمحتاج كمان إذن التصحيح في المالية (cheque_unclear)
+  const canUnclear = useCanCorrect()('finance') && canAct;
   const [filter, setFilter] = useState<Filter>('pending');
   const [add, setAdd] = useState<'in' | 'out' | null>(null);
-  const [act, setAct] = useState<{ kind: 'clear' | 'bounce'; c: Cheque } | null>(null);
+  const [act, setAct] = useState<{ kind: 'clear' | 'bounce' | 'unclear'; c: Cheque } | null>(null);
   const { data, error, reload } = useLoad(
     async () => (await rpc<Cheque[]>('cheques_list', { p_status: filter === 'pending' ? 'pending' : null, p_branch: br.filter })).map((c) => ({ ...c, amount: Number(c.amount) })),
     [filter, br.filter],
@@ -173,6 +176,11 @@ export function ChequesScreen() {
                               {t('cheques.bounce')}
                             </Button>
                           </span>
+                        )}
+                        {c.status === 'cleared' && canUnclear && (
+                          <Button size="sm" variant="outline" icon={<RotateCcw className="size-3.5" />} onClick={() => setAct({ kind: 'unclear', c })} data-testid="cheque-unclear">
+                            {t('cheques.unclear')}
+                          </Button>
                         )}
                       </td>
                     </tr>
@@ -305,7 +313,7 @@ function AddDialog({ dir, onClose, onDone }: { dir: 'in' | 'out'; onClose: () =>
   );
 }
 
-function ActDialog({ kind, c, onClose, onDone }: { kind: 'clear' | 'bounce'; c: Cheque; onClose: () => void; onDone: () => void }) {
+function ActDialog({ kind, c, onClose, onDone }: { kind: 'clear' | 'bounce' | 'unclear'; c: Cheque; onClose: () => void; onDone: () => void }) {
   const { t } = useTranslation();
   const f = useFormat();
   const toast = useToast();
@@ -320,13 +328,13 @@ function ActDialog({ kind, c, onClose, onDone }: { kind: 'clear' | 'bounce'; c: 
   const box = cb || boxes.data?.find((b) => b.method === 'bank_transfer')?.id || boxes.data?.[0]?.id || '';
   async function save() {
     setErr(null);
-    if (kind === 'bounce' && !reason.trim()) return setErr(t('cheques.needReason'));
+    if (kind !== 'clear' && !reason.trim()) return setErr(t('cheques.needReason'));
     if (kind === 'clear' && !box) return setErr(t('vat.errBox'));
     setBusy(true);
     try {
       if (kind === 'clear') await rpc('cheque_clear', { p_op: op, p_cheque: c.id, p_cashbox: box });
-      else await rpc('cheque_bounce', { p_op: op, p_cheque: c.id, p_reason: reason.trim() });
-      toast({ tone: 'ok', title: t(kind === 'clear' ? 'cheques.cleared' : 'cheques.bounced') });
+      else await rpc(kind === 'unclear' ? 'cheque_unclear' : 'cheque_bounce', { p_op: op, p_cheque: c.id, p_reason: reason.trim() });
+      toast({ tone: 'ok', title: t(kind === 'clear' ? 'cheques.cleared' : kind === 'unclear' ? 'cheques.uncleared' : 'cheques.bounced') });
       onDone();
     } catch (e) {
       setErr(errorMessage(e));
@@ -338,7 +346,7 @@ function ActDialog({ kind, c, onClose, onDone }: { kind: 'clear' | 'bounce'; c: 
     <Dialog
       open
       onOpenChange={(v) => !v && onClose()}
-      title={t(kind === 'clear' ? 'cheques.clear' : 'cheques.bounce')}
+      title={t(`cheques.${kind}`)}
       description={`${c.party_name ?? ''} · ${c.cheque_no} · ${f.money(c.amount)} ${f.currency()}`}
       footer={
         <>
@@ -346,7 +354,7 @@ function ActDialog({ kind, c, onClose, onDone }: { kind: 'clear' | 'bounce'; c: 
             {t('common.cancel')}
           </Button>
           <Button variant={kind === 'bounce' ? 'danger' : 'primary'} loading={busy} needsNet onClick={() => void save()} data-testid="cheque-act-save">
-            {t(kind === 'clear' ? 'cheques.clear' : 'cheques.bounce')}
+            {t(`cheques.${kind}`)}
           </Button>
         </>
       }

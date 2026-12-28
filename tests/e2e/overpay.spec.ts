@@ -80,3 +80,49 @@ test('الدفع الزيادة: ممنوع من غير تأكيد، والزي�
   await page.screenshot({ path: `test-results/screens/${info.project.name}-overpay-statement.png` });
   await noHorizontalScroll(page);
 });
+
+// 0109: دفعة على الحساب (من غير جهاز) لعميل ما عليهوش حاجة: نفس التأكيد. وعربون على جهاز لسه من غير سعر: من غير تأكيد
+test('الدفع على الحساب: زيادة من غير دين محتاجة تأكيد وبتبان رصيد، والعربون من غير سعر عادي', async ({ page }, info) => {
+  test.setTimeout(240_000);
+  await prefs(page, info);
+  const email = uniq('overacc');
+  await registerShop(page, email, 'محل الحساب');
+  await quickIntake(page, `010${String(Date.now()).slice(-8)}`, 'عميل الحساب');
+
+  // عربون 50 على جهاز من غير سعر: مفيش رسالة زيادة، وبيتسجل
+  await page.getByRole('button', { name: 'عربون', exact: true }).click();
+  let dlg = page.getByRole('dialog');
+  await fillAmount(dlg, '50');
+  await expect(dlg.getByRole('button', { name: 'سجّل' })).toBeEnabled();
+  await expect(dlg.getByTestId('pay-over')).toHaveCount(0);
+  await dlg.getByRole('button', { name: 'سجّل' }).click();
+  await expect(dlg).toHaveCount(0);
+
+  const db = new pg.Client({ connectionString: DB });
+  await db.connect();
+  try {
+    const cust = (await db.query(`select c.id from customers c join profiles p on p.shop_id = c.shop_id where p.email = $1`, [email])).rows[0].id;
+    await page.goto(`/#/finance/customer/${cust}`);
+    await afterSplash(page);
+    await page.getByRole('button', { name: 'تسجيل دفعة' }).click();
+    dlg = page.getByRole('dialog');
+    await fillAmount(dlg, '300');
+    const save = dlg.getByRole('button', { name: 'سجّل' });
+    await expect(dlg.getByTestId('pay-over')).toContainText('300');
+    await expect(save).toBeDisabled();
+    await dlg.getByText('تسجيل الزيادة كرصيد للعميل').click();
+    await expect(save).toBeEnabled();
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-overpay-account.png` });
+    // دوسة مرتين: دفعة واحدة
+    await save.dblclick();
+    await expect(dlg).toHaveCount(0);
+    const bal = page.getByTestId('statement-balance');
+    await expect(bal).toHaveAttribute('data-credit', 'true');
+    await expect(bal).toContainText('300');
+    const r = await db.query(`select amount::int a from payments where customer_id = $1 order by amount`, [cust]);
+    expect(r.rows).toEqual([{ a: 5_000 }, { a: 30_000 }]);
+  } finally {
+    await db.end();
+  }
+  await noHorizontalScroll(page);
+});

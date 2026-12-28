@@ -121,12 +121,21 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
 
   const amountMinor = useMemo(() => parsePounds(amount), [amount]);
   const partyId = fixed.customer?.id ?? fixed.supplier?.id ?? fixed.employee?.id ?? party;
+  // 0109: دفعة على الحساب (من غير جهاز): الباقي = دين العميل من غير العربون، نفس رقم customer_money.
+  // دفعة على جهاز لسه من غير سعر: عربون من غير حد، زي القاعدة
+  const onAccount = op === 'payment' && !fixed.device && fixed.due == null;
+  const owed = useLoad(async () => {
+    if (!open || !onAccount || !partyId) return null;
+    const rows = await rpc<{ debt: number }[]>('customer_money', { p_customer: partyId });
+    return Number(rows[0]?.debt ?? 0);
+  }, [open, onAccount, partyId]);
+  const due = fixed.due ?? (onAccount ? owed.data : null) ?? null;
   // دفعة أكبر من الباقي: متتسجلش غير بتأكيد. القيد نفسه زي ما هو (الذمم بتاخد المبلغ كله)، فالزيادة بتبقى رصيد للعميل مرة واحدة
-  const extra = op === 'payment' && fixed.due != null && amountMinor != null && amountMinor > fixed.due ? amountMinor - fixed.due : 0;
+  const extra = op === 'payment' && due != null && amountMinor != null && amountMinor > due ? amountMinor - due : 0;
   const blockedOver = extra > 0 && !overOk;
   const reasonNeeded = op === 'capital' || op === 'drawing';
   // الباقي اتغير وهي مفتوحة (دفعة من جهاز تاني مثلًا): التأكيد القديم ما يعديش زيادة أكبر
-  useEffect(() => setOverOk(false), [fixed.due]);
+  useEffect(() => setOverOk(false), [due]);
 
   async function submit() {
     setErr(null);
@@ -156,7 +165,8 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
     };
     setBusy(true);
     // الدفعة بس بتتسجل بدون نت (من المواصفات)، وبنفس رقم العملية فما تتكررش
-    const payArgs = { ...base, p_customer: partyId, p_cashbox: cashbox, p_device: fixed.device?.id ?? null, p_note: n };
+    // الموافقة على الزيادة بتتبعت لما تتعلّم بس: قاعدة أقدم من 0109 ما تعرفش المعامل، والدفعة العادية لازم تفضل شغالة عليها
+    const payArgs = { ...base, p_customer: partyId, p_cashbox: cashbox, p_device: fixed.device?.id ?? null, p_note: n, ...(overOk ? { p_allow_overpay: true } : {}) };
     const queueIt = async () => {
       await sync.queue('payment', id, payArgs);
       toast({ tone: 'warn', title: t('sync.queued'), description: `${f.money(amountMinor)} ${f.currency(shop.currency)}` });
@@ -308,10 +318,10 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
             setOverOk(false);
           }} placeholder="0" suffix={f.currency(shop.currency)} className="text-start text-md" />
         </Field>
-        {extra > 0 && fixed.due != null && (
+        {extra > 0 && due != null && (
           <div data-testid="pay-over">
             <Alert tone="warn" title={t('fin.overTitle')}>
-              {t('fin.overDetail', { due: `${f.money(fixed.due)} ${f.currency(shop.currency)}`, extra: `${f.money(extra)} ${f.currency(shop.currency)}` })}
+              {t('fin.overDetail', { due: `${f.money(due)} ${f.currency(shop.currency)}`, extra: `${f.money(extra)} ${f.currency(shop.currency)}` })}
               <Checkbox className="mt-2" checked={overOk} onChange={setOverOk} label={t('fin.overConfirm')} />
             </Alert>
           </div>

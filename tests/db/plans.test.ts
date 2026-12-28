@@ -93,7 +93,7 @@ d('مواعيد التحصيل والأقساط', () => {
     const p = id();
     await as(O, `select record_sale($1, $2::jsonb, null, $3)`, [id(), JSON.stringify([{ item, qty: 1, price: 50000 }]), cust]);
     await as(O, `select save_plan($1, 'customer', $2, $3::jsonb, 'ميعاد تحصيل')`, [p, cust, JSON.stringify([{ due: day(5), amount: 50000 }])]);
-    const e = (await as(O, `select record_payment($1, $2, $3, 80000) e`, [id(), cust, acc.cash_cash])).rows[0].e;
+    const e = (await as(O, `select record_payment($1, $2, $3, 80000, p_allow_overpay => true) e`, [id(), cust, acc.cash_cash])).rows[0].e;
     let mine = (await plans()).find((r) => r.plan_id === p);
     expect(mine).toMatchObject({ paid: '50000', status: 'done' });
     await as(O, `select reverse_entry($1, 'غلط')`, [e]);

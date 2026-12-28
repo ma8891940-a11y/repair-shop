@@ -61,7 +61,7 @@ d('رصيد العميل متقسّم (0093)', () => {
   const deliver = (dv: string, b = main) => as(O, `update devices set status = 'delivered' where id = $1`, [dv], b);
   const pay = async (c: string, amount: number, dv: string | null = null) => {
     const p = id();
-    await as(O, `select record_payment($1, $2, $3, $4, $5)`, [p, c, cash, amount, dv], main);
+    await as(O, `select record_payment($1, $2, $3, $4, $5, p_allow_overpay => true)`, [p, c, cash, amount, dv], main);
     return (await admin(`select entry_id from payments where id = $1`, [p])).rows[0].entry_id as string;
   };
   const sell = (c: string, amount: number, b = main) => as(O, `select record_sale($1, $2::jsonb, null, $3)`, [id(), JSON.stringify([{ item: srv, qty: 1, price: amount }]), c], b);

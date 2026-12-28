@@ -44,3 +44,14 @@ describe('اسم الخزنة الأساسية', () => {
     expect(errorMessage({ message: 'E_DRAWER_NEGATIVE:5000:cash_cash:cash:' })).toContain('«كاش الدرج»');
   });
 });
+
+describe('الدفعة الزيادة (0109)', () => {
+  it('السقف في الرسالة بالعربي والإنجليزي', async () => {
+    await i18n.changeLanguage('en');
+    expect(errorMessage({ message: 'E_OVERPAY:12345' })).toContain('123.45');
+    await i18n.changeLanguage('ar');
+    const m = errorMessage({ message: 'E_OVERPAY:500000' });
+    expect(m).toContain('(5,000)');
+    expect(m).toContain('تسجيل الزيادة كرصيد للعميل');
+  });
+});

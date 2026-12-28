@@ -49,7 +49,7 @@ async function staff(email: string, role: string) {
 const pay = async (uid: string, amount: number) => {
   const c = randomUUID();
   await as(uid, `insert into customers(id, shop_id, name, phone) values ($1, gen_random_uuid(), 'عميل', $2)`, [c, `0102${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}`]);
-  return (await as<{ e: string }>(uid, `select record_payment($1, $2, $3, $4) e`, [randomUUID(), c, cash, amount])).rows[0].e;
+  return (await as<{ e: string }>(uid, `select record_payment($1, $2, $3, $4, p_allow_overpay => true) e`, [randomUUID(), c, cash, amount])).rows[0].e;
 };
 
 d('C3: كلمة السر الرئيسية', () => {

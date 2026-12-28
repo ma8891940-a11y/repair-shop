@@ -88,8 +88,8 @@ d('التقرير اليومي (day_cash_report)', () => {
     from = new Date(mid.getTime() + 1).toISOString();
     await new Promise((r) => setTimeout(r, 20));
     // نفس أرقام تجربة 22/11: صيانة 2500 + 500، وبيع كاش 600 + 150.25
-    await as(O, `select record_payment($1, $2, $3, 250000)`, [id(), cust, cash], main);
-    await as(O, `select record_payment($1, $2, $3, 50000)`, [id(), cust, cash], main);
+    await as(O, `select record_payment($1, $2, $3, 250000, p_allow_overpay => true)`, [id(), cust, cash], main);
+    await as(O, `select record_payment($1, $2, $3, 50000, p_allow_overpay => true)`, [id(), cust, cash], main);
     await as(O, `select record_sale($1, $2::jsonb, $3)`, [id(), JSON.stringify([{ item: acc, qty: 1, price: 60000 }]), cash], main);
     await as(O, `select record_sale($1, $2::jsonb, $3)`, [id(), JSON.stringify([{ item: acc, qty: 1, price: 15025 }]), cash], main);
   }, 60_000);

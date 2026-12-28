@@ -587,6 +587,8 @@
       "E_ATT_OVERLAP": "This record overlaps another record for the same employee",
       "E_CHEQUE_DONE": "This cheque was already cleared or bounced",
       "E_CHEQUE_REVERSAL": "Cheque entries can't be reversed. If the cheque didn't clear, mark it as bounced from the Cheques screen",
+      "E_CHEQUE_NOT_CLEARED": "This cheque is not cleared, so there is nothing to unlock",
+      "E_OVERPAY": "The payment is more than the customer owes ({{owed}}). If the extra is meant to be customer credit, tick the credit box first.",
       "E_BAD_QTY": "Quantity must be a whole number above zero",
       "E_BAD_PRICE": "Invalid price",
       "E_FREE_SALE": "A free sale (zero price) needs the \"Inventory: amounts\" permission",
@@ -4000,6 +4002,12 @@
     "bounce": "Bounced",
     "cleared": "Cheque marked as cleared",
     "bounced": "Cheque marked as bounced",
+    "unclear": "Unlock",
+    "uncleared": "Unlocked",
+    "unclearHint": {
+      "in": "The cheque goes back to pending, the money leaves the cash box it was cleared into, and the customer owes it again. Use it when the cheque was cleared by mistake or came back from the bank after clearing.",
+      "out": "The cheque goes back to pending, the money returns to the cash box it was paid from, and the supplier is owed again. Use it when the cheque was cleared by mistake or came back from the bank after clearing."
+    },
     "toBox": "Into cashbox",
     "reason": "Reason",
     "needReason": "A reason is required",

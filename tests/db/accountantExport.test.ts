@@ -106,11 +106,11 @@ d('تصدير للمحاسب', () => {
     saleNo = Number((await admin(`select entry_no from journal_entries where id = $1`, [E.sale])).rows[0].entry_no);
     const line = (await admin(`select id from sale_lines where entry_id = $1`, [E.sale])).rows[0].id;
     E.ret = await at((await as(O, `select sale_line_return($1, $2, 1, $3, true, 'رجع') e`, [id(), line, cash])).rows[0].e, `${DAY} 11:00`);
-    E.pay = await at((await as(O, `select record_payment($1, $2, $3, 20001) e`, [id(), cust, cash])).rows[0].e, `${DAY} 23:59:59`);
+    E.pay = await at((await as(O, `select record_payment($1, $2, $3, 20001, p_allow_overpay => true) e`, [id(), cust, cash])).rows[0].e, `${DAY} 23:59:59`);
     E.next = await at((await as(O, `select record_expense($1, $2, $3, 777) e`, [id(), rent, cash])).rows[0].e, '2026-08-11 00:00');
     E.first = await at((await as(O, `select record_expense($1, $2, $3, 333) e`, [id(), rent, cash])).rows[0].e, `${DAY} 00:00`);
     E.tr = await at((await as(O, `select transfer_cash($1, $2, $3, 1234) e`, [id(), cash, cash2], main)).rows[0].e, `${DAY} 13:00`);
-    E.b2 = await at((await as(O, `select record_payment($1, $2, $3, 5000) e`, [id(), cust, cash2], B2)).rows[0].e, `${DAY} 12:00`);
+    E.b2 = await at((await as(O, `select record_payment($1, $2, $3, 5000, p_allow_overpay => true) e`, [id(), cust, cash2], B2)).rows[0].e, `${DAY} 12:00`);
   }, 60_000);
   afterAll(async () => db?.end());
 
