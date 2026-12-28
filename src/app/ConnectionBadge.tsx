@@ -1,12 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CloudOff, RefreshCw, TriangleAlert, Wifi } from 'lucide-react';
 import { useSync } from '../offline/sync';
 import { failedItems, localDb, type OutboxItem } from '../offline/outbox';
-import { errorMessage } from '../lib/errors';
+import { errorMessage, overpayCap } from '../lib/errors';
+import { supabase } from '../lib/supabase';
 import { useFormat } from '../i18n/format';
+import { useMe } from './auth';
+import { usePerms } from './perms';
+import { must, useLoad } from './useLoad';
 import { Dialog } from '../ui/Dialog';
 import { Button } from '../ui/Button';
+import { Checkbox } from '../ui/Checkbox';
+import { Alert } from '../ui/Feedback';
+import { useToast } from '../ui/Toast';
 import { cn } from '../ui/cn';
 
 /** مؤشر الاتصال في الشريط العلوي: متصل، أو بدون نت، أو بانتظار المزامنة (وعدد العمليات)، أو فيه عمليات اترفضت */
@@ -16,6 +23,10 @@ export function ConnectionBadge({ live }: { live: boolean }) {
   const { online, pending, failed, syncing, syncNow, retry } = useSync();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<OutboxItem[]>([]);
+  // القايمة بتتحدّث مع كل مزامنة والنافذة مفتوحة (دفعة اتسجلت أو اترفضت تاني)
+  useEffect(() => {
+    if (open) void failedItems(localDb()).then(setItems);
+  }, [open, failed, pending, syncing]);
   const state = !online ? 'offline' : failed > 0 ? 'failed' : pending > 0 ? 'pending' : 'online';
   const count = state === 'failed' ? failed : pending;
   const Icon = state === 'offline' ? CloudOff : state === 'failed' ? TriangleAlert : state === 'pending' ? RefreshCw : Wifi;
@@ -25,10 +36,7 @@ export function ConnectionBadge({ live }: { live: boolean }) {
     <>
       <button
         type="button"
-        onClick={async () => {
-          setItems(await failedItems(localDb()));
-          setOpen(true);
-        }}
+        onClick={() => setOpen(true)}
         className={cn(
           'inline-flex h-7 items-center gap-1 rounded-full border text-2xs sm:gap-1.5 sm:px-2.5',
           state === 'online' ? 'px-2.5' : 'px-1.5',
@@ -58,6 +66,7 @@ export function ConnectionBadge({ live }: { live: boolean }) {
       <Dialog
         open={open}
         onOpenChange={setOpen}
+        guard={false}
         title={t('sync.title')}
         description={t(`sync.desc.${state}`)}
         footer={
@@ -82,7 +91,7 @@ export function ConnectionBadge({ live }: { live: boolean }) {
                   <div className="text-fg">
                     {t(`sync.kinds.${i.kind}`)} · <span className="text-2xs text-fg-3">{f.dateTime(new Date(i.createdAt))}</span>
                   </div>
-                  <div className="text-2xs text-danger">{errorMessage(i.lastError ?? '')}</div>
+                  {i.kind === 'payment' && overpayCap(i.lastError) != null ? <OverpaidPayment item={i} cap={overpayCap(i.lastError)!} /> : <div className="text-2xs text-danger">{errorMessage(i.lastError ?? '')}</div>}
                 </li>
               ))}
             </ul>
@@ -90,5 +99,52 @@ export function ConnectionBadge({ live }: { live: boolean }) {
         </div>
       </Dialog>
     </>
+  );
+}
+
+/** دفعة اتحصّلت من غير نت والقاعدة رفضتها عشان أكبر من المستحق. مفيش إلغاء (قرار صاحب المشروع): الفلوس في الدرج، فبتفضل هنا لحد ما تتسجل */
+function OverpaidPayment({ item, cap }: { item: OutboxItem; cap: number }) {
+  const { t } = useTranslation();
+  const f = useFormat();
+  const toast = useToast();
+  const { profile, shop } = useMe();
+  const { can } = usePerms();
+  const { approve, online, syncing } = useSync();
+  const [ok, setOk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  // نفس شروط record_payment. والجهاز ممكن يكون مشترك: الفني ما يشوفش مبالغ ولا أسماء عملاء
+  const allowed = (profile.role === 'owner' || profile.role === 'reception') && can('cashbox', 'add');
+  const { p_amount, p_customer } = item.payload as { p_amount: number; p_customer: string };
+  const customer = useLoad(async () => (allowed ? (must<{ name: string } | null>(await supabase.from('customers').select('name').eq('id', p_customer).maybeSingle())?.name ?? '—') : null), [allowed, p_customer, online]);
+  if (!allowed) return <div className="text-2xs text-danger">{t('sync.over.staff')}</div>;
+  const money = (n: number) => `${f.money(n)} ${f.currency(shop.currency)}`;
+  return (
+    <div data-testid="sync-over" className="mt-1.5">
+      <Alert tone="warn" title={t('sync.over.title')}>
+        <p>
+          {t('fin.customer')}: <bdi className="font-medium text-fg">{customer.data ?? customer.error ?? t('common.loading')}</bdi>
+        </p>
+        <p>{t('sync.over.detail', { amount: money(p_amount), owed: money(cap), extra: money(p_amount - cap) })}</p>
+        <p>{t('sync.over.hint')}</p>
+        <Checkbox className="mt-2" checked={ok} onChange={setOk} label={t('fin.overConfirm')} />
+        <Button
+          className="mt-2"
+          size="sm"
+          variant="primary"
+          disabled={!ok || syncing || !customer.data}
+          loading={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              if (await approve(item.id)) toast({ tone: 'ok', title: t('fin.done'), description: money(p_amount) });
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {t('sync.over.record')}
+        </Button>
+      </Alert>
+    </div>
   );
 }

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { supabase } from '../lib/supabase';
 import { uploadDevicePhoto } from '../lib/photos';
 import { BRANCH_HEADER, getBranchHeader } from '../lib/branchHeader';
-import { enqueue, failedItems, flush, isDuplicate, isNetworkError, localDb, pendingCount, retryFailed, type OpKind, type OutboxItem, type RunResult } from './outbox';
+import { approveOverpay, enqueue, failedItems, flush, isDuplicate, isNetworkError, localDb, pendingCount, retryFailed, type OpKind, type OutboxItem, type RunResult } from './outbox';
 
 /**
  * المزامنة: العمليات الأساسية (استلام، تغيير حالة، دفعة، صور) بتتسجل على الجهاز الأول لو النت فاصل،
@@ -18,6 +18,8 @@ interface SyncState {
   queue: (kind: OpKind, id: string, payload: Record<string, unknown>) => Promise<void>;
   syncNow: () => Promise<void>;
   retry: () => Promise<void>;
+  /** يسجّل زيادة دفعة مرفوضة كرصيد للعميل. true = وصلت للسيرفر */
+  approve: (id: string) => Promise<boolean>;
 }
 const Ctx = createContext<SyncState>({
   online: true,
@@ -28,6 +30,7 @@ const Ctx = createContext<SyncState>({
   queue: async () => {},
   syncNow: async () => {},
   retry: async () => {},
+  approve: async () => false,
 });
 export const useSync = () => useContext(Ctx);
 
@@ -202,6 +205,16 @@ export function SyncProvider({ children, run = runItem }: { children: ReactNode;
     await refresh();
     await syncNow();
   }, [refresh, syncNow]);
+  const approve = useCallback(
+    async (id: string) => {
+      const approved = await approveOverpay(localDb(), id);
+      await refresh();
+      if (!approved) return false;
+      await syncNow();
+      return !(await localDb().outbox.get(id));
+    },
+    [refresh, syncNow],
+  );
 
   useEffect(() => {
     void refresh().then(() => syncNow());
@@ -223,7 +236,7 @@ export function SyncProvider({ children, run = runItem }: { children: ReactNode;
     };
   }, [refresh, syncNow]);
 
-  return <Ctx.Provider value={{ online, pending, failed, syncing, lastSync, queue, syncNow, retry }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ online, pending, failed, syncing, lastSync, queue, syncNow, retry, approve }}>{children}</Ctx.Provider>;
 }
 
 /** هل الخطأ ده معناه إن العملية لازم تتسجل على الجهاز وتتبعت بعدين؟ */

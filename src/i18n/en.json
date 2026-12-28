@@ -1915,6 +1915,13 @@
     "pendingLine": "Waiting: {{n}}",
     "now": "Sync now",
     "retry": "Resend rejected",
+    "over": {
+      "title": "Payment above the amount due, not recorded yet",
+      "detail": "The customer paid {{amount}}; at sync time they owed {{owed}}. Extra {{extra}}.",
+      "hint": "The money was collected offline. Don't enter it again from the payment screen or it will be counted twice; record it here.",
+      "record": "Record the payment",
+      "staff": "A payment needs approval from the owner or reception."
+    },
     "kinds": {
       "intake": "Device intake",
       "status": "Status change",
