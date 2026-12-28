@@ -31,7 +31,7 @@ State (24 Dec 2026): no open pull requests, before the item 5 PR and this board 
 19. A cleared cheque can be unlocked, and overpayment is blocked in the database. Done in #157 (9f7df77), migration 0109; part 16 has been run (reported on 28 Dec 2026).
     - What changed: a cheque cleared by mistake goes back to pending with one reversing entry (cheque_unclear, reason required, owner or a user with the correction permission); the cash box and the balances return to what they were.
     - What changed: record_payment refuses a payment above what is owed (device: final cost minus paid; on account: the customer's debt) unless the user confirms the extra as customer credit, and the confirmation is written to the activity log. A device with no final cost still takes any deposit.
-20. An offline payment rejected as an overpayment can be recorded. In its own PR (claude/offline-overpay-resolve), no SQL.
+20. An offline payment rejected as an overpayment can be recorded. Done in #158 (6534ef4), no SQL.
     - What changed: the sync window shows the customer, the amount paid, what was owed and the extra. After ticking "record the extra as customer credit" the same payment is sent again with the same id, so it is recorded once. Only the owner and reception see it; a technician sees no amount and no name.
     - Owner decision (28 Dec 2026): nobody can discard a rejected payment; it stays in the list until it is recorded.
 
@@ -298,6 +298,10 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
 20. Warranty module: search, duration per fault type, 21-day alert, repeat-fault counter (step 11).
 21. Shifts phase 1: open and close per payment method, difference with a reason (step 12).
     - Status: built in claude/cash-shifts (0104). One open shift per cashbox; every movement is tagged with the open shift by the database; cash is refused without a shift (default on, can be switched off); cash limit per cashbox (warning, or block if the shop chooses); closing shows counted, expected and difference before confirming, posts the difference, and prints a summary.
+22. An offline payment is booked on the day and in the shift it was collected.
+    - Status: in #159 (claude/offline-payment-time), migration 0110; run supabase/upgrade/upgrade_part_17.sql right after the merge. If that shift is already closed it is reported on, not rewritten: its stored figures stay as they are, the payment settles against the closing's overage first and the rest goes into the open drawer, and the shift report shows a "late payments" line. A closing whose overage was used that way cannot be reversed until the late payment is reversed.
+    - Left out: offline sales (record_sale), a separate later PR.
+    - Open, owner decision: editing an old payment keeps its date while the reversal is dated today, so the old day's report shows the original and the corrected amount together.
 
 ## Verified already working (Dec 1 code + live check; do NOT rebuild)
 - Customer tracking page with QR on the label.

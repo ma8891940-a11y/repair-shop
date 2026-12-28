@@ -25095,6 +25095,25 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public.shift_overage_left(uuid) from public, anon, authenticated;
 
+-- قيد فرق القفلة ما بيتلغيش طول ما دفعة متأخرة واخدة من زيادته: الدرج كان هينقص فلوس اتحصّلت فعلًا.
+-- الدفعة المتأخرة تتلغي الأول، وبعدها القفلة
+create or replace function public.tg_no_claimed_closing_reversal() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare sh uuid;
+begin
+  if new.reverses_id is null then return new; end if;
+  select s.id into sh from public.drawer_closings dc join public.shifts s on s.closing_id = dc.id where dc.entry_id = new.reverses_id;
+  if sh is null then return new; end if;
+  perform pg_advisory_xact_lock(hashtextextended('shift_late:' || sh::text, 0));
+  if exists (select 1 from public.shift_late x where x.shift_id = sh and x.from_overage > 0
+             and not exists (select 1 from public.journal_entries r where r.reverses_id = x.entry_id)) then
+    raise exception 'E_SHIFT_CLOSED';
+  end if;
+  return new;
+end $$;
+drop trigger if exists a_no_claimed_closing_reversal on public.journal_entries;
+create trigger a_no_claimed_closing_reversal before insert on public.journal_entries for each row execute function public.tg_no_claimed_closing_reversal();
+
 -- ---------- 3) record_payment: (src: 0109_cheque_unclear_overpay.sql) + وقت التحصيل ----------
 -- التوقيع زاد باراميتر، فالنسخة القديمة بتتشال (زي ما عمل 0109 بالظبط)
 drop function if exists public.record_payment(uuid, uuid, uuid, bigint, uuid, text, text, boolean);
@@ -25148,14 +25167,18 @@ begin
   -- 0110: وقت التحصيل. المستقبل بيتقصّر على دلوقتي (ساعة جهاز غلط)، والماضي زي ما هو
   at := least(coalesce(p_collected_at, now()), now());
   if at < now() and coalesce(current_setting('app.on_time_payment', true), '') <> 'on' then
-    -- for update: قفل وردية شغال دلوقتي بيخلص الأول، ودفعتين متأخرتين ما ياخدوش نفس الزيادة
+    -- for share (زي tg_line_shift): قفل وردية شغال دلوقتي بيخلص الأول
     select s.id, s.status into sh, sh_status from public.shifts s
     where s.shop_id = cb.shop_id and s.cashbox_id = cb.id and s.deleted_at is null
       and s.opened_at <= at and (s.closed_at is null or s.closed_at >= at)
     order by s.opened_at desc limit 1
-    for update;
+    for share;
     -- الوردية اتقفلت قبل المزامنة: الفلوس كانت متعدّدة في قفلتها
-    if sh_status = 'closed' then over_part := least(coalesce(public.shift_overage_left(sh), 0), p_amount); end if;
+    if sh_status = 'closed' then
+      -- دفعتين متأخرتين ما ياخدوش نفس الزيادة
+      perform pg_advisory_xact_lock(hashtextextended('shift_late:' || sh::text, 0));
+      over_part := least(coalesce(public.shift_overage_left(sh), 0), p_amount);
+    end if;
   end if;
   lines := jsonb_build_array(public.ledger_line(public.ledger_acc('ar'), 0, p_amount, 'customer', p_customer));
   if p_amount > over_part then lines := jsonb_build_array(public.ledger_line(cb.id, p_amount - over_part, 0)) || lines; end if;

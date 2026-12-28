@@ -239,6 +239,18 @@ d('وقت تحصيل الدفعة (0110)', () => {
     expect(await report(s)).toMatchObject({ late_amount: 10000, late_from_overage: 0 });
   });
 
+  it('قيد فرق القفلة ما بيتلغيش بعد ما دفعة أخدت من زيادته، وبيتلغي بعد إلغاء الدفعة', async () => {
+    const { b, s, at } = await closedWith(10000);
+    await open(b, 10000);
+    const ce = (await admin(`select dc.entry_id from shifts x join drawer_closings dc on dc.id = x.closing_id where x.id = $1`, [s])).rows[0].entry_id;
+    const e = await pay(b, 10000, at);
+    await expect(as(O, `select reverse_entry($1, 'العدّ غلط')`, [ce])).rejects.toThrow(/E_SHIFT_CLOSED/);
+    expect(await bal(b)).toBe(10000);
+    await as(O, `select reverse_entry($1, 'إلغاء')`, [e]);
+    await as(O, `select reverse_entry($1, 'العدّ غلط')`, [ce]);
+    expect(await bal(b)).toBe(0);
+  });
+
   it('shift_late: قراية بس، ومحل تاني ما يشوفش حاجة', async () => {
     expect((await as(O, `select count(*)::int n from shift_late`)).rows[0].n).toBeGreaterThan(3);
     await expect(as(O, `update shift_late set from_overage = 0`)).rejects.toThrow(/permission denied/);
@@ -250,11 +262,25 @@ d('وقت تحصيل الدفعة (0110)', () => {
     expect((await as(x, `select count(*)::int n from shift_late`)).rows[0].n).toBe(0);
   });
 
-  // قياس للـ PR: القيد العكسي بتاريخ النهارده والتصحيح بتاريخ امبارح، فتقرير اليومين بيتأثر
-  it('قياس: تقرير اليوم بعد تعديل دفعة امبارح', async () => {
+  it('الفترة مقفولة: الدفعة بتتوقف E_PERIOD_LOCKED، وبتتسجل بنفس الرقم بعد الفتح', async () => {
+    const b = await box();
+    await open(b, 0);
+    const at = await yesterday(10);
+    const p = id();
+    await as(O, `select set_period_lock((now() at time zone 'Africa/Cairo')::date - 1)`);
+    await expect(pay(b, 1000, at, p)).rejects.toThrow(/E_PERIOD_LOCKED/);
+    await as(O, `select set_period_lock(null, 'فتح للاختبار')`);
+    await pay(b, 1000, at, p);
+    expect((await dayCash(b, 1)).in).toBe(1000);
+  });
+
+  // المتفق عليه: التصحيح في يومه، والقيد العكسي بتاريخ النهارده. فامبارح فيه الأصلي والتصحيح مع بعض، والمجموع بس هو الصح
+  it('تقرير اليومين بعد تعديل دفعة امبارح', async () => {
     const b = await box();
     await open(b, 0);
     await edit(await pay(b, 10000, await yesterday(10)), b, 12000);
-    console.log('EDIT-DAYS', JSON.stringify({ yesterday: await dayCash(b, 1), today: await dayCash(b, 0) }));
+    expect(await dayCash(b, 1)).toMatchObject({ in: 22000, out: 0 });
+    expect(await dayCash(b, 0)).toMatchObject({ in: 0, out: 10000 });
+    expect(await bal(b)).toBe(12000);
   });
 });

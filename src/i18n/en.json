@@ -861,6 +861,7 @@
       "attendance": "Attendance",
       "cheques": "Cheques",
       "shifts": "shift",
+      "shift_late": "late payment for a closed shift",
       "device_proof_names": "Customer name on the confirmation",
       "signature_requests": "Signature request"
     },

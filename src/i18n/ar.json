@@ -865,6 +865,7 @@
       "attendance": "حضور وانصراف",
       "cheques": "الشيكات",
       "shifts": "الوردية",
+      "shift_late": "دفعة متأخرة عن ورديتها",
       "device_proof_names": "اسم العميل في الإثبات",
       "signature_requests": "طلب توقيع"
     },
