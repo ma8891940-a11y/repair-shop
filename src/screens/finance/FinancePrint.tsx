@@ -272,7 +272,7 @@ export function VoucherPrint() {
     // 50.7د: سند تجريبي ثابت، من غير قراية من القاعدة ولا تجميد وثيقة
     if (id === SAMPLE_ID) {
       const tmpl = await loadForPrint('voucher', br.working?.id, undefined, preview);
-      return { ...sampleVoucher(i18n.t.bind(i18n)), tpl: tmpl?.mode === 'flow' && tmpl.blocks != null ? normalizeBlocks('voucher', tmpl.blocks) : null, tmpl };
+      return { ...sampleVoucher(i18n.t.bind(i18n)), fromOverage: 0, tpl: tmpl?.mode === 'flow' && tmpl.blocks != null ? normalizeBlocks('voucher', tmpl.blocks) : null, tmpl };
     }
     const e = must(await supabase.from('journal_entries').select('id, entry_no, occurred_at, source_type, memo, branch_id').eq('id', id).maybeSingle()) as
       | { id: string; entry_no: number; occurred_at: string; source_type: string; memo: string | null; branch_id: string | null }
@@ -293,9 +293,13 @@ export function VoucherPrint() {
     }[];
     const cashIds = new Set(accs.filter((a) => a.kind === 'cash').map((a) => a.id));
     const cashLine = lines.find((l) => cashIds.has(l.account_id));
-    if (!cashLine) throw new Error('E_NOT_FOUND');
-    const receipt = Number(cashLine.debit) > 0;
-    const amount = receipt ? Number(cashLine.debit) : Number(cashLine.credit);
+    // صرف شيك العميل (0065) بيسجل دفعة برضه
+    const pay = e.source_type === 'payment' || e.source_type === 'cheque_clear' ? (must(await supabase.from('payments').select('method, amount, cashbox_id').eq('entry_id', id).maybeSingle()) as { method: string; amount: number; cashbox_id: string } | null) : null;
+    // 0110: الدفعة المتأخرة ممكن تتسدد كلها أو جزء منها من زيادة القفلة، فمبلغها من الدفعة نفسها مش من سطر الخزنة
+    if (!cashLine && !pay) throw new Error('E_NOT_FOUND');
+    const receipt = !!pay || Number(cashLine?.debit) > 0;
+    const amount = pay ? Number(pay.amount) : Number(receipt ? cashLine?.debit : cashLine?.credit);
+    const fromOverage = pay ? amount - Number(cashLine?.debit ?? 0) : 0;
     // الطرف التاني: عميل أو مورد أو موظف، أو بند المصروف
     const pl = lines.find((l) => l.party_type && l.party_id);
     let party = '';
@@ -311,14 +315,14 @@ export function VoucherPrint() {
       const a = accs.find((x) => x.id === other?.account_id);
       party = a ? accName(a) : '';
     }
-    const cash = accs.find((a) => a.id === cashLine.account_id)!;
+    const cash =
+      accs.find((a) => a.id === cashLine?.account_id) ??
+      (must(await supabase.from('accounts').select('id, code, name, kind').eq('id', pay!.cashbox_id).single()) as (typeof accs)[number]);
     // القيد اتلغى بقيد عكسي: السند بيتطبع عليه "ملغي" عشان الورقة تفضل مطابقة للدفتر
     const rev = must(await supabase.from('journal_entries').select('entry_no').eq('reverses_id', id).maybeSingle()) as { entry_no: number } | null;
-    // صرف شيك العميل (0065) بيسجل دفعة برضه
-    const pay = e.source_type === 'payment' || e.source_type === 'cheque_clear' ? ((await supabase.from('payments').select('method').eq('entry_id', id).maybeSingle()).data as { method: string } | null) : null;
     const tmpl = await loadForPrint('voucher', e.branch_id ?? br.working?.id, params.get('test') === '1' ? undefined : id, preview);
     const tpl = tmpl?.mode === 'flow' && tmpl.blocks != null ? normalizeBlocks('voucher', tmpl.blocks) : null;
-    return { e, receipt, amount, party, cashbox: accName(cash), method: pay?.method ?? null, tpl, tmpl, cancelledBy: rev?.entry_no ?? null };
+    return { e, receipt, amount, fromOverage, party, cashbox: accName(cash), method: pay?.method ?? null, tpl, tmpl, cancelledBy: rev?.entry_no ?? null };
   }, [id, preview, previewV, br.working?.id]);
   const { plan, free, fields, bgUrl, bgReady, t } = useDocPlan('voucher', data?.tmpl);
   const sf = useShopFor(data?.tmpl?.shop);
@@ -352,7 +356,16 @@ export function VoucherPrint() {
       case 'party':
         return data.party ? row(x, t(data.receipt ? 'voucher.from' : 'voucher.to'), <bdi>{data.party}</bdi>, 'voucher-party') : null;
       case 'amount':
-        return row(x, t('voucher.amount'), `${f.money(data.amount)} ${f.currency()}`, 'voucher-amount', true);
+        return (
+          <div key="amount">
+            {row(x, t('voucher.amount'), `${f.money(data.amount)} ${f.currency()}`, 'voucher-amount', true)}
+            {data.fromOverage > 0 && (
+              <div className="px-1 py-1 text-[12px]" data-testid="voucher-overage">
+                {t('voucher.fromOverage', { amount: `${f.money(data.fromOverage)} ${f.currency()}` })}
+              </div>
+            )}
+          </div>
+        );
       case 'method':
         return data.method ? row(x, t('voucher.method'), t(`payments.${data.method}`, { defaultValue: data.method })) : null;
       case 'cashbox':

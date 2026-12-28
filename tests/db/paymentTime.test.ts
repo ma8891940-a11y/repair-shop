@@ -244,7 +244,7 @@ d('وقت تحصيل الدفعة (0110)', () => {
     await open(b, 10000);
     const ce = (await admin(`select dc.entry_id from shifts x join drawer_closings dc on dc.id = x.closing_id where x.id = $1`, [s])).rows[0].entry_id;
     const e = await pay(b, 10000, at);
-    await expect(as(O, `select reverse_entry($1, 'العدّ غلط')`, [ce])).rejects.toThrow(/E_SHIFT_CLOSED/);
+    await expect(as(O, `select reverse_entry($1, 'العدّ غلط')`, [ce])).rejects.toThrow(/E_CLOSING_LATE_PAYMENT/);
     expect(await bal(b)).toBe(10000);
     await as(O, `select reverse_entry($1, 'إلغاء')`, [e]);
     await as(O, `select reverse_entry($1, 'العدّ غلط')`, [ce]);
@@ -262,6 +262,33 @@ d('وقت تحصيل الدفعة (0110)', () => {
     expect((await as(x, `select count(*)::int n from shift_late`)).rows[0].n).toBe(0);
   });
 
+  it('إلغاء عادي لدفعة قديمة لسه بتاريخ النهارده، والدوال الداخلية مش متاحة', async () => {
+    const b = await box();
+    await open(b, 0);
+    const e = await pay(b, 1000, await yesterday(10));
+    await as(O, `select reverse_entry($1, 'إلغاء')`, [e]);
+    expect((await admin(`select occurred_at = created_at same from journal_entries where reverses_id = $1`, [e])).rows[0].same).toBe(true);
+    await expect(as(O, `select reverse_entry_at($1, 'x', now())`, [e])).rejects.toThrow(/permission denied/);
+    await expect(as(O, `select payment_post($1, $2, $3, 100, null, null, null, true, now(), true)`, [id(), cust, b])).rejects.toThrow(/permission denied/);
+  });
+
+  it('فحص السلامة نضيف بعد دفعة متأخرة (كلها من الزيادة، وجزء منها)، ولسه بيمسك الفرق الحقيقي', async () => {
+    const clean = async () => (await as(O, `select integrity_report() r`)).rows[0].r as { kind: string; amount: number; entry_id: string }[];
+    const { b, at } = await closedWith(20000);
+    await pay(b, 15000, at);
+    await open(b, 20000);
+    const e = await pay(b, 10000, at);
+    expect(await clean()).toEqual([]);
+    await admin(`set session_replication_role = replica`);
+    try {
+      await admin(`update payments set amount = amount + 1 where entry_id = $1`, [e]);
+      expect((await clean()).filter((x) => x.entry_id === e)).toMatchObject([{ kind: 'payment_entry', amount: 1 }]);
+      await admin(`update payments set amount = amount - 1 where entry_id = $1`, [e]);
+    } finally {
+      await admin(`set session_replication_role = origin`);
+    }
+  });
+
   it('الفترة مقفولة: الدفعة بتتوقف E_PERIOD_LOCKED، وبتتسجل بنفس الرقم بعد الفتح', async () => {
     const b = await box();
     await open(b, 0);
@@ -274,13 +301,27 @@ d('وقت تحصيل الدفعة (0110)', () => {
     expect((await dayCash(b, 1)).in).toBe(1000);
   });
 
-  // المتفق عليه: التصحيح في يومه، والقيد العكسي بتاريخ النهارده. فامبارح فيه الأصلي والتصحيح مع بعض، والمجموع بس هو الصح
+  // قرار: التصحيح والعكس الاتنين في يوم الدفعة، والدرج بيتأثر في الوردية المفتوحة دلوقتي
   it('تقرير اليومين بعد تعديل دفعة امبارح', async () => {
     const b = await box();
-    await open(b, 0);
-    await edit(await pay(b, 10000, await yesterday(10)), b, 12000);
-    expect(await dayCash(b, 1)).toMatchObject({ in: 22000, out: 0 });
-    expect(await dayCash(b, 0)).toMatchObject({ in: 0, out: 10000 });
+    const old = await yesterday(10);
+    const s = await open(b, 0);
+    const e = await pay(b, 10000, old);
+    // تحصيلات امبارح في المحل كله: بتزيد 20 بس، مش 120
+    const collected = async () =>
+      Number(
+        (
+          (await as(O, `select day_cash_report((((now() at time zone 'Africa/Cairo')::date - 1)::timestamp at time zone 'Africa/Cairo'), ((now() at time zone 'Africa/Cairo')::date::timestamp at time zone 'Africa/Cairo'), null) r`)).rows[0].r
+            .collections as { method: string; total: number }[]
+        ).find((c) => c.method === 'cash')?.total,
+      );
+    const before = await collected();
+    await edit(e, b, 12000);
+    expect(await collected()).toBe(before + 2000);
+    expect((await admin(`select occurred_at = $2::timestamptz ok, created_at > now() - interval '1 minute' fresh, shift_id from journal_entries where reverses_id = $1`, [e, old])).rows[0]).toEqual({ ok: true, fresh: true, shift_id: s });
+    expect(await report(s)).toMatchObject({ cash_in: 22000, cash_out: 10000 });
+    expect(await dayCash(b, 1)).toMatchObject({ in: 22000, out: 10000, closing: 12000 });
+    expect(await dayCash(b, 0)).toMatchObject({ in: 0, out: 0 });
     expect(await bal(b)).toBe(12000);
   });
 });

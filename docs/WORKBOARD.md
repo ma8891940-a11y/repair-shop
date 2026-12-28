@@ -301,7 +301,7 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
 22. An offline payment is booked on the day and in the shift it was collected.
     - Status: in #159 (claude/offline-payment-time), migration 0110; run supabase/upgrade/upgrade_part_17.sql right after the merge. If that shift is already closed it is reported on, not rewritten: its stored figures stay as they are, the payment settles against the closing's overage first and the rest goes into the open drawer, and the shift report shows a "late payments" line. A closing whose overage was used that way cannot be reversed until the late payment is reversed.
     - Left out: offline sales (record_sale), a separate later PR.
-    - Open, owner decision: editing an old payment keeps its date while the reversal is dated today, so the old day's report shows the original and the corrected amount together.
+    - Owner decision (28 Dec 2026): editing an old payment books both the correction and its reversal on the payment's own date; the drawer effect stays in the shift open now. A plain reversal is still dated today.
 
 ## Verified already working (Dec 1 code + live check; do NOT rebuild)
 - Customer tracking page with QR on the label.

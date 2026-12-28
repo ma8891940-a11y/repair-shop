@@ -400,8 +400,7 @@ drop trigger if exists a_force_shop_id on public.shift_late;
 create trigger a_force_shop_id before insert or update on public.shift_late for each row execute function public.tg_force_shop_id();
 drop trigger if exists block_delete on public.shift_late;
 create trigger block_delete before delete on public.shift_late for each row execute function public.tg_block_delete();
-drop trigger if exists zz_audit on public.shift_late;
-create trigger zz_audit after insert or update on public.shift_late for each row execute function public.tg_audit();
+-- من غير tg_audit: بيقرا deleted_at ومفيش عمود زيه هنا. والقيد والدفعة نفسهم بيتسجلوا في سجل النشاط
 
 -- ---------- 2) الزيادة اللي لسه ما اترجعتش من وردية مقفولة ----------
 -- مش رصيد حساب الزيادة: الفرق المحفوظ في الوردية نفسها، ناقص اللي رجع منها فعلًا.
@@ -430,17 +429,115 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('shift_late:' || sh::text, 0));
   if exists (select 1 from public.shift_late x where x.shift_id = sh and x.from_overage > 0
              and not exists (select 1 from public.journal_entries r where r.reverses_id = x.entry_id)) then
-    raise exception 'E_SHIFT_CLOSED';
+    raise exception 'E_CLOSING_LATE_PAYMENT';
   end if;
   return new;
 end $$;
 drop trigger if exists a_no_claimed_closing_reversal on public.journal_entries;
 create trigger a_no_claimed_closing_reversal before insert on public.journal_entries for each row execute function public.tg_no_claimed_closing_reversal();
 
+-- ---------- قيد عكسي بتاريخ معيّن: لتصحيح الدفعة في يومها ----------
+-- ledger_post_at: (src: 0031_partner_capital.sql) + p_reverses
+drop function if exists public.ledger_post_at(timestamptz, text, uuid, text, jsonb, uuid, uuid);
+create or replace function public.ledger_post_at(
+  p_at timestamptz, p_source_type text, p_source_id uuid, p_memo text, p_lines jsonb,
+  p_device uuid default null, p_idem uuid default null, p_reverses uuid default null
+) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  s uuid := public.current_shop_id();
+  e uuid := gen_random_uuid();
+  l jsonb;
+  a public.accounts;
+  d bigint := 0;
+  c bigint := 0;
+  ld bigint;
+  lc bigint;
+begin
+  if s is null then raise exception 'E_NO_SHOP'; end if;
+  if jsonb_typeof(p_lines) <> 'array' or jsonb_array_length(p_lines) < 2 then raise exception 'E_UNBALANCED'; end if;
+  insert into public.journal_entries(id, shop_id, occurred_at, source_type, source_id, device_id, memo, idem_key, reverses_id, created_by)
+  values (e, s, p_at, p_source_type, p_source_id, p_device, nullif(trim(p_memo), ''), p_idem, p_reverses, auth.uid());
+  for l in select * from jsonb_array_elements(p_lines) loop
+    select * into a from public.accounts where id = (l ->> 'account')::uuid and shop_id = s and deleted_at is null;
+    if not found then raise exception 'E_BAD_ACCOUNT'; end if;
+    ld := coalesce((l ->> 'debit')::bigint, 0);
+    lc := coalesce((l ->> 'credit')::bigint, 0);
+    if ld < 0 or lc < 0 or (ld > 0) = (lc > 0) then raise exception 'E_BAD_AMOUNT'; end if;
+    -- العملاء والموردين والموظفين والشركاء لازم يبقى معاهم الطرف
+    if a.kind in ('receivable', 'payable', 'advances', 'salaries', 'partner_capital', 'partner_current') and (l ->> 'party_id') is null then raise exception 'E_BAD_INPUT'; end if;
+    insert into public.journal_lines(shop_id, entry_id, account_id, party_type, party_id, debit, credit)
+    values (s, e, a.id, l ->> 'party_type', (l ->> 'party_id')::uuid, ld, lc);
+    d := d + ld;
+    c := c + lc;
+  end loop;
+  if d <> c or d = 0 then raise exception 'E_UNBALANCED'; end if;
+  return e;
+end $$;
+revoke execute on function public.ledger_post_at(timestamptz, text, uuid, text, jsonb, uuid, uuid, uuid) from public, anon, authenticated;
+
+-- (src: reverse_entry في 0079_purchase_orders.sql) + التاريخ. مش متاحة من الواجهة
+CREATE OR REPLACE FUNCTION public.reverse_entry_at(p_entry uuid, p_reason text, p_at timestamptz)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  o public.journal_entries;
+  e uuid;
+  lines jsonb;
+  mv record;
+begin
+  if public.current_app_role() is null or not public.can_correct() then raise exception 'E_FORBIDDEN'; end if;
+  -- C3: كلمة السر الرئيسية (لو صاحب المحل حددها)
+  perform public.master_require();
+  if nullif(trim(p_reason), '') is null then raise exception 'E_REASON_REQUIRED'; end if;
+  select * into o from public.journal_entries where id = p_entry and shop_id = public.current_shop_id() for update;
+  if not found then raise exception 'E_NOT_FOUND'; end if;
+  perform public.entry_require(o.id);
+  if o.source_type in ('reversal', 'cost_adjust') or exists (select 1 from public.journal_entries where reverses_id = o.id) then
+    raise exception 'E_ALREADY_REVERSED';
+  end if;
+  if o.source_type = 'sale' and exists (select 1 from public.sale_lines sl where sl.entry_id = o.id and public.sale_line_returned(sl.id) > 0) then
+    raise exception 'E_HAS_RETURNS';
+  end if;
+  if o.source_type = 'purchase' and exists (select 1 from public.stock_moves m where m.entry_id = o.id and m.qty > 0 and public.move_returned(m.id) > 0) then
+    raise exception 'E_HAS_RETURNS';
+  end if;
+  select jsonb_agg(public.ledger_line(account_id, credit, debit, party_type, party_id)) into lines
+  from public.journal_lines where entry_id = o.id;
+  -- العكس بيتسجل في نفس فرع القيد الأصلي
+  perform set_config('app.branch', o.branch_id::text, true);
+  e := public.ledger_post_at(p_at, 'reversal', o.source_id, p_reason, lines, o.device_id, null, o.id);
+  for mv in select * from public.stock_moves where entry_id = o.id loop
+    perform 1 from public.items where id = mv.item_id for update;
+    if (select coalesce(sum(qty), 0) from public.stock_moves where item_id = mv.item_id and branch_id = mv.branch_id) - mv.qty < 0 then
+      raise exception 'E_STOCK';
+    end if;
+    insert into public.stock_moves(shop_id, item_id, entry_id, qty, value, branch_id) values (mv.shop_id, mv.item_id, e, -mv.qty, -mv.value, mv.branch_id);
+  end loop;
+  for mv in select distinct item_id, branch_id from public.stock_moves where entry_id = o.id loop
+    perform public.ledger_settle_item(mv.item_id, o.device_id, mv.branch_id);
+  end loop;
+  insert into public.audit_log(shop_id, actor_id, action, entity, entity_id, before, after)
+  values (o.shop_id, auth.uid(), 'reverse_entry', 'journal_entries', o.id, to_jsonb(o), jsonb_build_object('reversal_id', e, 'reason', p_reason));
+  return e;
+end $function$;
+revoke execute on function public.reverse_entry_at(uuid, text, timestamptz) from public, anon, authenticated;
+
+-- الإلغاء العادي: بتاريخ دلوقتي زي ما هو
+create or replace function public.reverse_entry(p_entry uuid, p_reason text) returns uuid
+language plpgsql security definer set search_path = public as $$
+begin
+  return public.reverse_entry_at(p_entry, p_reason, now());
+end $$;
+
 -- ---------- 3) record_payment: (src: 0109_cheque_unclear_overpay.sql) + وقت التحصيل ----------
 -- التوقيع زاد باراميتر، فالنسخة القديمة بتتشال (زي ما عمل 0109 بالظبط)
 drop function if exists public.record_payment(uuid, uuid, uuid, bigint, uuid, text, text, boolean);
-create or replace function public.record_payment(p_id uuid, p_customer uuid, p_cashbox uuid, p_amount bigint, p_device uuid default null, p_method text default null, p_note text default null, p_allow_overpay boolean default false, p_collected_at timestamptz default null)
+-- الشغل كله هنا. p_on_time من edit_entry بس: دفعة ما كانتش متأخرة، فتصحيحها ما يدوّرش على وردية مقفولة
+create or replace function public.payment_post(p_id uuid, p_customer uuid, p_cashbox uuid, p_amount bigint, p_device uuid, p_method text, p_note text, p_allow_overpay boolean, p_collected_at timestamptz, p_on_time boolean)
 returns uuid
 language plpgsql security definer set search_path = public as $$
 declare
@@ -489,7 +586,7 @@ begin
   end if;
   -- 0110: وقت التحصيل. المستقبل بيتقصّر على دلوقتي (ساعة جهاز غلط)، والماضي زي ما هو
   at := least(coalesce(p_collected_at, now()), now());
-  if at < now() and coalesce(current_setting('app.on_time_payment', true), '') <> 'on' then
+  if at < now() and not p_on_time then
     -- for share (زي tg_line_shift): قفل وردية شغال دلوقتي بيخلص الأول
     select s.id, s.status into sh, sh_status from public.shifts s
     where s.shop_id = cb.shop_id and s.cashbox_id = cb.id and s.deleted_at is null
@@ -515,6 +612,14 @@ begin
   values (p_id, cb.shop_id, p_customer, p_device, cb.id, coalesce(p_method, cb.method), p_amount, e, auth.uid(), at);  -- created_at: «التحصيل بطريقة الدفع» في الوضع المالي بيتحسب بيه
   return e;
 end $$;
+revoke execute on function public.payment_post(uuid, uuid, uuid, bigint, uuid, text, text, boolean, timestamptz, boolean) from public, anon, authenticated;
+
+create or replace function public.record_payment(p_id uuid, p_customer uuid, p_cashbox uuid, p_amount bigint, p_device uuid default null, p_method text default null, p_note text default null, p_allow_overpay boolean default false, p_collected_at timestamptz default null)
+returns uuid
+language plpgsql security definer set search_path = public as $$
+begin
+  return public.payment_post(p_id, p_customer, p_cashbox, p_amount, p_device, p_method, p_note, p_allow_overpay, p_collected_at, false);
+end $$;
 revoke execute on function public.record_payment(uuid, uuid, uuid, bigint, uuid, text, text, boolean, timestamptz) from public, anon;
 grant execute on function public.record_payment(uuid, uuid, uuid, bigint, uuid, text, text, boolean, timestamptz) to authenticated;
 
@@ -535,13 +640,13 @@ begin
   select * into o from public.journal_entries where id = p_entry and shop_id = public.current_shop_id();
   if not found then raise exception 'E_NOT_FOUND'; end if;
   if exists (select 1 from public.stock_moves m where m.entry_id = o.id and m.order_line_id is not null) then raise exception 'E_ORDER_EDIT'; end if;
-  perform public.reverse_entry(p_entry, p_reason);
+  -- 0110: الدفعة بس بتتصحح في يومها، فعكسها كمان في نفس اليوم. والدرج: الوردية المفتوحة دلوقتي (tg_line_shift)
+  perform public.reverse_entry_at(p_entry, p_reason, case when o.source_type = 'payment' then o.occurred_at else now() end);
   case o.source_type
     when 'payment' then
-      -- 0110: التصحيح بيفضل في يومه. دفعة اتسجلت في وقتها كانت جوه مجاميع ورديتها، فتصحيحها ما ياخدش من زيادة القفلة
-      if not exists (select 1 from public.shift_late x where x.entry_id = o.id) then perform set_config('app.on_time_payment', 'on', true); end if;
-      e := public.record_payment(nid, (p_new ->> 'customer')::uuid, (p_new ->> 'cashbox')::uuid, amt, (p_new ->> 'device')::uuid, p_new ->> 'method', note, true, o.occurred_at);
-      perform set_config('app.on_time_payment', '', true);
+      -- دفعة اتسجلت في وقتها كانت جوه مجاميع ورديتها، فتصحيحها ما ياخدش من زيادة القفلة
+      e := public.payment_post(nid, (p_new ->> 'customer')::uuid, (p_new ->> 'cashbox')::uuid, amt, (p_new ->> 'device')::uuid, p_new ->> 'method', note, true, o.occurred_at,
+                               not exists (select 1 from public.shift_late x where x.entry_id = o.id));
     when 'expense' then e := public.record_expense(nid, (p_new ->> 'account')::uuid, (p_new ->> 'cashbox')::uuid, amt, note);
     when 'transfer' then e := public.transfer_cash(nid, (p_new ->> 'from')::uuid, (p_new ->> 'to')::uuid, amt, note);
     when 'capital' then e := public.owner_capital(nid, (p_new ->> 'cashbox')::uuid, amt, note);
@@ -763,6 +868,54 @@ begin
   insert into public.audit_log(shop_id, actor_id, action, entity, entity_id, after)
   values (s, me, 'backup_restore', 'shops', s, jsonb_build_object('from_shop', old_shop, 'generated_at', p_data->>'generated_at', 'counts', counts));
   return jsonb_build_object('restored', true, 'counts', counts);
+end $$;
+
+-- ---------- 7) integrity_report: (src: 0037_item_details.sql) + الدفعة المتأخرة ----------
+create or replace function public.integrity_report() returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare s uuid := public.current_shop_id(); out jsonb := '[]'::jsonb; r record; inv bigint; mv bigint;
+begin
+  perform public.ledger_require(array['owner']::public.app_role[]);
+  -- 1) قيد مش متوازن، أو ناقص طرف (أقل من سطرين)
+  for r in select e.id, e.entry_no, coalesce(sum(l.debit), 0) - coalesce(sum(l.credit), 0) diff, count(l.id) n
+           from public.journal_entries e left join public.journal_lines l on l.entry_id = e.id
+           where e.shop_id = s group by e.id having coalesce(sum(l.debit), 0) <> coalesce(sum(l.credit), 0) or count(l.id) < 2 loop
+    out := out || jsonb_build_array(jsonb_build_object('kind', case when r.n < 2 then 'entry_missing_side' else 'entry_unbalanced' end, 'amount', abs(r.diff), 'entry_id', r.id, 'entry_no', r.entry_no));
+  end loop;
+  -- 2) قيمة المخزون في الدفتر = مجموع حركات المخزون
+  select coalesce(sum(l.debit - l.credit), 0) into inv from public.journal_lines l join public.accounts a on a.id = l.account_id where a.shop_id = s and a.kind = 'inventory';
+  select coalesce(sum(m.value), 0) into mv from public.stock_moves m where m.shop_id = s;
+  if inv <> mv then out := out || jsonb_build_array(jsonb_build_object('kind', 'inventory_ledger', 'amount', abs(inv - mv), 'ledger', inv, 'stock', mv)); end if;
+  -- 3) كل صنف: الكمية مش بالسالب، ومفيش قيمة من غير كمية، ومفيش قيمة بالسالب
+  for r in select i.id, i.name, coalesce(sum(m.qty), 0) q, coalesce(sum(m.value), 0) v from public.items i left join public.stock_moves m on m.item_id = i.id
+           where i.shop_id = s group by i.id
+           -- (0037) كمية بالسالب مسموحة بقدر البيع اللي لسه محتاج تسوية بس
+           having coalesce(sum(m.qty), 0) + (select coalesce(sum(u.qty - u.settled), 0) from public.uncosted_sales u where u.item_id = i.id and u.deleted_at is null and u.settled < u.qty and not exists (select 1 from public.journal_entries rv where rv.reverses_id = u.entry_id)) < 0
+              or (coalesce(sum(m.qty), 0) = 0 and coalesce(sum(m.value), 0) <> 0) or coalesce(sum(m.value), 0) < 0 loop
+    out := out || jsonb_build_array(jsonb_build_object('kind', 'item_value', 'amount', abs(r.v), 'item_id', r.id, 'item', r.name, 'qty', r.q, 'value', r.v));
+  end loop;
+  -- 4) كل حركة مخزون بقيمتها في قيد على حساب المخزون بنفس المبلغ
+  for r in select m.entry_id, e.entry_no, sum(m.value) mvv,
+                  (select coalesce(sum(l.debit - l.credit), 0) from public.journal_lines l join public.accounts a on a.id = l.account_id where l.entry_id = m.entry_id and a.kind = 'inventory') lv
+           from public.stock_moves m join public.journal_entries e on e.id = m.entry_id where m.shop_id = s group by m.entry_id, e.entry_no loop
+    if r.mvv <> r.lv then out := out || jsonb_build_array(jsonb_build_object('kind', 'stock_entry', 'amount', abs(r.mvv - r.lv), 'entry_id', r.entry_id, 'entry_no', r.entry_no)); end if;
+  end loop;
+  -- 5) كل دفعة مبلغها = المبلغ اللي دخل الخزنة في قيدها (0110: + اللي اترجع من زيادة القفلة في الدفعة المتأخرة)
+  for r in select p.id, p.amount, p.entry_id, e.entry_no,
+                  (select coalesce(sum(l.debit), 0) from public.journal_lines l join public.accounts a on a.id = l.account_id where l.entry_id = p.entry_id and (a.kind = 'cash' or a.code = 'overage')) cash
+           from public.payments p join public.journal_entries e on e.id = p.entry_id where p.shop_id = s loop
+    if r.cash <> r.amount then out := out || jsonb_build_array(jsonb_build_object('kind', 'payment_entry', 'amount', abs(r.cash - r.amount), 'entry_id', r.entry_id, 'entry_no', r.entry_no)); end if;
+  end loop;
+  -- 6) حسابات العملاء والموردين والموظفين: كل سطر عليه طرف (عشان رصيد كل واحد = كشف حسابه)
+  for r in select l.entry_id, e.entry_no, sum(l.debit + l.credit) amt from public.journal_lines l join public.accounts a on a.id = l.account_id join public.journal_entries e on e.id = l.entry_id
+           where l.shop_id = s and a.kind in ('receivable', 'payable', 'advances', 'salaries', 'partner_capital', 'partner_current') and l.party_id is null group by l.entry_id, e.entry_no loop
+    out := out || jsonb_build_array(jsonb_build_object('kind', 'party_missing', 'amount', r.amt, 'entry_id', r.entry_id, 'entry_no', r.entry_no));
+  end loop;
+  -- 7) كل سطر في نفس محل القيد
+  for r in select l.entry_id, e.entry_no from public.journal_lines l join public.journal_entries e on e.id = l.entry_id where e.shop_id = s and l.shop_id <> e.shop_id group by 1, 2 loop
+    out := out || jsonb_build_array(jsonb_build_object('kind', 'shop_mismatch', 'amount', 0, 'entry_id', r.entry_id, 'entry_no', r.entry_no));
+  end loop;
+  return out;
 end $$;
 $m0110$;
   insert into public.app_migrations(version, how) values ('0110_payment_collected_at.sql', 'applied');

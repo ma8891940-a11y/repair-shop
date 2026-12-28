@@ -105,8 +105,8 @@ test('الوردية اتقفلت قبل ما النت يرجع: الدفعة ب
     await context.setOffline(true);
     await expect(page.getByTestId('connection')).toHaveAttribute('data-state', 'offline');
     await payOffline(page, '100');
-    // الدرج اتعدّ وفيه الـ100، والوردية اتقفلت بزيادة 100
-    await asOwner(`select close_shift($1, 10000, null)`, [shift]);
+    // الدرج اتعدّ وفيه الـ100 و50 زيادة تانية
+    await asOwner(`select close_shift($1, 15000, null)`, [shift]);
     const stored = async () => (await db.query(`select row_to_json(s)::text j from shifts s where id = $1`, [shift])).rows[0].j as string;
     const before = await stored();
     await context.setOffline(false);
@@ -115,14 +115,33 @@ test('الوردية اتقفلت قبل ما النت يرجع: الدفعة ب
     expect(await stored()).toBe(before);
     const bal = async (code: string) =>
       Number((await db.query(`select coalesce(sum(l.debit - l.credit), 0) b from journal_lines l join accounts a on a.id = l.account_id where a.shop_id = $1 and a.code = $2`, [d.shop, code])).rows[0].b);
-    expect(await bal('cash_cash')).toBe(10_000);
-    expect(await bal('overage')).toBe(0);
+    expect(await bal('cash_cash')).toBe(15_000);
+    expect(await bal('overage')).toBe(-5_000);
 
     await page.goto(`/#/print/shift/${shift}`);
     const paper = page.getByTestId('print-shift');
     await expect(paper).toContainText('دفعات اتأخرت عن الوردية');
     await expect(paper).toContainText(/1 دفعة · 100 .* · من زيادة القفلة 100 .* · في درج بعدها 0/);
     await page.screenshot({ path: `test-results/screens/${info.project.name}-payment-late-print.png`, fullPage: true });
+
+    // الإيصال: دفعة كلها من الزيادة (مالهاش سطر خزنة)، ودفعة نصها من الزيادة ونصها في الدرج
+    const first = (await db.query(`select entry_id from shift_late where shift_id = $1`, [shift])).rows[0].entry_id as string;
+    await asOwner(`select open_shift($1, $2, 15000)`, [randomUUID(), d.cash]);
+    const part = (
+      await asOwner(`select record_payment($1, $2, $3, 10000, $4, p_collected_at => (select opened_at from shifts where id = $5)) e`, [randomUUID(), d.cust, d.cash, d.id, shift])
+    ).rows[0].e as string;
+    for (const [entry, over] of [
+      [first, '100'],
+      [part, '50'],
+    ]) {
+      await page.goto(`/#/print/voucher/${entry}?preview=0`);
+      const v = page.getByTestId('print-voucher');
+      await expect(v).toHaveAttribute('data-kind', 'receipt');
+      await expect(v.getByTestId('voucher-overage')).toHaveText(new RegExp(`^منها ${over} .* من زيادة قفلة الوردية$`));
+      await expect(v.getByTestId('voucher-amount')).toContainText(/^100 /);
+      await expect(v.getByTestId('voucher-cashbox')).toContainText('كاش الدرج');
+      await page.screenshot({ path: `test-results/screens/${info.project.name}-payment-late-voucher-${over}.png`, fullPage: true });
+    }
   } finally {
     await db.end();
   }

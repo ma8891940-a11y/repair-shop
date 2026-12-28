@@ -35,6 +35,7 @@ describe('رسايل الوردية (0104)', () => {
     expect(l).toContain('«كاش الدرج»');
     expect(l).toContain('5,000');
     expect(errorMessage({ message: 'E_SHIFT_CLOSED' })).toContain('اتقفلت قبل كده');
+    expect(errorMessage({ message: 'E_CLOSING_LATE_PAYMENT' })).toContain('في دفعة متأخرة بتاخد من زيادة القفلة دي');
   });
 });
 
