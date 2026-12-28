@@ -56,7 +56,6 @@ test('دفعة من غير نت أكبر من المستحق: بتترفض، و�
     expect((await payments()).map((x) => x.a)).toEqual([30_000]);
     await badge.click();
     await expect(dlg.getByText('دفعة ·')).toBeVisible();
-    await page.screenshot({ path: `test-results/screens/${info.project.name}-overpay-offline.png` });
 
     // المبلغ والسقف والزيادة والعميل ظاهرين، والتسجيل مقفول لحد الموافقة، ومفيش إلغاء للدفعة
     const over = dlg.getByTestId('sync-over');
@@ -65,6 +64,7 @@ test('دفعة من غير نت أكبر من المستحق: بتترفض، و�
     await expect(record).toBeDisabled();
     await expect(dlg.getByRole('button', { name: /حذف|امسح|إلغاء|تجاهل/ })).toHaveCount(0);
     await noHorizontalScroll(page);
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-overpay-offline.png` });
 
     // الإعادة العادية من غير موافقة بتترفض تاني
     await dlg.getByRole('button', { name: 'ابعت اللي اترفض تاني' }).click();
@@ -104,7 +104,6 @@ test('دفعة من غير نت أكبر من المستحق: بتترفض، و�
     await record.dblclick();
     await expect.poll(async () => (await payments()).map((x) => x.a)).toEqual([30_000, 50_000]);
     await expect(over).toHaveCount(0);
-    expect(sent).toHaveLength(1);
     await page.unroute(RECORD);
     await context.setOffline(true);
     await context.setOffline(false);

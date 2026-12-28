@@ -207,8 +207,9 @@ export function SyncProvider({ children, run = runItem }: { children: ReactNode;
   }, [refresh, syncNow]);
   const approve = useCallback(
     async (id: string) => {
-      if (!(await approveOverpay(localDb(), id))) return false;
+      const approved = await approveOverpay(localDb(), id);
       await refresh();
+      if (!approved) return false;
       await syncNow();
       return !(await localDb().outbox.get(id));
     },

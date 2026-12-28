@@ -7,7 +7,8 @@ import { errorMessage, overpayCap } from '../lib/errors';
 import { supabase } from '../lib/supabase';
 import { useFormat } from '../i18n/format';
 import { useMe } from './auth';
-import { useLoad } from './useLoad';
+import { usePerms } from './perms';
+import { must, useLoad } from './useLoad';
 import { Dialog } from '../ui/Dialog';
 import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
@@ -107,23 +108,22 @@ function OverpaidPayment({ item, cap }: { item: OutboxItem; cap: number }) {
   const f = useFormat();
   const toast = useToast();
   const { profile, shop } = useMe();
-  const { approve, syncing } = useSync();
+  const { can } = usePerms();
+  const { approve, online, syncing } = useSync();
   const [ok, setOk] = useState(false);
   const [busy, setBusy] = useState(false);
-  // الجهاز ممكن يكون مشترك: الفني ما يشوفش مبالغ ولا أسماء عملاء
-  const allowed = profile.role === 'owner' || profile.role === 'reception';
+  // نفس شروط record_payment. والجهاز ممكن يكون مشترك: الفني ما يشوفش مبالغ ولا أسماء عملاء
+  const allowed = (profile.role === 'owner' || profile.role === 'reception') && can('cashbox', 'add');
   const { p_amount, p_customer } = item.payload as { p_amount: number; p_customer: string };
-  const customer = useLoad(async () => (allowed ? (await supabase.from('customers').select('name').eq('id', p_customer).maybeSingle()).data?.name : null), [allowed, p_customer]);
+  const customer = useLoad(async () => (allowed ? (must<{ name: string } | null>(await supabase.from('customers').select('name').eq('id', p_customer).maybeSingle())?.name ?? '—') : null), [allowed, p_customer, online]);
   if (!allowed) return <div className="text-2xs text-danger">{t('sync.over.staff')}</div>;
   const money = (n: number) => `${f.money(n)} ${f.currency(shop.currency)}`;
   return (
     <div data-testid="sync-over" className="mt-1.5">
       <Alert tone="warn" title={t('sync.over.title')}>
-        {customer.data && (
-          <p>
-            {t('fin.customer')}: <bdi className="font-medium text-fg">{customer.data}</bdi>
-          </p>
-        )}
+        <p>
+          {t('fin.customer')}: <bdi className="font-medium text-fg">{customer.data ?? customer.error ?? t('common.loading')}</bdi>
+        </p>
         <p>{t('sync.over.detail', { amount: money(p_amount), owed: money(cap), extra: money(p_amount - cap) })}</p>
         <p>{t('sync.over.hint')}</p>
         <Checkbox className="mt-2" checked={ok} onChange={setOk} label={t('fin.overConfirm')} />
@@ -131,7 +131,7 @@ function OverpaidPayment({ item, cap }: { item: OutboxItem; cap: number }) {
           className="mt-2"
           size="sm"
           variant="primary"
-          disabled={!ok || syncing}
+          disabled={!ok || syncing || !customer.data}
           loading={busy}
           onClick={async () => {
             setBusy(true);
