@@ -10,7 +10,6 @@ import { toLatinDigits } from '../lib/digits';
 import { useMe } from '../app/auth';
 import { useLoad } from '../app/useLoad';
 import { useBranch } from '../app/branch';
-import { getBranchHeader } from '../lib/branchHeader';
 import { cashboxesFor, loadCashboxes, opId, rpc, useAccountName } from '../app/ledgerApi';
 import { useFormat } from '../i18n/format';
 import { Panel, PanelHeader } from '../ui/Panel';
@@ -196,7 +195,10 @@ export function UsedDevicesScreen() {
 
 /** خزن الفرع: الشرا في فرع الشغل الحالي، والبيع في فرع الجهاز نفسه */
 function useCashboxOptions(branch?: string | null) {
-  return useLoad(async () => cashboxesFor(await loadCashboxes(), branch ?? getBranchHeader()), [branch]);
+  const r = useLoad(async () => ({ branch, list: cashboxesFor(await loadCashboxes(), branch) }), [branch]);
+  // خزن الفرع اللي قبله ما تتعرضش لحد ما خزن الفرع ده توصل، والحفظ مقفول لحد ساعتها
+  const data = r.data && r.data.branch === branch ? r.data.list : undefined;
+  return { data, loading: !data && !r.error };
 }
 
 function BuyDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange: (v: boolean) => void; onDone: () => void }) {
@@ -204,7 +206,8 @@ function BuyDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange
   const toast = useToast();
   const { shop } = useMe();
   const accName = useAccountName();
-  const cbs = useCashboxOptions();
+  const br = useBranch();
+  const cbs = useCashboxOptions(br.multi ? br.working?.id : null);
   const blank = { brand: '', model: '', imei: '', storage: '', color: '', condition: '', price: '', ask: '', name: '', phone: '', nid: '' };
   const [v, setV] = useState(blank);
   const [cashbox, setCashbox] = useState('');
@@ -213,7 +216,8 @@ function BuyDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange
   const [err, setErr] = useState<string | null>(null);
   const set = (k: keyof typeof blank) => (e: { target: { value: string } }) => setV((x) => ({ ...x, [k]: e.target.value }));
   const imei = normalizeImei(toLatinDigits(v.imei));
-  const box = cashbox || cbs.data?.[0]?.id || '';
+  // اختيار من فرع أو جهاز قبله ما يفضلش: الخزنة لازم تكون من القايمة المعروضة
+  const box = (cbs.data?.find((c) => c.id === cashbox) ?? cbs.data?.[0])?.id ?? '';
 
   async function save() {
     setErr(null);
@@ -226,6 +230,7 @@ function BuyDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange
     if (v.name.trim().length < 2) return setErr(t('used.needSeller'));
     const nid = toLatinDigits(v.nid).replace(/\D/g, '');
     if (nid && nid.length !== 14) return setErr(t('used.badNid'));
+    if (!box) return setErr(t('fin.errCashbox'));
     setBusy(true);
     const id = opId();
     try {
@@ -265,7 +270,7 @@ function BuyDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t('common.cancel')}
           </Button>
-          <Button variant="primary" needsNet loading={busy} onClick={() => void save()} data-testid="used-buy-save">
+          <Button variant="primary" needsNet loading={busy || !br.ready || cbs.loading} onClick={() => void save()} data-testid="used-buy-save">
             {t('used.buySave')}
           </Button>
         </>
@@ -299,7 +304,7 @@ function BuyDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange
           <Input mono inputMode="decimal" value={v.ask} onChange={set('ask')} />
         </Field>
         <Field label={t('used.payFrom')} className="sm:col-span-2">
-          <Select value={box} onChange={(e) => setCashbox(e.target.value)}>
+          <Select value={box} onChange={(e) => setCashbox(e.target.value)} data-testid="used-buy-box">
             {(cbs.data ?? []).map((c) => (
               <option key={c.id} value={c.id}>
                 {accName(c)}
@@ -348,7 +353,8 @@ function SellDialog({ row, onClose, onDone }: { row: UsedRow | null; onClose: ()
   const [cashbox, setCashbox] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const box = cashbox || cbs.data?.[0]?.id || '';
+  // اختيار من فرع أو جهاز قبله ما يفضلش: الخزنة لازم تكون من القايمة المعروضة
+  const box = (cbs.data?.find((c) => c.id === cashbox) ?? cbs.data?.[0])?.id ?? '';
   const open = !!row;
   const initial = row?.sale_price != null ? String(Number(row.sale_price) / 100) : '';
   async function save() {
@@ -356,6 +362,7 @@ function SellDialog({ row, onClose, onDone }: { row: UsedRow | null; onClose: ()
     setErr(null);
     const p = parsePounds(price || initial);
     if (p == null || p <= 0) return setErr(t('used.needPrice'));
+    if (!box) return setErr(t('fin.errCashbox'));
     setBusy(true);
     try {
       await rpc('sell_used_device', { p_id: opId(), p_used: row.id, p_price: p, p_cashbox: box }, { branch: row.branch_id });
@@ -379,7 +386,7 @@ function SellDialog({ row, onClose, onDone }: { row: UsedRow | null; onClose: ()
           <Button variant="ghost" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button variant="primary" needsNet loading={busy} onClick={() => void save()} data-testid="used-sell-save">
+          <Button variant="primary" needsNet loading={busy || cbs.loading} onClick={() => void save()} data-testid="used-sell-save">
             {t('used.sell')}
           </Button>
         </>

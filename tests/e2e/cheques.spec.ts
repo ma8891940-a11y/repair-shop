@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
-import { activateInvite, afterSplash, fillField, noHorizontalScroll, prefs, registerShop, uniq } from './helpers';
+import { activateInvite, afterSplash, fillField, noHorizontalScroll, prefs, registerShop, saveWaitsForBoxes, uniq } from './helpers';
 
 const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 
@@ -62,8 +62,13 @@ test('الشيكات: استلام من عميل ← اتصرف، وشيك لم�
   await noHorizontalScroll(page);
 
   // 3) شيك العميل اتصرف في البنك
-  await scr.getByTestId('cheque-row').filter({ hasText: '100200' }).getByTestId('cheque-clear').click();
   dlg = page.getByRole('dialog');
+  await saveWaitsForBoxes(
+    page,
+    () => scr.getByTestId('cheque-row').filter({ hasText: '100200' }).getByTestId('cheque-clear').click(),
+    dlg.getByTestId('cheque-act-save'),
+    dlg.getByTestId('cheque-box'),
+  );
   await dlg.getByTestId('cheque-act-save').click();
   await expect(page.getByText('اتسجّل صرف الشيك')).toBeVisible();
   await expect(scr.getByTestId('cheque-row')).toHaveCount(1);
