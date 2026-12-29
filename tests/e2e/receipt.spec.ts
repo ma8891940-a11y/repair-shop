@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { fillAmount, prefs, quickIntake, registerShop, uniq, sign } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 // الإيصال الحراري بالمقاس الحقيقي (80مم في وضع الطباعة): التليفون مش لازق في العنوان، والميعاد سطر عنوان وتحته القيمة،
 // ومفيش حاجة أقرب من 3مم (هامش الطابعة) لحافة الورقة

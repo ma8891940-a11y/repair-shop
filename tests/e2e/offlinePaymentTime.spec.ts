@@ -3,7 +3,7 @@ import pg from 'pg';
 import { randomUUID } from 'node:crypto';
 import { fillAmount, noHorizontalScroll, prefs, quickIntake, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 /** جهاز بتكلفة 500، وقوايم الدفع محفوظة على الجهاز، وعمليات بصلاحية صاحب المحل من جهاز تاني */
 async function setup(page: Page, db: pg.Client, email: string) {

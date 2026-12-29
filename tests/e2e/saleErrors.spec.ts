@@ -3,7 +3,7 @@ import pg from 'pg';
 import { randomUUID } from 'node:crypto';
 import { afterSplash, pickItem, prefs, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 // بند 13 (qa-37): الخطأ عند الحقل، والإجمالي ما يبانش رقم صالح مع مدخل غلط، والبيع المجاني محتاج سبب
 test('أخطاء البيع: كمية صفر وسعر سالب تحت السطر، والمجاني بسبب', async ({ page }, info) => {

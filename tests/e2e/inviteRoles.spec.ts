@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { activateInvite, afterSplash, prefs, quickIntake, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 // الدعوة بالدور الصح من الأول: كاشير المبيعات بيدخل كاشير على طول، من غير ما صاحب المحل يغيّر دوره بعد التفعيل
 test('دعوة موظف: الأدوار الستة بالترتيب ← كاشير مبيعات من الدعوة نفسها ← قايمته من غير أجهزة ← والفني زي ما هو', async ({ page, browser }, info) => {

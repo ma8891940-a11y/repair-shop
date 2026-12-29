@@ -3,7 +3,7 @@ import pg from 'pg';
 import { readFileSync } from 'node:fs';
 import { activateInvite, afterSplash, noHorizontalScroll, prefs, registerShop, uniq, fillAmount, fillField, pickItem } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 async function op(page: Page, name: string, fill: { amount: string; selects?: Record<string, string>; note?: string }) {
   await page.getByRole('button', { name, exact: true }).click();

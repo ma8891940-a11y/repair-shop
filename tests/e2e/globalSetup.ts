@@ -5,7 +5,7 @@ import pg from 'pg';
 import { isLocalDb, LOCK, purgeAll, purgeSince } from '../db/purgeCore';
 
 export default async function globalSetup() {
-  const url = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+  const url = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
   if (!isLocalDb(url) || process.env.E2E_DB_RESET === '0') return;
   try {
     await purgeAll(url);

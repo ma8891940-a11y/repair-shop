@@ -3,7 +3,7 @@ import pg from 'pg';
 import { activateInvite, afterSplash, confirmDelivery, draw, fillAmount, noHorizontalScroll, prefs, quickIntake, registerShop, sign, uniq } from './helpers';
 
 // ملاحظات مراجعة 2026-12-26: التسليم بالآجل والتوقيع الإجباري، وقايمة العملاء، وإيميلات الموظفين
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 async function sql<T = Record<string, unknown>>(q: string, args: unknown[] = []): Promise<T[]> {
   const db = new pg.Client({ connectionString: DB });

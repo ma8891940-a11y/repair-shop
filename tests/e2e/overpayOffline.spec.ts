@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { afterSplash, fillAmount, noHorizontalScroll, prefs, quickIntake, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 const RECORD = '**/rest/v1/rpc/record_payment';
 
 // دفعة اتحصّلت من غير نت، والدين اتدفع جزء منه من مكان تاني: القاعدة بترفضها (E_OVERPAY)، والموافقة من نافذة المزامنة بتسجلها مرة واحدة بس

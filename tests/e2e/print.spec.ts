@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { afterSplash, fillAmount, prefs, quickIntake, registerShop, uniq, confirmDelivery, sign } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 // S5 (تعديل صاحب المشروع): استيكر صغير وبسيط بمقاسات، و"طباعة وإرسال" في شاشة الاستلام نفسها وصفحة الجهاز
 const PRESETS = ['30x20', '38x25', '40x30', '50x25', '50x30', '58x40', '60x40'];

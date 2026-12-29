@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import { activateInvite, afterSplash, noHorizontalScroll, prefs, quickIntake, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 const TITLE = 'تذكيرات التسويق';
 
 // مدير التسويق: قايمة العملاء الموافقين، والإرسال بقالب المحل، والتسجيل، ومفيش طريق لأي شاشة تانية

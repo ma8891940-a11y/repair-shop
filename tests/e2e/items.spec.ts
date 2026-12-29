@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import pg from 'pg';
 import { afterSplash, fillField, pickItem, prefs, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 /** خانة قايمة ملء سريع: نكتب ونسيبها (Tab) من غير ما نختار حاجة تانية */
 async function combo(scope: Locator, testid: string, v: string) {

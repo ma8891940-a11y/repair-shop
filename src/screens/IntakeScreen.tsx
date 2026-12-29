@@ -475,7 +475,17 @@ export function IntakeScreen() {
                   {lookup.state === 'new' && (
                     <motion.div key="n" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="grid gap-3 sm:grid-cols-2">
                       <Field label={t('intake.custName')} required error={errors.custName} aside={<span className="text-2xs text-accent">{t('intake.newCustomer')}</span>}>
-                        <Input ref={nameRef} value={custName} onChange={(e) => setCustName(e.target.value)} maxLength={120} autoFocus />
+                        <Input
+                          ref={nameRef}
+                          value={custName}
+                          onChange={(e) => setCustName(e.target.value)}
+                          onKeyDown={(e) => {
+                            // المؤشر بينقل هنا لوحده أول ما البحث يخلص: Enter اللي ورا الرقم ما يعدّيش الاسم وهو فاضي
+                            if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !custName.trim()) e.preventDefault();
+                          }}
+                          maxLength={120}
+                          autoFocus
+                        />
                       </Field>
                       <Field label={t('intake.area')}>
                         <Input value={custArea} onChange={(e) => setCustArea(e.target.value)} />
