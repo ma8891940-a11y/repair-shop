@@ -187,7 +187,8 @@ export function SyncProvider({ children, run = runItem }: { children: ReactNode;
     try {
       const r = await flush(localDb(), run);
       if (!r.stopped) setLastSync(Date.now());
-      if (r.stopped) setOnline(false);
+      // محاولة وقعت بعد ما المتصفح قال «متصل»: مفيش حدث تاني هييجي، فالمحاولة الناجحة هي اللي بترجّع المؤشر
+      setOnline(!r.stopped && navigator.onLine);
     } finally {
       busy.current = false;
       setSyncing(false);

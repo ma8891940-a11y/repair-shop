@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
-import { afterSplash, fillField, noHorizontalScroll, prefs, registerShop, uniq } from './helpers';
+import { afterSplash, fillField, noHorizontalScroll, prefs, registerShop, saveWaitsForBoxes, uniq } from './helpers';
 
 const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 
@@ -72,7 +72,8 @@ test('ضريبة القيمة المضافة: الإعداد ← الفاتور�
   await afterSplash(page);
   const due = page.getByTestId('vat-due');
   await expect(due.getByTestId('vat-due-amount')).toContainText('28');
-  await due.getByTestId('vat-pay').click();
+  const payDlg = page.getByRole('dialog');
+  await saveWaitsForBoxes(page, () => due.getByTestId('vat-pay').click(), payDlg.getByTestId('vat-pay-save'), payDlg.getByTestId('vat-pay-box'));
   const dlg = page.getByRole('dialog');
   await expect(dlg.getByTestId('vat-pay-amount')).toHaveValue('28.00');
   await dlg.getByTestId('vat-pay-save').click();

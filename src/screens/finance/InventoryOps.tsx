@@ -5,7 +5,7 @@ import { ItemPicker } from '../../app/ItemPicker';
 import { useMe } from '../../app/auth';
 import { usePerms } from '../../app/perms';
 import { NewItemInline } from '../../app/NewItemInline';
-import { loadCashboxes, opId, rpc, useAccountName, type Cashbox, type StockRow } from '../../app/ledgerApi';
+import { loadCashboxes, opId, rpc, useAccountName, type StockRow } from '../../app/ledgerApi';
 import { useLoad } from '../../app/useLoad';
 import { supabase } from '../../lib/supabase';
 import { parsePounds } from '../../lib/money';
@@ -90,7 +90,7 @@ export function InvOpDialog({ op, items, suppliers, presetItem, onOpenChange, on
   const owner = useMe().profile.role === 'owner';
   const [mode, setMode] = useState<'byInvoice' | 'noInvoice'>('byInvoice');
   const id = useMemo(() => (op ? opId() : ''), [op]);
-  const cbs = useLoad(async () => (op && op !== 'write_off' ? loadCashboxes() : ([] as Cashbox[])), [op]);
+  const cbs = useLoad(async () => (op && op !== 'write_off' ? loadCashboxes() : undefined), [op]);
   // قبل ما النافذة تترسم: اللي بيتكتب بسرعة ما يتمسحش (المبلغ الفاضي كان بيتحسب صفر)
   useLayoutEffect(() => {
     setItem(presetItem ?? '');
@@ -116,6 +116,7 @@ export function InvOpDialog({ op, items, suppliers, presetItem, onOpenChange, on
     if (!reason.trim()) return setErr(t('fin.errReason'));
     const m = op === 'write_off' ? 0 : money.trim() ? parsePounds(money) : 0;
     if (m == null) return setErr(t('fin.errAmount'));
+    if (op !== 'write_off' && way === 'cash' && !cashbox) return setErr(t('fin.errCashbox'));
     setBusy(true);
     try {
       if (op === 'write_off') {
@@ -165,7 +166,7 @@ export function InvOpDialog({ op, items, suppliers, presetItem, onOpenChange, on
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t('common.cancel')}
           </Button>
-          <Button variant="primary" needsNet loading={busy} onClick={() => void submit()} data-testid="invop-submit">
+          <Button variant="primary" needsNet loading={busy || (op !== 'write_off' && way === 'cash' && cbs.loading)} onClick={() => void submit()} data-testid="invop-submit">
             {t('common.save')}
           </Button>
         </>
