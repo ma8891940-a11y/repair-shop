@@ -46,7 +46,8 @@ describe.skipIf(!url)('البيانات التجريبية', () => {
 
   const demoUsers = async () => (await db.query(`select count(*)::int n from auth.users where email like '%@gawalak.demo'`)).rows[0].n;
 
-  it.each([['زي ما هو في الريبو', ''], ['كلمة قصيرة', 'abc12345678'], ['مسافات', ' '.repeat(20)]])('%s: بيقف برسالة وما بيعملش ولا حساب', async (_name, pw) => {
+  it.each([['زي ما هو في الريبو', ''], ['كلمة قصيرة', 'abc12345678'], ['مسافات', ' '.repeat(20)], ['سطور ومسافات خاصة', '\n\t\u00a0'.repeat(5)],
+    ['شكل الكلمة القديمة المنشورة', ['Gawalak', '2026'].join('#')], ['وفيها زيادة', ['x-warsha', '2025-abc'].join('#')], ['أرقام بس', '123456789012'], ['حرف متكرر', 'a1'.repeat(8)]])('%s: بيقف برسالة وما بيعملش ولا حساب', async (_name, pw) => {
     await db.query('savepoint s');
     await expect(db.query(withPassword(pw))).rejects.toThrow(/اكتب كلمة سر من عندك/);
     await db.query('rollback to s');
@@ -57,6 +58,7 @@ describe.skipIf(!url)('البيانات التجريبية', () => {
     const sql = withPassword(PW);
     await db.query(sql);
     await db.query(sql); // التكرار آمن
+    await db.query('set constraints all immediate'); // توازن كل قيد لوحده: الفحص مؤجّل لحد الـ commit، والـ rollback كان بيعدّيه
     const shop = (await db.query(`select shop_id from profiles where email = 'owner@gawalak.demo'`)).rows;
     expect(shop).toHaveLength(1);
     const s = shop[0].shop_id;
