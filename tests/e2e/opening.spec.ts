@@ -80,9 +80,9 @@ test('جرد المحل أول مرة: لصق من Excel ← خزن ← ديون
   await page.reload();
   await afterSplash(page);
   await expect(page.getByTestId('opening-step-cash')).toHaveAttribute('aria-current', 'step');
-  await expect(page.getByRole('alert')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('ما قدرناش نجيب قايمة الخزن')).toBeVisible({ timeout: 30_000 });
   await page.getByTestId('opening-save').click();
-  await expect(page.getByRole('alert')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('ما قدرناش نجيب قايمة الخزن')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('opening-step-cash')).toHaveAttribute('aria-current', 'step');
   await page.unroute(cash);
   await page.getByTestId('opening-save').click();
