@@ -3,7 +3,7 @@ import pg from 'pg';
 import { afterSplash, prefs, quickIntake, registerShop, uniq } from './helpers';
 
 // شعار المحل: من أول الرفع في الإعدادات لحد ما يظهر على الإيصال والفاتورة وصفحة التتبع
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 /** صورة JPEG كبيرة زي صورة الموبايل (حوالي 3 ميجا)، بلون معيّن */
 async function bigJpeg(page: Page, color: string) {

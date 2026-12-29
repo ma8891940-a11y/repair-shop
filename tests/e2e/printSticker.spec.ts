@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { afterSplash, fillAmount, prefs, quickIntake, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 // 50.8: ستيكر الجهاز في المصمم: أول نوع، وبيبدأ بشكل الاستيكر الحالي ← حقل بره الستيكر مرفوض ← تحريك حقل والحفظ (بضغطتين) ← الطباعة بمكانه ← رجّع الافتراضي = الشكل القديم
 test('ستيكر الجهاز في المصمم: 8 حقول ← بره الستيكر مرفوض ← تحريك العميل والحفظ مرة واحدة ← الطباعة ← رجّع الافتراضي', async ({ page }, info) => {

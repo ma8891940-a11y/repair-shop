@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { afterSplash, fillAmount, fillField, prefs, quickIntake, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 const iso = (days: number) => new Date(Date.now() + days * 86400_000).toISOString().slice(0, 10);
 
 // N: ميعاد تحصيل وخطة تقسيط ← متأخر بالأحمر ← الجرس ← الدفع بيغطي بالترتيب ← مستحقات قادمة ← بتتقفل لوحدها

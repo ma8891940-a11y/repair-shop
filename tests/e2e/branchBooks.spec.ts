@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { afterSplash, prefs, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 // U1 + U2: التسجيل بفروع من أول مرة ← كل فرع متوازن لوحده في ميزان المراجعة، والموحّد متوازن
 test('الفروع من التسجيل: فرعين بأنواعهم ← ميزان المراجعة لكل فرع وموحّد متوازن', async ({ page }, info) => {

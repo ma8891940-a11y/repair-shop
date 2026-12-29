@@ -3,7 +3,7 @@ import pg from 'pg';
 import { randomUUID } from 'node:crypto';
 import { afterSplash, prefs, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 // 50.6: الطباعة التجريبية بخطوط إرشاد بالمقاس الحقيقي، وإزاحة الطابعة، والقالب الحر بحقوله في أماكنها بالمللي
 test('الطباعة التجريبية: إيصال من غير قالب بمقاسه ← ملصق حر 50×30 بطابعة مزاحة: الحقول في أماكنها', async ({ page }, info) => {

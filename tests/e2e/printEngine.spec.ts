@@ -3,7 +3,7 @@ import pg from 'pg';
 import { randomUUID } from 'node:crypto';
 import { afterSplash, prefs, quickIntake, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 // 50.6: الشاشات الفعلية بالمحرّك: القالب الحر بأماكنه وإزاحة الطابعة، وخط وحجم الخانة، ومن غير قالب زي ما هي
 test('المحرّك في الإيصالات: A4 حر بطابعة مزاحة ← حراري بخانة بخط وحجم ← من غير قالب زي ما هو', async ({ page }, info) => {

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import { afterSplash, prefs, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 // مفتاح عام شكله سليم (65 بايت) — الإرسال الحقيقي محتاج خدمة إشعارات المتصفح، فالمتصفح هنا بديل وهمي
 const KEY = 'B' + 'A'.repeat(86);
 

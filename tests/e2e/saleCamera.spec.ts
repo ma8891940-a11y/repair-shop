@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { ean13Bits, ean13Check } from '../../src/lib/barcode';
 import { afterSplash, prefs, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 const CODE = `622123456789${ean13Check('622123456789')}`;
 const NAME = 'شاحن سريع بالكاميرا';
 

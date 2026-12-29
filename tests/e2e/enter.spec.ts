@@ -48,3 +48,21 @@ test('Enter: الخانة اللي بعدها من غير ما يحفظ بدري
   // اتسجلت مرة واحدة بس
   await expect(page.getByTestId('payment-edit')).toHaveCount(1);
 });
+
+// الرقم اتكتب والبحث خلص، فالمؤشر نقل لخانة الاسم لوحده. اللي بيكتب بسرعة بيدوس Enter ورا الرقم: الدوسة ما تعدّيش اسم العميل وهو فاضي
+test('الاستلام: Enter ورا الرقم والمؤشر نقل لاسم العميل لوحده ما بيعدّيش الاسم الفاضي', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  await prefs(page, info);
+  await registerShop(page, uniq('entername'), 'محل الكيبورد');
+  await page.goto('/#/intake');
+  await afterSplash(page);
+  const name = page.getByLabel('اسم العميل');
+  await page.locator('#intake-phone').fill(`010${String(Date.now()).slice(-8)}`);
+  await expect(name).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(name).toBeFocused();
+  await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0); // ما حاولش يحفظ
+  await name.fill('عميل الكيبورد');
+  await name.press('Enter');
+  await expect(page.getByLabel('المنطقة')).toBeFocused();
+});
