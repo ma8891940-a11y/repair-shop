@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { prefs, quickIntake, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 // قواعد اتكمّلت من المواصفات في المراجعة الشاملة: رسالة للعميل مع كل تغيير حالة، وضمان لكل نوع عطل، وتذكيرات تسويقية بموافقة العميل
 test('المواصفات: "ابعت للعميل" بعد تغيير الحالة، ومدة ضمان لكل نوع عطل، وأقصى خصم، وتذكيرات بموافقة العميل', async ({ page }, info) => {

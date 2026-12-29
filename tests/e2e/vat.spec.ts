@@ -3,7 +3,7 @@ import pg from 'pg';
 import { randomUUID } from 'node:crypto';
 import { afterSplash, fillField, noHorizontalScroll, prefs, registerShop, saveWaitsForBoxes, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 /** بيع بنفس دوال البرنامج وكأن صاحب المحل هو اللي بيبيع: 2 جراب × 114 جنيه (شامل) */
 async function seedSale(email: string) {

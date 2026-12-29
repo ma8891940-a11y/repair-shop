@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import { afterSplash, fillAmount, fillField, pickItem, prefs, quickIntake, registerShop, uniq, confirmDelivery } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 const card = (page: Page, label: string) => page.locator('.glass').filter({ has: page.getByText(label, { exact: true }) });
 
 // البند 5: «إيراد اليوم» من الدفتر: جهاز اتسلّم (1,400.75) + بيع من المخزون (150)، والربح = الإيراد − المصروفات

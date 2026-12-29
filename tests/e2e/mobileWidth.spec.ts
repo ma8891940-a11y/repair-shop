@@ -6,7 +6,7 @@ import { afterSplash, prefs, quickIntake, registerShop, uniq } from './helpers';
 // بند 7 (qa-37): مفيش سحب أفقي على الموبايل (360 و390 و414)، بالعربي والإنجليزي، والوضعين (مشروعي mobile-dark وmobile-light).
 // ممنوع نخفي العيب بـ overflow-x:hidden: الاختبار بيقيس document.documentElement.scrollWidth نفسه، وبيطبع العناصر اللي طالعة بره.
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 const WIDTHS = [360, 390, 414];
 const LONG_MODEL = 'Galaxy Z Fold6 Ultra Thom Browne Limited Edition 1TB';
 

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { afterSplash, prefs, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 // 50.7د: محل جديد فاضي (من غير أجهزة ولا بيع ولا سندات ولا أصناف): المعاينة في المصمم شغالة بالبيانات التجريبية، ومن غير أي كتابة في القاعدة
 test('المعاينة من غير بيانات: الإيصال والفاتورة والستيكر والبيع والسند والكشف والباركود بالبيانات التجريبية', async ({ page }, info) => {

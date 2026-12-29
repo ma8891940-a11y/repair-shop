@@ -3,7 +3,7 @@ import pg from 'pg';
 import { afterSplash, draw, noHorizontalScroll, prefs, registerShop, signByPhone, signOpen, signTyped, uniq } from './helpers';
 
 // تلات طرق لإثبات العميل في الاستلام والتسليم (0106 و0107): الاسم، والتوقيع على شاشة المحل، والتوقيع من موبايل العميل
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 async function sql<T = Record<string, unknown>>(q: string, args: unknown[] = []): Promise<T[]> {
   const db = new pg.Client({ connectionString: DB });
   await db.connect();

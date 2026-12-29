@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { activateInvite, afterSplash, prefs, quickIntake, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 // اللي فضل بعد شيل المساعد: كله محلي ومن غير أي خدمة بره.
 // اقتراحات الاستلام من تاريخ المحل، واقتراحات الشراء، ودليل الأعطال، وزرار "؟"

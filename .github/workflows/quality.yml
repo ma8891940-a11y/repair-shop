@@ -114,13 +114,12 @@ jobs:
       - name: Supabase محلي
         shell: bash
         run: |
-          # بورتات Supabase المحلي (54321-54327) جوه المدى اللي Linux بيوزّعه على أي اتصال خارج، فكان أحيانًا اتصال npm أو docker
-          # بياخد واحد منها والحاوية ما تقومش ("address already in use"). الحجز بيمنع التوزيع التلقائي منها
-          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54330
+          # بورتات Supabase المحلي (24320-24329 في supabase/config.toml) تحت المدى اللي Linux بيوزّعه على أي اتصال خارج (32768-60999).
+          # الحجز بـ ip_local_reserved_ports ما كانش كفاية: ما بيمنعش اتصال اتفتح قبله (تشغيل 52614270663)
           # supabase start بيطبّق كل ملفات supabase/migrations بالترتيب لوحده (نفس محتوى setup_all.sql)
           npx -y $SUPABASE_CLI start -x studio,imgproxy,logflare,vector,supavisor,postgres-meta
           # الملفات اتطبّقت فعلًا (لو لأ، الخطوة بتفشل هنا مش بعدين بأخطاء مش مفهومة)
-          n=$(PGPASSWORD=postgres psql -h 127.0.0.1 -p 54322 -U postgres -tAc "select count(*) from information_schema.tables where table_schema = 'public' and table_name in ('sale_lines', 'push_subscriptions', 'devices')")
+          n=$(PGPASSWORD=postgres psql -h 127.0.0.1 -p 24322 -U postgres -tAc "select count(*) from information_schema.tables where table_schema = 'public' and table_name in ('sale_lines', 'push_subscriptions', 'devices')")
           [ "$n" = 3 ] || { echo "migrations ناقصة: $n من 3"; exit 1; }
           npx -y $SUPABASE_CLI status -o env > /tmp/sb.env
           url=$(grep -E '^API_URL=' /tmp/sb.env | cut -d= -f2- | tr -d '"')
