@@ -36,7 +36,7 @@ async function openSaved(page: Page) {
 /** جاهز بتكلفة صفر (مفيش متبقي)، وصفحة نضيفة من غير إشعارات */
 async function makeReady(page: Page, id: string) {
   await page.goto(`/#/devices/${id}`);
-  // الجهاز لسه «مستلم»، فزرار أول حالة لازم يظهر (isVisible ما بتستناش، وعلى سيرفر بطيء كانت هتتخطى حفظ التكلفة)
+  // الجهاز لسه «مستلم» أو مرتجع ضمان، فزرار أول حالة لازم يظهر (isVisible ما بتستناش، وعلى سيرفر بطيء كانت هتتخطى حفظ التكلفة)
   await expect(page.getByRole('button', { name: 'جاري الفحص', exact: true })).toBeVisible({ timeout: 20_000 });
   await page.getByLabel('التكلفة النهائية').fill('0');
   await page.getByRole('button', { name: 'حفظ التكلفة' }).click();
