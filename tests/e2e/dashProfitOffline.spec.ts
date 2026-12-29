@@ -96,14 +96,18 @@ test('الخروج ورد الفلوس لسه في الطريق: مفيش إير
   await registerShop(page, uniq('dashout'), 'محل الخروج');
   let slow = false;
   let late = 0;
+  // الرد بيفضل واقف لحد ما طلب الخروج يبدأ، فالترتيب مضمون مش بالحظ
+  let left!: () => void;
+  const leaving = new Promise<void>((ok) => (left = ok));
   await page.route('**/rest/v1/rpc/financial_position', async (r) => {
-    if (slow) await new Promise((ok) => setTimeout(ok, 2500));
+    if (slow) await leaving;
     await r.fulfill({ json: { revenue: 11_100, profit: 1_110 } }).catch(() => undefined);
     if (slow) late++;
   });
   // الخروج نفسه بياخد وقت، والشاشة مفتوحة: الرد بيوصل وهو لسه شغال
   await page.route('**/rest/v1/rpc/end_my_session', async (r) => {
-    await new Promise((ok) => setTimeout(ok, 4000));
+    left();
+    await new Promise((ok) => setTimeout(ok, 2000));
     await r.fulfill({ status: 204 });
   });
   const keys = () =>
@@ -125,6 +129,20 @@ test('الخروج ورد الفلوس لسه في الطريق: مفيش إير
   await afterSplash(page);
   await expect.poll(async () => (await keys()).some((k) => k.startsWith('dash-profit:'))).toBe(true);
 
+  // تبويب تاني مفتوح وليه رد في الطريق: الخروج من الأول بيقفل عليه هو كمان
+  const other = await page.context().newPage();
+  await prefs(other, info);
+  let asked = false;
+  await other.route('**/rest/v1/rpc/financial_position', async (r) => {
+    asked = true;
+    await leaving;
+    await new Promise((ok) => setTimeout(ok, 6000));
+    await r.fulfill({ json: { revenue: 22_200, profit: 2_220 } }).catch(() => undefined);
+    late++;
+  });
+  await other.goto('/#/');
+  await expect.poll(() => asked).toBe(true);
+
   slow = true;
   await page.reload();
   await afterSplash(page);
@@ -136,7 +154,7 @@ test('الخروج ورد الفلوس لسه في الطريق: مفيش إير
     await page.getByRole('dialog').getByRole('button', { name: 'خروج' }).click();
   }
   await expect(page.getByRole('heading', { name: 'تسجيل الدخول' })).toBeVisible({ timeout: 20_000 });
-  await expect.poll(() => late).toBeGreaterThan(0);
+  await expect.poll(() => late, { timeout: 20_000 }).toBeGreaterThan(1);
   await page.waitForTimeout(500);
   expect(await keys()).toEqual([]);
 });
