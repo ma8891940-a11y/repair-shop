@@ -32,9 +32,9 @@
 - **الترقية:** `npm run test:upgrade` (حالات محددة: `UPGRADE_CASES="0 28 57" npm run test:upgrade`).
 - **لو Docker مش موجود:** شغّل الوحدة وtypecheck وlint (وtest:db لو PostgreSQL 16 متثبّت)، واكتب صريح إن e2e ما اتشغّلش.
 - **e2e (Playwright):**
-  1. Supabase محلي: `npx supabase start` (Docker)، وطبّق `supabase/setup_all.sql` على قاعدة `postgres` في `127.0.0.1:54322`.
+  1. Supabase محلي: `npx supabase start` (Docker)، وطبّق `supabase/setup_all.sql` على قاعدة `postgres` في `127.0.0.1:24322`.
      - لـ 2FA: في `supabase/config.toml` المحلي `[auth.mfa.totp] enroll_enabled = true` و`verify_enabled = true`.
-  2. `E2E_SUPABASE_URL=http://127.0.0.1:54321 E2E_SUPABASE_ANON_KEY=<anon key من supabase status> npm run test:e2e -- --trace off`
+  2. `E2E_SUPABASE_URL=http://127.0.0.1:24321 E2E_SUPABASE_ANON_KEY=<anon key من supabase status> npm run test:e2e -- --trace off`
   3. ملف واحد أو مشروع واحد: `... npx playwright test tests/e2e/<file>.spec.ts --project=desktop-dark`.
   - المشاريع: `desktop-dark` و`desktop-light` و`mobile-dark` و`mobile-light`.
   - ما تشغّلش اختبارات تقيلة (test:db أو e2e) بالتوازي مع الاختبار الكامل: الضغط على الجهاز بيعمل فشل وهمي في اختبارات التوقيت.
