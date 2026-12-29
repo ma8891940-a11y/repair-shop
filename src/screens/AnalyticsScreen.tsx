@@ -44,7 +44,7 @@ export function AnalyticsScreen() {
   const owner = profile.role === 'owner';
   const { grant } = usePerms();
   const full = grant('private_finance');
-  // من غير صلاحية المالية القيود مقفولة، فمش هنعرف الفترة سليمة ولا لأ: الهامش ما بيتقيّمش
+  // من غير صلاحية المالية القيود مقفولة، فمش هنعرف الفترة سليمة ولا لأ: اللي محسوب من الإيراد ما بيتقيّمش
   const books = grant('finance');
   const { period, range, set } = usePeriod();
   const [metric, setMetric] = useState<Metric>('revenue');
@@ -159,7 +159,7 @@ export function AnalyticsScreen() {
           <div className="mt-4 grid gap-3 lg:grid-cols-2">
             {rows.map((k) => {
               const prev = data.prev.get(k.branch_id) ?? null;
-              const list = insights(k, data.all, prev, { top: rows.length > 1 && k.branch_id === top, skipMargin: !books || data.crossPeriod });
+              const list = insights(k, data.all, prev, { top: rows.length > 1 && k.branch_id === top, skipRevenue: !books || data.crossPeriod });
               return (
                 <Panel key={k.branch_id} className="p-3" data-testid="an-branch">
                   <div className="mb-2 flex items-center gap-2">

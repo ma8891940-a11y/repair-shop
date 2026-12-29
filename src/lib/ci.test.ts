@@ -10,7 +10,7 @@ describe('PR توثيق بس', () => {
     expect(docsOnly(['docs/WORKBOARD.md', 'docs/spec.pdf', 'README.md', '.claude/agents/qa-tester.md'])).toBe(true);
   });
   it('أي ملف كود أو SQL أو CI أو من غير ملفات = مش توثيق، فـ e2e يشتغل', () => {
-    for (const f of ['src/App.tsx', 'supabase/seed_demo.sql', '.github/workflows/quality.yml', 'package.json', 'src/docs/a.ts', '"docs/\\330.md"'])
+    for (const f of ['src/App.tsx', 'supabase/seed_demo.sql', '.github/workflows/quality.yml', 'package.json', 'src/docs/a.ts', 'docs/a.ts', 'src/x.md', 'public/x.md', '"docs/\\330.md"'])
       expect(docsOnly(['docs/WORKBOARD.md', f]), f).toBe(false);
     expect(docsOnly([])).toBe(false);
   });
@@ -29,6 +29,11 @@ describe('quality.yml', () => {
     expect(yml).toContain("group: quality-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}");
   });
   it('e2e بيتخطى في حالة واحدة بس: التوثيق', () => {
-    expect(job('e2e').match(/^ {4}if: .*$/gm)).toEqual(["    if: ${{ needs.changes.outputs.docs_only != 'true' }}"]);
+    expect(job('e2e').match(/^ {4}if: .*$/gm)).toEqual(["    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}"]);
+    expect(job('changes')).toContain('docs_only="$(git diff --no-renames --name-only HEAD^1 HEAD | node scripts/docs-only.mjs)"');
+  });
+  it('مفيش خطوة فشلها بيتبلع، وchecks وdb ما بيتخطوش غير في التشغيل اليدوي لملفات معيّنة', () => {
+    expect(yml).not.toContain('continue-on-error');
+    for (const j of ['checks', 'db']) expect(job(j).match(/^ {4}if: .*$/gm), j).toEqual(['    if: ${{ !inputs.specs }}']);
   });
 });

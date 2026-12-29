@@ -93,20 +93,21 @@ export interface Insight {
   params: Record<string, string | number>;
 }
 
-/** أقل إيراد (بالقروش) يتحسب منه هامش له معنى: 5,000 ج. تحته عملية واحدة بتقلب النسبة */
-export const MARGIN_MIN_REVENUE = 500_000;
+/** أقل إيراد (بالقروش) يتحسب منه هامش أو نسبة مصروفات لهم معنى: 5,000 ج. تحته عملية واحدة بتقلب النسبة */
+export const RATIO_MIN_REVENUE = 500_000;
 
 /**
  * نقاط القوة والضعف لفرع مقارنة بالمحل كله (والفترة اللي فاتت).
- * skipMargin: الفترة فيها عكس قيود من قبلها، فالهامش مش بتاعها وما بيتحسبش.
+ * skipRevenue: الفترة فيها عكس قيود من قبلها، فإيرادها مش بتاعها لوحدها: كل حاجة محسوبة منه (الهامش، ونسبة المصروفات، والنمو) ما بتتحسبش.
  * pct = نسبة مئوية صحيحة جاهزة للعرض. الحدود: 5 نقط في الهامش والمصروفات والمرتجعات، و25% في مدة الإصلاح، و10% في نمو الإيرادات.
  */
-export function insights(k: Kpi, all: Kpi, prev?: Kpi | null, opts: { top?: boolean; skipMargin?: boolean } = {}): Insight[] {
+export function insights(k: Kpi, all: Kpi, prev?: Kpi | null, opts: { top?: boolean; skipRevenue?: boolean } = {}): Insight[] {
   const out: Insight[] = [];
   const pts = (x: number) => Math.round(Math.abs(x) / 100);
   if (k.revenue <= 0 && k.devices_in === 0) return [{ kind: 'weakness', key: 'noActivity', params: {} }];
   if (opts.top) out.push({ kind: 'strength', key: 'topRevenue', params: {} });
-  if (!opts.skipMargin && Math.min(k.revenue, all.revenue) >= MARGIN_MIN_REVENUE && k.margin != null && all.margin != null) {
+  const ratios = !opts.skipRevenue && Math.min(k.revenue, all.revenue) >= RATIO_MIN_REVENUE;
+  if (ratios && k.margin != null && all.margin != null) {
     const d = k.margin - all.margin;
     if (d <= -500) {
       // السبب: تكلفة البضاعة ولا المصروفات (اللي زايد عن المتوسط أكتر)
@@ -115,7 +116,7 @@ export function insights(k: Kpi, all: Kpi, prev?: Kpi | null, opts: { top?: bool
       out.push({ kind: 'weakness', key: cogsGap >= opexGap ? 'marginLowCogs' : 'marginLowOpex', params: { pct: pts(d) } });
     } else if (d >= 500) out.push({ kind: 'strength', key: 'marginHigh', params: { pct: pts(d) } });
   }
-  if (k.expenseRatio != null && all.expenseRatio != null && k.expenseRatio - all.expenseRatio >= 500) out.push({ kind: 'weakness', key: 'expensesHigh', params: { pct: pts(k.expenseRatio) } });
+  if (ratios && k.expenseRatio != null && all.expenseRatio != null && k.expenseRatio - all.expenseRatio >= 500) out.push({ kind: 'weakness', key: 'expensesHigh', params: { pct: pts(k.expenseRatio) } });
   if (k.avgRepair != null && all.avgRepair != null && all.avgRepair > 0) {
     const r = Math.round(((k.avgRepair - all.avgRepair) * 100) / all.avgRepair);
     if (r >= 25) out.push({ kind: 'weakness', key: 'repairSlow', params: { pct: r } });
@@ -124,7 +125,7 @@ export function insights(k: Kpi, all: Kpi, prev?: Kpi | null, opts: { top?: bool
   if (k.returnRate != null && k.returnRate - (all.returnRate ?? 0) >= 500) out.push({ kind: 'weakness', key: 'returnsHigh', params: { pct: pts(k.returnRate) } });
   if (k.staleShare != null && k.staleShare >= 3000) out.push({ kind: 'weakness', key: 'staleStock', params: { pct: pts(k.staleShare), n: k.stale_items } });
   if (k.receivables_60 > 0) out.push({ kind: 'weakness', key: 'oldDebts', params: { amount: k.receivables_60 } });
-  if (prev) {
+  if (prev && !opts.skipRevenue) {
     const c = change(k.revenue, prev.revenue);
     if (c != null && c >= 1000) out.push({ kind: 'strength', key: 'growth', params: { pct: pts(c) } });
     else if (c != null && c <= -1000) out.push({ kind: 'weakness', key: 'decline', params: { pct: pts(c) } });

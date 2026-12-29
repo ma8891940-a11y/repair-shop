@@ -43,12 +43,22 @@ describe('مؤشرات أداء الفروع (حساب يدوي)', () => {
     expect(insights(derive(raw({})), t)).toEqual([{ kind: 'weakness', key: 'noActivity', params: {} }]);
   });
   const margins = (l: { key: string }[]) => l.map((i) => i.key).filter((x) => x.startsWith('margin'));
-  it('فترة فيها عكس قيود من قبلها: الهامش ما بيتحسبش قوة ولا ضعف، والباقي زي ما هو', () => {
+  it('فترة فيها عكس قيود من قبلها: كل اللي محسوب من الإيراد ما بيتحسبش، والباقي زي ما هو', () => {
     const t = total([a, b]);
     expect(margins(insights(derive(a), t))).toEqual(['marginHigh']);
-    expect(margins(insights(derive(a), t, null, { skipMargin: true }))).toEqual([]);
-    expect(margins(insights(derive(b), t, null, { skipMargin: true }))).toEqual([]);
-    expect(insights(derive(b), t, null, { skipMargin: true }).map((i) => i.key)).toEqual(insights(derive(b), t).map((i) => i.key).filter((x) => !x.startsWith('margin')));
+    for (const x of [a, b]) {
+      const rest = insights(derive(x), t).filter((i) => !/^margin|^expensesHigh$/.test(i.key));
+      expect(insights(derive(x), t, null, { skipRevenue: true })).toEqual(rest);
+    }
+    // فرعين زي بعض: إيراد 10,000 ومصروفات 1,000. واحد منهم اتعكس عنده 8,000 من شهر فات، فالإيراد المتبقي 2,000
+    const clean = raw({ branch_id: 'x', revenue: 1_000_000, opex: 100_000, devices_in: 1 });
+    const cut = raw({ branch_id: 'y', revenue: 200_000, opex: 100_000, devices_in: 1 });
+    const big = raw({ branch_id: 'y', revenue: 600_000, opex: 400_000, devices_in: 1 });
+    const keys = (k: typeof cut, skipRevenue: boolean) => insights(derive(k), total([clean, k]), derive(clean), { skipRevenue }).map((i) => i.key);
+    expect(keys(big, false)).toEqual(['marginLowOpex', 'expensesHigh', 'decline']);
+    expect(keys(big, true)).toEqual([]);
+    expect(keys(cut, false)).toEqual(['decline']); // تحت حد الـ 5,000: النسب ما بتتحسبش أصلًا
+    expect(keys(cut, true)).toEqual([]);
   });
   it('إيراد أقل من الحد: الهامش ما بيتحسبش، سواء إيراد الفرع أو المحل كله', () => {
     const t = total([a, b]);

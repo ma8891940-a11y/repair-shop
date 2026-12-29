@@ -37,7 +37,7 @@ env:
   SUPABASE_CLI: supabase@3.2.0
 
 jobs:
-  # PR كل ملفاته توثيق؟ (docs/، وأي .md، ومنهم وكلاء .claude/agents). أي شك (مفيش ملفات، أو اسم غريب) = مش توثيق
+  # PR كل ملفاته توثيق؟ (أي .md بره الكود، وصور وPDF في docs/). أي شك (مفيش ملفات، أو اسم غريب) = مش توثيق
   changes:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -95,7 +95,8 @@ jobs:
 
   e2e:
     needs: changes
-    if: ${{ needs.changes.outputs.docs_only != 'true' }}
+    # لو changes نفسها وقعت: e2e يشتغل برضه، ما يتخطاش
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
