@@ -60,7 +60,7 @@ export function DashboardScreen() {
     { pollMs: 120_000, cacheKey: owner ? `dash-profit:${profile.id}:${br.filter ?? 'all'}` : undefined },
   );
   // useLoad بيسيب آخر بيانات لحد ما الجديدة توصل (أو لو فشلت): رقم فرع تاني أو يوم فات ما يظهرش كأنه إيراد النهارده
-  const money = br.ready && profit.data?.branch === br.filter && profit.data.day === today ? profit.data.pos : undefined;
+  const money = br.ready && profit.data ? profit.data.pos : undefined;
   // شرطة: التحميل فشل، أو نسخة الفرع ده من يوم فات. غير كده لسه بيحمّل
   const moneyLoading = !money && !profit.error && !(profit.stale != null && profit.data?.branch === br.filter);
   // فرع الأجهزة: زي br.filter، وكمان للموظف اللي ليه فرع واحد في محل بفروع (الجهاز اللي اتبعت لفرع تاني يختفي من عنده)

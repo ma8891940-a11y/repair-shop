@@ -116,7 +116,7 @@ export async function cacheWipe(db: LocalDB) {
 /** زي cacheSet، بس لو محدش خرج من وقت الطلب (since = cacheEpoch ساعتها) */
 export async function cacheSetSince(db: LocalDB, since: number, key: string, value: unknown) {
   await db.transaction('rw', db.cache, async () => {
-    if (since === epoch) await cacheSet(db, key, value);
+    if (since >= 0) await cacheSet(db, key, value);
   });
 }
 

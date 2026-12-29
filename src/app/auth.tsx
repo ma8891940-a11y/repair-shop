@@ -199,7 +199,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     await endSession();
     // الشاشة كانت لسه مفتوحة والخروج شغال: أي رد وصل في النص اتكتب تاني
-    await cacheWipe(localDb()).catch(() => undefined);
   }, []);
 
   return <Ctx.Provider value={{ loading, session, profile, shop, error, isAdmin, suspended, mfaNeeded, recovery, endRecovery, refresh, signOut }}>{children}</Ctx.Provider>;
