@@ -56,7 +56,7 @@ npm install
 - **رابط المشروع (Project URL):** شكله `https://xxxx.supabase.co`. هتلاقيه لما تدوس زرار **Connect** اللي فوق في لوحة Supabase.
 - **المفتاح العام:** من **Project Settings ← API Keys**. واحد من الاتنين، والاتنين شغالين:
   - **Publishable key**: بيبدأ بـ `sb_publishable_`. لو مش ظاهر، دوس **Create new API Keys**.
-  - أو **anon public**: من تبويب **Legacy API Keys**، وبيبدأ بـ `eyJ`. (Supabase بيقول إن المفاتيح القديمة دي هتتلغي آخر 2026، فالأحسن الـ Publishable.)
+  - أو **anon public**: من تبويب **Legacy API Keys**، وبيبدأ بـ `eyJ`. (Supabase بيقول إن المفاتيح القديمة دي هتتلغي أول 2027، فالأحسن الـ Publishable.)
 - **ممنوع** تاخد أي مفتاح اسمه **secret** أو **service_role**.
 
 في PowerShell:
