@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { addCapital, afterSplash, noHorizontalScroll, prefs, quickIntake, registerShop, uniq, fillField, pickItem } from './helpers';
+import { addCapital, afterSplash, noHorizontalScroll, prefs, quickIntake, registerShop, saveWaitsForBoxes, uniq, fillField, pickItem } from './helpers';
 
 // البند 3: المخزون قسم مستقل بحساباته
 test('المخزون: استيراد Excel ← شراء ← هالك ← مرتجع مورد ← بيع ومرتجع عميل ← باركود وبحث ← حركة الصنف ← تعديل جماعي ← حسابات المخزون ← قطعة يدوية', async ({ page }, info) => {
@@ -70,9 +70,17 @@ test('المخزون: استيراد Excel ← شراء ← هالك ← مرت�
   await fillField(dlg.getByLabel('الكمية'), '3');
   await dlg.getByRole('button', { name: 'سجّل' }).click();
   await expect(page.getByText('اتسجل البيع')).toBeVisible();
-  await page.getByTestId('op-sale_return').click();
   dlg = page.getByRole('dialog');
-  await dlg.getByTestId('ret-noInvoice').click();
+  await saveWaitsForBoxes(
+    page,
+    async () => {
+      await page.reload();
+      await afterSplash(page);
+      await page.getByTestId('op-sale_return').click();
+      await dlg.getByTestId('ret-noInvoice').click();
+    },
+    dlg.getByTestId('invop-submit'),
+  );
   await pickItem(dlg, 'جراب شفاف', { qty: 5 });
   await fillField(dlg.getByLabel('المبلغ اللي هيرجع للعميل'), '50');
   await fillField(dlg.getByLabel('السبب'), 'غيّر رأيه');

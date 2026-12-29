@@ -8,14 +8,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 PGBIN="$(dirname "$(command -v pg_ctl 2>/dev/null || ls /usr/lib/postgresql/*/bin/pg_ctl | tail -1)")"
 DIR="$(mktemp -d)"
-PORT="${PGPORT_UPGRADE:-54330}"
+PORT="${PGPORT_UPGRADE:-24330}"
 RUN_AS=()
 if [ "$(id -u)" = "0" ]; then chown postgres "$DIR"; RUN_AS=(sudo -u postgres); command -v sudo >/dev/null || RUN_AS=(su postgres -s /bin/bash -c); fi
 run() { if [ "${RUN_AS[0]:-}" = "su" ]; then "${RUN_AS[@]}" "$*"; else "${RUN_AS[@]}" "$@"; fi; }
 cleanup() { run "$PGBIN/pg_ctl" -D "$DIR/data" stop -m fast >/dev/null 2>&1 || true; rm -rf "$DIR"; }
 trap cleanup EXIT
 run "$PGBIN/initdb" -D "$DIR/data" -U postgres --auth=trust -E UTF8 >/dev/null
-run "$PGBIN/pg_ctl" -D "$DIR/data" -o "-p $PORT -k $DIR -c listen_addresses=127.0.0.1" -l "$DIR/log" start -w >/dev/null
+run "$PGBIN/pg_ctl" -D "$DIR/data" -o "-p $PORT -k $DIR -c listen_addresses=127.0.0.1" -l "$DIR/log" start -w >/dev/null || { echo "PostgreSQL ما قامش على البورت $PORT. السجل:"; run cat "$DIR/log"; exit 1; }
 P="postgres://postgres@127.0.0.1:$PORT"
 psql -q -v ON_ERROR_STOP=1 "$P/postgres" -c "create database tpl"
 psql -q -v ON_ERROR_STOP=1 "$P/tpl" -f tests/db/supabase-stub.sql >/dev/null 2>&1
