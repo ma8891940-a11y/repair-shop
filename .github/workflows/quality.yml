@@ -92,6 +92,9 @@ jobs:
       - name: Supabase محلي
         shell: bash
         run: |
+          # بورتات Supabase المحلي (54321-54327) جوه المدى اللي Linux بيوزّعه على أي اتصال خارج، فكان أحيانًا اتصال npm أو docker
+          # بياخد واحد منها والحاوية ما تقومش ("address already in use"). الحجز بيمنع التوزيع التلقائي منها
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54330
           # supabase start بيطبّق كل ملفات supabase/migrations بالترتيب لوحده (نفس محتوى setup_all.sql)
           npx -y $SUPABASE_CLI start -x studio,imgproxy,logflare,vector,supavisor,postgres-meta
           # الملفات اتطبّقت فعلًا (لو لأ، الخطوة بتفشل هنا مش بعدين بأخطاء مش مفهومة)
