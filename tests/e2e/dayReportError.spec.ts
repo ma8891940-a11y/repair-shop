@@ -36,7 +36,10 @@ test('تقرير اليوم: فشل التحميل بيظهر برسالة وز�
   await expect(page.getByText('تقرير اليوم ما اتحمّلش')).toBeVisible({ timeout: 3000 });
 
   // الإعادة وهي لسه فاشلة: نفس الرسالة. وبعد ما تنجح: التقرير بيظهر وبيتطبع مرة واحدة
+  // الرسالة بتفضل ظاهرة والإعادة شغالة، فنستنى رد الإعادة نفسها قبل ما الشبكة ترجع (من غيره الإعادة دي ممكن تنجح والزرار يختفي)
+  const refused = page.waitForResponse((r) => r.url().includes('/rpc/day_cash_report') && r.status() === 500);
   await page.getByRole('button', { name: 'حاول تاني' }).click();
+  await refused;
   await expect(page.getByText('تقرير اليوم ما اتحمّلش')).toBeVisible();
   await page.unroute(CASH);
   await page.getByRole('button', { name: 'حاول تاني' }).click();

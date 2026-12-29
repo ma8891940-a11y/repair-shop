@@ -168,6 +168,11 @@ d('استرجاع النسخة الاحتياطية لمحل جديد فاضي',
     await as(A.o, `select pay_salary($1, $2, $3, 250000)`, [id(), R, cash]);
     const wrong = (await as(A.o, `select record_expense($1, $2, $3, 12345, 'غلط') e`, [id(), acc.exp_electricity, cash])).rows[0].e;
     await as(A.o, `select reverse_entry($1, 'اتسجل بالغلط')`, [wrong]);
+    // 0109: شيك اتصرف واتفك قفله: القيد العكسي بتاعه جوه النسخة ولازم يرجع
+    const chq = id();
+    await as(A.o, `select cheque_receive($1, $2, '900100', null, '2030-01-15', 5000)`, [chq, cust[1]]);
+    await as(A.o, `select cheque_clear($1, $2, $3)`, [id(), chq, bank]);
+    await as(A.o, `select cheque_unclear($1, $2, 'اتصرف بالغلط')`, [id(), chq]);
     // تقفيل الدرج بعجز 10 جنيه
     const exp = Number((await as(A.o, `select close_drawer($1, $2, 0) r`, [id(), wallet])).rows[0].r.expected);
     expect(exp).toBe(90000);
@@ -248,7 +253,7 @@ d('استرجاع النسخة الاحتياطية لمحل جديد فاضي',
     expect((await as(null, `select shop_name from get_tracking(p_token => $1)`, [tokB])).rows[0].shop_name).toBe(`محل أصلي ${tag}`);
     // القيود الجديدة بعد الاسترجاع شغالة عادي والدفتر متوازن
     const cashB = (await admin(`select id from accounts where shop_id = $1 and code = 'cash_cash'`, [B.s])).rows[0].id;
-    await as(B.o, `select record_payment($1, $2, $3, 10000)`, [id(), c, cashB]);
+    await as(B.o, `select record_payment($1, $2, $3, 10000, p_allow_overpay => true)`, [id(), c, cashB]);
     expect(Number((await admin(`select count(*) n from (select entry_id from journal_lines where shop_id = $1 group by entry_id having sum(debit) <> sum(credit)) x`, [B.s])).rows[0].n)).toBe(0);
     // المحل الأصلي زي ما هو بالظبط
     expect(await numbers(A.o, A.s)).toEqual(before);

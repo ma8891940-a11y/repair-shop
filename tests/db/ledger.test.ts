@@ -326,8 +326,8 @@ d('المرحلة 3: الدفتر المحاسبي', () => {
     ).rejects.toThrow(/E_UNBALANCED/);
     // نفس العملية لو اتبعتت مرتين (من الطابور بدون نت) بتتسجل مرة واحدة
     const pid = id();
-    await as(rec, `select record_payment($1, $2, $3, 1000)`, [pid, c1, cash]);
-    await as(rec, `select record_payment($1, $2, $3, 1000)`, [pid, c1, cash]);
+    await as(rec, `select record_payment($1, $2, $3, 1000, p_allow_overpay => true)`, [pid, c1, cash]);
+    await as(rec, `select record_payment($1, $2, $3, 1000, p_allow_overpay => true)`, [pid, c1, cash]);
     expect((await admin(`select count(*)::int n from payments where id = $1`, [pid])).rows[0].n).toBe(1);
     const c1n = await count();
     expect(Number(c1n.e)).toBe(Number(c0.e) + 1);

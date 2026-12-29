@@ -35,6 +35,7 @@ describe('رسايل الوردية (0104)', () => {
     expect(l).toContain('«كاش الدرج»');
     expect(l).toContain('5,000');
     expect(errorMessage({ message: 'E_SHIFT_CLOSED' })).toContain('اتقفلت قبل كده');
+    expect(errorMessage({ message: 'E_CLOSING_LATE_PAYMENT' })).toContain('في دفعة متأخرة بتاخد من زيادة القفلة دي');
   });
 });
 
@@ -42,5 +43,16 @@ describe('اسم الخزنة الأساسية', () => {
   it('كاش الدرج (من الكود) من غير تكرار "كاش"', async () => {
     await i18n.changeLanguage('ar');
     expect(errorMessage({ message: 'E_DRAWER_NEGATIVE:5000:cash_cash:cash:' })).toContain('«كاش الدرج»');
+  });
+});
+
+describe('الدفعة الزيادة (0109)', () => {
+  it('السقف في الرسالة بالعربي والإنجليزي', async () => {
+    await i18n.changeLanguage('en');
+    expect(errorMessage({ message: 'E_OVERPAY:12345' })).toContain('123.45');
+    await i18n.changeLanguage('ar');
+    const m = errorMessage({ message: 'E_OVERPAY:500000' });
+    expect(m).toContain('(5,000)');
+    expect(m).toContain('تسجيل الزيادة كرصيد للعميل');
   });
 });

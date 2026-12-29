@@ -23,7 +23,7 @@ test('تقرير اليوم على الموبايل: جدول التحصيل م�
   const [cust, srv] = [randomUUID(), randomUUID()];
   await db.query(`insert into customers(id, shop_id, name, phone) values ($1, $2, 'عميل التقرير', '01055558888')`, [cust, shop]);
   await db.query(`insert into items(id, shop_id, kind, name, sale_price) values ($1, $2, 'service', 'خدمة التقرير', 1000)`, [srv, shop]);
-  for (const a of [250000, 50000]) await db.query(`select record_payment($1, $2, $3, $4)`, [randomUUID(), cust, cash, a]);
+  for (const a of [250000, 50000]) await db.query(`select record_payment($1, $2, $3, $4, p_allow_overpay => true)`, [randomUUID(), cust, cash, a]);
   for (const p of [60000, 15025]) await db.query(`select record_sale($1, $2::jsonb, $3)`, [randomUUID(), JSON.stringify([{ item: srv, qty: 1, price: p }]), cash]);
   await db.end();
 

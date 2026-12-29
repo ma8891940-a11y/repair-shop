@@ -29,7 +29,7 @@ import { Kbd } from '../ui/Kbd';
 import { LineIcon } from '../ui/fx/LineIcon';
 import { QuickCheck } from '../ui/QuickCheck';
 import { ProofPicker, useProofBlocked, type ProofHandle } from '../ui/ProofPicker';
-import { EMPTY_PROOF, proofColumns, proofReady, useProofCaps, type ProofValue } from '../app/proof';
+import { EMPTY_PROOF, proofColumns, proofReady, queuedProof, useProofCaps, type ProofValue } from '../app/proof';
 import { PhoneUploadQR } from '../app/PhoneUploadQR';
 import { useDeviceTemplate } from '../app/checkTemplates';
 import { getBranchHeader } from '../lib/branchHeader';
@@ -270,7 +270,7 @@ export function IntakeScreen() {
       lock: lockType !== 'none' && lockValue.trim() ? { p_kind: lockType, p_value: lockValue.trim() } : null,
     };
     const saveOffline = async () => {
-      await sync.queue('intake', id, payload);
+      await sync.queue('intake', id, { ...payload, device: { ...payload.device, ...queuedProof('intake', proof) } });
       for (const p of photos) {
         const pid = crypto.randomUUID();
         await localDb().blobs.put({ id: pid, deviceId: id, shopId: profile.shop_id, blob: p.file, createdAt: Date.now() });

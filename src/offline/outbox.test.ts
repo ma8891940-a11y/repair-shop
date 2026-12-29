@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { LocalDB, cacheGet, cacheSet, enqueue, failedItems, flush, isDuplicate, isNetworkError, pendingCount, retryFailed, type OutboxItem, type RunResult } from './outbox';
+import { LocalDB, approveOverpay, cacheGet, cacheSet, enqueue, failedItems, flush, isDuplicate, isNetworkError, pendingCount, retryFailed, type OutboxItem, type RunResult } from './outbox';
 
 let db: LocalDB;
 let n = 0;
@@ -70,6 +70,41 @@ describe('طابور العمليات بدون نت (outbox)', () => {
     expect(f.map((x) => [x.id, x.lastError])).toEqual([['x', 'E_BAD_AMOUNT']]);
     expect(await retryFailed(db)).toBe(1);
     expect(await pendingCount(db)).toBe(1);
+  });
+
+  it('دفعة اترفضت عشان أكبر من المستحق: الموافقة بترجّعها بنفس الرقم والبيانات + p_allow_overpay، ومرة واحدة بس', async () => {
+    const pay = { p_id: 'x', p_customer: 'c', p_cashbox: 'b', p_device: null, p_amount: 5000, p_note: null };
+    await enqueue(db, 'payment', 'x', pay, 1000, 'branch-a');
+    await enqueue(db, 'payment', 'y', { ...pay, p_id: 'y' });
+    const posted = new Set<string>();
+    const calls: OutboxItem[] = [];
+    const run = async (i: OutboxItem): Promise<RunResult> => {
+      calls.push(i);
+      if (i.payload.p_allow_overpay !== true) return { ok: false, network: false, error: 'E_OVERPAY:2000' };
+      posted.add(i.payload.p_id as string);
+      return { ok: true };
+    };
+    await flush(db, run);
+    // الإعادة العادية من غير موافقة بتترفض تاني، وما بتضيفش الموافقة لوحدها
+    await retryFailed(db);
+    expect(await flush(db, run)).toMatchObject({ sent: 0, failed: 2 });
+    calls.length = 0;
+    expect(await Promise.all([approveOverpay(db, 'x'), approveOverpay(db, 'x')])).toEqual([true, false]);
+    expect(await flush(db, run)).toEqual({ sent: 1, failed: 0, stopped: false });
+    expect(calls.map((i) => [i.id, i.branch, i.payload])).toEqual([['x', 'branch-a', { ...pay, p_allow_overpay: true }]]);
+    expect([...posted]).toEqual(['x']);
+    // التانية لسه مستنية قرار لوحدها
+    expect((await failedItems(db)).map((i) => i.id)).toEqual(['y']);
+    expect(await approveOverpay(db, 'x')).toBe(false);
+  });
+
+  it('الموافقة على الزيادة للدفعة المرفوضة بسبب E_OVERPAY بس', async () => {
+    await enqueue(db, 'payment', 'p', { p_id: 'p' });
+    expect(await approveOverpay(db, 'p')).toBe(false); // لسه مستنية
+    await flush(db, async () => ({ ok: false, network: false, error: 'E_FORBIDDEN' }));
+    expect(await approveOverpay(db, 'p')).toBe(false);
+    expect((await db.outbox.get('p'))?.payload).toEqual({ p_id: 'p' });
+    expect(await approveOverpay(db, 'missing')).toBe(false);
   });
 
   it('أي خطأ غير متوقع بيتعامل كمشكلة شبكة (مفيش عملية بتضيع)', async () => {

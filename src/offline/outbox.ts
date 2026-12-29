@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import { overpayCap } from '../lib/errors';
 
 /**
  * التخزين على الجهاز (IndexedDB عن طريق Dexie):
@@ -92,6 +93,16 @@ export async function retryFailed(db: LocalDB): Promise<number> {
   const f = await failedItems(db);
   await Promise.all(f.map((x) => db.outbox.update(x.id, { status: 'pending' })));
   return f.length;
+}
+
+/** 0109: موافقة المستخدم على تسجيل زيادة دفعة مرفوضة كرصيد: نفس العملية بنفس p_id، فما تتسجلش مرتين. false = مفيش حاجة تتوافق عليها (اتبعتت، أو دوسة تانية) */
+export async function approveOverpay(db: LocalDB, id: string): Promise<boolean> {
+  return db.transaction('rw', db.outbox, async () => {
+    const x = await db.outbox.get(id);
+    if (x?.kind !== 'payment' || x.status !== 'failed' || overpayCap(x.lastError) == null) return false;
+    await db.outbox.update(id, { status: 'pending', payload: { ...x.payload, p_allow_overpay: true } });
+    return true;
+  });
 }
 
 export async function cacheSet(db: LocalDB, key: string, value: unknown, now = Date.now()) {
