@@ -24,7 +24,7 @@ cd repair-shop
 ```bash
 npm install
 ```
-> لو الكود عندك من قبل: ادخل الفولدر واكتب `git checkout main` وبعدها `git pull`. **الفرع الوحيد للشغل هو `main`.**
+> لو الكود عندك من قبل: ادخل الفولدر واكتب `git checkout main` وبعدها `git pull`. `main` هو النسخة اللي على الموقع، والشغل الجديد على `next`.
 
 ### 2) اعمل مشروع Supabase جديد وجهّز قاعدة البيانات
 1. ادخل https://supabase.com/dashboard ← **New project** (أي اسم، واحفظ كلمة سر قاعدة البيانات عندك).

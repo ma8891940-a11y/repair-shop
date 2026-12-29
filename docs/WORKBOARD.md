@@ -1,34 +1,34 @@
 # WORKBOARD
-This board tracks work for the Gawalak app. The owner reviews changes through pull requests.
+Feature details and history for the Gawalak app. **Since 29 Dec 2026 the task table is `docs/PROGRAM.md`** (who, status, evidence) and the rules are in `CLAUDE.md`. Use this board for what each feature needs and what was already built; where they disagree, those two win.
+Every migration up to 0110 is listed in the production `app_migrations` table (owner's query, 29 Dec 2026). No SQL is waiting to be run.
 
-## Current order (22 Dec 2026)
-The owner's instruction file of 22 Dec 2026 is the source of the order. Where it disagrees with the lists below, the instruction file wins. One step = one branch = one PR; the advisor merges on the owner's behalf (see Rules).
-State (24 Dec 2026): no open pull requests, before the item 5 PR and this board update were opened. The last merge is #111 (c6ad688, CLAUDE.md rules only).
+## Order of 22 Dec 2026, with the real status
+State on 29 Dec 2026 (main e5fe09c). The items that are not started are scheduled in the phases of `docs/PROGRAM.md`.
 
 1. Board back in line with reality (docs only). Done in #97 (ffc5b71).
 2. Overpayment and one money definition. Customer balance split (point 4, owner decision 22 Dec): migration 0093 customer_money (read only) + statement, balances and dashboard alert; claude/customer-balance. Done in #99 (c910a8e) and #100 (555cdb9).
 3. The paper the customer takes (receipt: paid, remaining, pickup date). claude/intake-receipt. Done in #101 (41df923), with #103 (7289cc8), #107 (af745e0) and #108 (dea8340) on top.
 4. The drawer can never go below zero. claude/drawer-nonnegative. Done in #104 (fc0e4d9), with #106 (083ac44) and #109 (af50345) on top.
-5. Today's revenue comes from the ledger. In progress in its own PR (claude/revenue-from-ledger).
-6. Remove the AI assistant, the videos and the community. Screens done (#130). Database leftovers: 0102 in its own PR (claude/drop-unused-modules), waiting for the owner's merge, then run supabase/upgrade/upgrade_part_10.sql.
-7. Delivery proof, stage order, IMEI and early cheques. Delivery proof: in its own PR (claude/review-fixes-20261226, #148), migrations 0106 and 0107, waiting for the owner's merge, then run supabase/upgrade/upgrade_part_13.sql and after it upgrade_part_14.sql. Stage order, IMEI and early cheques: not started.
+5. Today's revenue comes from the ledger. Done in #117 (b0b98fa).
+6. Remove the AI assistant, the videos and the community. Done: screens in #130 (e57fe02), tables and functions in #135 (32df28c, SQL 0102), upload to the repair-videos bucket closed in #154 (5799b6a, SQL 0108; videos_read stays so old files can still be read). Left for the owner: delete the deployed "assistant" edge function and its secrets in the Supabase dashboard; whether that was done is not verified.
+7. Delivery proof, stage order, IMEI and early cheques. Delivery proof: done in #148 (15c5843), SQL 0106 and 0107. Stage order, IMEI and early cheques: not started.
     - What changed: intake and delivery each need exactly one proof (typed name, signature on the shop screen, or signature on the customer's own phone by QR), checked by the database; delivery and its proof are saved together; the typed name sits in a locked table technicians cannot read; the route is printed; reception sees "عليه" in the customers list.
-    - Offline intake proof (offline brief 0.1): in its own PR (claude/offline-intake-proof), no SQL. A queued intake always carries its proof route (and the typed name); the sync drops the two proof columns only when the database says they do not exist (PGRST204).
+    - Offline intake proof (offline brief 0.1): done in #152 (853853c), no SQL. A queued intake always carries its proof route (and the typed name); the sync drops the two proof columns only when the database says they do not exist (PGRST204).
 8. Sticker designer: the new default, the reset, and the update prompt.
 9. Phone screens, Arabic text, dates, and the demo checkbox.
 10. The six icons that no part type can use.
 11. Warranty: search, duration, alert, repeat faults.
-12. Finance and shifts, phase one only. In progress in its own PR (claude/cash-shifts, migration 0104): waiting for the owner's merge, then run supabase/upgrade/upgrade_part_11.sql right away.
-    - Financial screen labels: in their own PR (claude/finance-labels, after #148), no SQL. The equation terms are named net assets and net liabilities and marked as shop-wide when a branch is selected; the net worth card is named after the branch; no amounts changed.
-13. The public tracking page: a random token only, and only this ticket's own money. In its own PR (claude/tracking-token), migration 0105, waiting for the owner's merge, then run supabase/upgrade/upgrade_part_12.sql.
+12. Finance and shifts, phase one only. Done in #142 (af8b41b), SQL 0104.
+    - Financial screen labels: done in #150 (eb0989e), no SQL. The equation terms are named net assets and net liabilities and marked as shop-wide when a branch is selected; the net worth card is named after the branch; no amounts changed.
+13. The public tracking page: a random token only, and only this ticket's own money. Done in #145 (687c857), SQL 0105.
     - What changed: order number + last 4 phone digits opens nothing any more; the page shows the status with its dates, the model, and this ticket's total / paid / remaining, never the customer's name, phone, other tickets or overall debt.
-14. Forgotten devices at 30 days, and the roles gap. Forgotten devices: not started. Roles gap: in its own PR (claude/invite-roles, after #148), no SQL.
+14. Forgotten devices at 30 days, and the roles gap. Forgotten devices: not started. Roles gap: done in #149 (0c0b0a9), no SQL.
     - What changed: the invite form offers the five preset roles by their names in the shop, plus marketing manager; a cashier, accountant or branch manager joins with that role directly; the pending invite shows the chosen role.
 15. The deal partner module.
 16. Two extra themes: labni and ramadi.
 17. Profit against cash actually collected, and "حلّل شغلي".
 18. The full test, and the restore test.
-19. A cleared cheque can be unlocked, and overpayment is blocked in the database. Done in #157 (9f7df77), migration 0109; part 16 has been run (reported on 28 Dec 2026).
+19. A cleared cheque can be unlocked, and overpayment is blocked in the database. Done in #157 (9f7df77), SQL 0109.
     - What changed: a cheque cleared by mistake goes back to pending with one reversing entry (cheque_unclear, reason required, owner or a user with the correction permission); the cash box and the balances return to what they were.
     - What changed: record_payment refuses a payment above what is owed (device: final cost minus paid; on account: the customer's debt) unless the user confirms the extra as customer credit, and the confirmation is written to the activity log. A device with no final cost still takes any deposit.
 20. An offline payment rejected as an overpayment can be recorded. Done in #158 (6534ef4), no SQL.
@@ -36,10 +36,7 @@ State (24 Dec 2026): no open pull requests, before the item 5 PR and this board 
     - Owner decision (28 Dec 2026): nobody can discard a rejected payment; it stays in the list until it is recorded.
 
 ## Rules
-- At the start of every session, read this board and work through "Now" in order. One PR per item, never merge.
-- After each item, update its status here in the same PR and summarize what changed.
-- Accounting logic, features, design and WhatsApp flows are decided by the owner's advisor and are listed here; ask the owner only for real customer data, auth settings, secrets, SQL on real data and paid subscriptions.
-- Claude Code never merges. The advisor reviews the PR, confirms the checks are green, and merges on the owner's behalf. The owner still approves every code change before it is written.
+In `CLAUDE.md` (merging, branches, tests, money and security).
 
 ## Roadmap (merged Dec 2, security first; one phase = one PR-sized item)
 
@@ -51,7 +48,7 @@ How to read the tags:
 - [PAID] costs money. Nothing paid is switched on by Claude Code. The owner decides.
 - [SENSITIVE] touches money, roles/permissions, SQL or customer data. Owner reviews the PR before merge, and SQL on real data is run by the owner.
 
-Hard rules for every item below: never merge; never delete data; no secret (Gemini key, Supabase keys, passwords) in code, PR text or chat; the owner puts keys in the dashboards himself; one phase per PR with "what changed" and "how to test" written as a PR comment; real customer data stays out until R1-R4 are done (the current data is demo data).
+Hard rules for every item below: the ones in `CLAUDE.md`. Wherever an older line here says to run SQL right after a merge, or that the owner or the advisor merges, that way of working ended on 29 Dec 2026.
 
 ### R0. Merge what is already open (owner reviews, Claude Code never merges)
 - Status (22 Dec 2026): done. #55 and #81 to #93, #95, #96 are merged; there are no open PRs. #94 was a temporary break-protection check for #93, closed on purpose, never merged.
@@ -287,19 +284,19 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
 14. Ledger revenue: "today's revenue" and profit from the ledger, the same as the daily report (step 5).
 15. Removals: the AI assistant, the videos and the community (step 6).
     - Status: done (#130). Sidebar entries, routes, screens, the assistant settings tab, the assistant panels and the edge function source are gone. Old links open the dashboard (the marketing role has no dashboard, so it opens Settings). Kept because they are local and use no AI: the "?" screen help, intake suggestions from shop history, purchase suggestions, the built-in fault guide.
-    - Database (claude/drop-unused-modules, SQL 0102, owner decision): drops community_posts and community_reports with their rows, for good, and the functions community_feed, community_post, community_report, admin_reports, admin_moderate, add_video, review_video, ai_take, ai_take_area, assistant_info, assistant_settings, assistant_area_roles, has_private_data. Right after the merge, run supabase/upgrade/upgrade_part_10.sql. Kept on purpose: ai_usage, plans.ai_daily and plans.max_videos (read by plan_usage), repair_videos (read by tech_report, plan_usage and the backup) and the repair-videos bucket (the only copy of the uploaded files).
-    - Still open, owner decision: the policies videos_upload and videos_read on the repair-videos bucket still let a signed-in owner or technician upload directly.
-    - Owner: delete the deployed "assistant" edge function and its secrets in the Supabase dashboard; decide whether the marketing role stays.
-    - Marketing role (claude/marketing-role, SQL 0103): it stays, with one job: the marketing reminders list (consented customers, last delivery 180+ days ago) and Settings (appearance). No table access; the server gives it marketing_due, log_marketing_message and reading the message templates only.
+    - Database (claude/drop-unused-modules, SQL 0102, owner decision): drops community_posts and community_reports with their rows, for good, and the functions community_feed, community_post, community_report, admin_reports, admin_moderate, add_video, review_video, ai_take, ai_take_area, assistant_info, assistant_settings, assistant_area_roles, has_private_data. Done in #135 (32df28c). Kept on purpose: ai_usage, plans.ai_daily and plans.max_videos (read by plan_usage), repair_videos (read by tech_report, plan_usage and the backup) and the repair-videos bucket (the only copy of the uploaded files).
+    - Upload to the repair-videos bucket: closed in #154 (5799b6a, SQL 0108), owner decision 27 Dec 2026. videos_read stays.
+    - Owner: delete the deployed "assistant" edge function and its secrets in the Supabase dashboard.
+    - Marketing role (#137, 3726f06, SQL 0103): it stays, with one job: the marketing reminders list (consented customers, last delivery 180+ days ago) and Settings (appearance). No table access; the server gives it marketing_due, log_marketing_message and reading the message templates only.
 16. Tracking-page token: a long random token per ticket, the only way in, and this ticket's own amounts only (step 13).
 17. Deal partner: a partner share per device, from the final cost and price only (step 15).
 18. Themes: labni and ramadi, see R6b (step 16).
 19. Profit vs cash: accounting profit next to cash collected, plus "حلّل شغلي" (step 17).
 20. Warranty module: search, duration per fault type, 21-day alert, repeat-fault counter (step 11).
 21. Shifts phase 1: open and close per payment method, difference with a reason (step 12).
-    - Status: built in claude/cash-shifts (0104). One open shift per cashbox; every movement is tagged with the open shift by the database; cash is refused without a shift (default on, can be switched off); cash limit per cashbox (warning, or block if the shop chooses); closing shows counted, expected and difference before confirming, posts the difference, and prints a summary.
+    - Status: done in #142 (af8b41b), SQL 0104. One open shift per cashbox; every movement is tagged with the open shift by the database; cash is refused without a shift (default on, can be switched off); cash limit per cashbox (warning, or block if the shop chooses); closing shows counted, expected and difference before confirming, posts the difference, and prints a summary.
 22. An offline payment is booked on the day and in the shift it was collected.
-    - Status: in #159 (claude/offline-payment-time), migration 0110; run supabase/upgrade/upgrade_part_17.sql right after the merge. If that shift is already closed it is reported on, not rewritten: its stored figures stay as they are, the payment settles against the closing's overage first and the rest goes into the open drawer, and the shift report shows a "late payments" line. A closing whose overage was used that way cannot be reversed until the late payment is reversed.
+    - Status: done in #159 (e5fe09c), SQL 0110. If that shift is already closed it is reported on, not rewritten: its stored figures stay as they are, the payment settles against the closing's overage first and the rest goes into the open drawer, and the shift report shows a "late payments" line. A closing whose overage was used that way cannot be reversed until the late payment is reversed.
     - Left out: offline sales (record_sale), a separate later PR.
     - Owner decision (28 Dec 2026): editing an old payment books both the correction and its reversal on the payment's own date; the drawer effect stays in the shift open now. A plain reversal is still dated today.
 
