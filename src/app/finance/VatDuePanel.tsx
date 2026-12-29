@@ -95,7 +95,7 @@ function PayVatDialog({ due, onClose, onDone }: { due: number; onClose: () => vo
           <Button variant="ghost" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button variant="primary" loading={busy} needsNet onClick={() => void save()} data-testid="vat-pay-save">
+          <Button variant="primary" loading={busy || boxes.loading} needsNet onClick={() => void save()} data-testid="vat-pay-save">
             {t('vat.pay')}
           </Button>
         </>
