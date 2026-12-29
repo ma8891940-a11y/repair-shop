@@ -17,7 +17,7 @@
 ### إعدادات المشروع الحقيقي (من كلام صاحب المشروع من اللوحات، 2026-12-29)
 - **Vercel:** الـ Production Branch هو `main`. والمتغيرات `VITE_SUPABASE_URL` و`VITE_SUPABASE_ANON_KEY` بس، والاتنين على **All Environments**، فنسخ المعاينة متوصلة بالقاعدة الحقيقية (شوف قسم 4).
 - **Supabase:** مفيش مستخدمين `@gawalak.demo` ولا `@warsha.demo`. دالة `assistant` مش موجودة في القايمة. مفاتيح Legacy شغالة.
-- **مفاتيح Legacy هتتلغي:** [توثيق Supabase](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys) بيقول «أول 2027» من غير يوم محدد (اتقرا 2026-12-29). الموقع الحقيقي ماشي بمفتاح جديد (`sb_publishable_`) من كلام صاحب المشروع ومستشاره (2026-12-29)، فالواجهة مش هتتأثر. الباقي على القديم: دالة `push`، ونقلها في البند 1.2ب في `PROGRAM.md`. ما تتقفلش المفاتيح القديمة قبله.
+- **مفاتيح Legacy هتتلغي:** [توثيق Supabase](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys) بيقول «أول 2027» من غير يوم محدد (اتقرا 2026-12-29). الموقع الحقيقي ماشي بمفتاح جديد (`sb_publishable_`) (اتأكد من ملف الموقع نفسه، قراءة بس، 2026-12-29)، فالواجهة مش هتتأثر. الباقي على القديم: دالة `push`، ونقلها في البند 1.2ب في `PROGRAM.md`. ما تتقفلش المفاتيح القديمة قبله.
 
 ## 4. قرارات صاحب المشروع (نوفمبر)
 - Cairo (48) وSentry (49) وpoint-of-sale.dev (49ب): موافق بشروطهم في `PROGRESS.md`. QZ Tray ملغي. الكاميرا مؤجّلة لحد ما قارئ USB (28) يخلص.
