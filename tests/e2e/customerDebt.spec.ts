@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { activateInvite, afterSplash, prefs, quickIntake, registerShop, uniq, sign } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 // العميل عليه فلوس: تنبيه (مش منع) في الاستلام وملف العميل، للاستقبال وصاحب المحل. ومش في صفحة التتبع العامة
 test('العميل عليه فلوس: تنبيه بالإجمالي في الاستلام وملف العميل، والاستلام بيكمّل، ومش في صفحة التتبع', async ({ page, browser }, info) => {

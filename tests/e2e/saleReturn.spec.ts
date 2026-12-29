@@ -3,7 +3,7 @@ import pg from 'pg';
 import { randomUUID } from 'node:crypto';
 import { afterSplash, fillField, noHorizontalScroll, prefs, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 // (3) مرتجع بسطر من الفاتورة: رقم بأرقام عربية ← السطر ← كمية زيادة بتترفض ← المبلغ من البيع ← الفاضل بيقل
 test('مرتجع من عميل بفاتورة: السطر بسعره، وما يزيدش عن اللي اتباع', async ({ page }, info) => {

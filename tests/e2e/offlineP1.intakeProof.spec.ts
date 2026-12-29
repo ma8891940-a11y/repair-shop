@@ -3,7 +3,7 @@ import pg from 'pg';
 import { afterSplash, prefs, registerShop, sign, signTyped, uniq } from './helpers';
 
 // استلام من غير نت بإثبات العميل: الإثبات بيتسجل في الطابور كامل، وبيوصل للقاعدة أول ما النت يرجع
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 /** استلام والنت فاصل. الموديل مختلف في كل مرة عشان نلاقي الجهاز في القاعدة */
 async function offlineIntake(page: Page, model: string, prove: () => Promise<void>) {

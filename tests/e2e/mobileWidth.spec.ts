@@ -6,7 +6,7 @@ import { afterSplash, prefs, quickIntake, registerShop, uniq } from './helpers';
 // بند 7 (qa-37): مفيش سحب أفقي على الموبايل (360 و390 و414)، بالعربي والإنجليزي، والوضعين (مشروعي mobile-dark وmobile-light).
 // ممنوع نخفي العيب بـ overflow-x:hidden: الاختبار بيقيس document.documentElement.scrollWidth نفسه، وبيطبع العناصر اللي طالعة بره.
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 const WIDTHS = [360, 390, 414];
 const LONG_MODEL = 'Galaxy Z Fold6 Ultra Thom Browne Limited Edition 1TB';
 
@@ -95,10 +95,12 @@ for (const lang of ['ar', 'en'] as const) {
       for (const p of pages) {
         await page.goto(p);
         await afterSplash(page);
+        // بيانات الجهاز بتيجي من السيرفر: من غير الانتظار ده القياس بيبقى على شكل التحميل مش على الصفحة
+        const name = page.getByTestId('device-title');
+        if (p === device) await expect(name).toBeVisible({ timeout: 20_000 });
         await check(`${w}px ${p}`);
         if (p === device) {
           // اسم الجهاز الطويل ظاهر كله (بيلف)، مش مقصوص بـ "..."
-          const name = page.getByTestId('device-title');
           if (!(await name.isVisible()) || !(await name.innerText()).includes(LONG_MODEL)) note(`${w}px ${p}: اسم الجهاز مش ظاهر كله`);
           else if (await name.evaluate((el) => el.scrollWidth > el.clientWidth + 1)) note(`${w}px ${p}: اسم الجهاز مقصوص`);
           // والاسم واخد سطر لوحده، مش عمود ضيق بيكسر الكلمة من نصها

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { afterSplash, fillAmount, noHorizontalScroll, prefs, quickIntake, registerShop, uniq, confirmDelivery } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 // 0093: رصيد العميل متقسّم: العربون على جهاز لسه عندنا "عربون" (مش رصيد له ولا دين بالسالب)، وبعد التسليم الزيادة "رصيد للعميل"
 test('رصيد العميل: عربون قبل التسليم، ورصيد له بعد التسليم، ومفيش رقم بالسالب', async ({ page }, info) => {
