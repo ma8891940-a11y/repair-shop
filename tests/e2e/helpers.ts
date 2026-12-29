@@ -52,6 +52,30 @@ function watchNetwork(page: Page, info: TestInfo) {
   });
 }
 
+/**
+ * نافذة فلوس بتختار الخزنة لوحدها: قايمة الخزن بتتأخر عن قصد، والحفظ لازم يفضل مقفول لحد ما توصل.
+ * open بيفتح النافذة. لو الحفظ مفتوح والقايمة لسه في السكة، الضغطة السريعة بتطلع "اختار الخزنة" والخزنة ظاهرة مختارة.
+ */
+export async function saveWaitsForBoxes(page: Page, open: () => Promise<void>, save: Locator, box: Locator) {
+  let release!: () => void;
+  const gate = new Promise<void>((ok) => (release = ok));
+  const cash = (u: URL) => u.pathname.endsWith('/rest/v1/accounts') && u.searchParams.get('kind') === 'eq.cash';
+  await page.route(cash, async (r) => {
+    await gate;
+    await r.continue();
+  });
+  try {
+    await open();
+    await expect(save).toBeVisible();
+    await expect(save).toBeDisabled();
+  } finally {
+    release();
+  }
+  await expect(save).toBeEnabled();
+  await expect(box.locator('option').first()).toBeAttached();
+  await page.unroute(cash);
+}
+
 /** يستنى الشاشة الافتتاحية تختفي */
 export async function afterSplash(page: Page) {
   await page.waitForFunction(() => !document.querySelector('.z-\\[100\\]'), null, { timeout: 15_000 });
