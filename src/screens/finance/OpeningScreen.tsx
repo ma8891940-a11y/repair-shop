@@ -361,6 +361,8 @@ function CashStep({ onSaved }: { onSaved: () => void }) {
   const [busy, setBusy] = useState(false);
   async function save() {
     setErr(null);
+    // القايمة ما وصلتش: ممنوع الخطوة تعدّي كأنها اتسجلت
+    if (!cbs.data) return cbs.reload();
     const list: { cb: string; amount: number }[] = [];
     for (const [cb, v] of Object.entries(vals)) {
       if (!v.trim()) continue;
@@ -396,7 +398,7 @@ function CashStep({ onSaved }: { onSaved: () => void }) {
             ))
           : [0, 1, 2].map((k) => <Skeleton key={k} className="h-9" />)}
       </div>
-      <StepFooter err={err} busy={busy || cbs.loading} onSave={() => void save()} onSkip={onSaved} />
+      <StepFooter err={err ?? (cbs.data ? null : cbs.error)} busy={busy || cbs.loading} onSave={() => void save()} onSkip={onSaved} />
     </Panel>
   );
 }

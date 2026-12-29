@@ -166,7 +166,7 @@ export function InvOpDialog({ op, items, suppliers, presetItem, onOpenChange, on
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t('common.cancel')}
           </Button>
-          <Button variant="primary" needsNet loading={busy || (op !== 'write_off' && way === 'cash' && !cashbox && !cbs.error)} onClick={() => void submit()} data-testid="invop-submit">
+          <Button variant="primary" needsNet loading={busy || (op !== 'write_off' && way === 'cash' && cbs.loading)} onClick={() => void submit()} data-testid="invop-submit">
             {t('common.save')}
           </Button>
         </>

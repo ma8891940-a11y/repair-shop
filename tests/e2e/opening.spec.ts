@@ -73,6 +73,19 @@ test('جرد المحل أول مرة: لصق من Excel ← خزن ← ديون
     page.getByTestId('opening-save'),
   );
 
+  // قايمة الخزن ما وصلتش: الحفظ بيقول الخطأ وما بيعدّيش الخطوة
+  const cash = (u: URL) => u.pathname.endsWith('/rest/v1/accounts') && u.searchParams.get('kind') === 'eq.cash';
+  await page.evaluate(() => new Promise<void>((ok) => { const o = indexedDB.open('warsha'); o.onsuccess = () => { const tx = o.result.transaction('cache', 'readwrite'); tx.objectStore('cache').delete('cashboxes'); tx.oncomplete = () => { o.result.close(); ok(); }; }; }));
+  await page.route(cash, (r) => r.fulfill({ status: 500, json: { message: 'x' } }));
+  await page.reload();
+  await afterSplash(page);
+  await expect(page.getByTestId('opening-step-cash')).toHaveAttribute('aria-current', 'step');
+  await expect(page.getByRole('alert')).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId('opening-save').click();
+  await expect(page.getByRole('alert')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('opening-step-cash')).toHaveAttribute('aria-current', 'step');
+  await page.unroute(cash);
+  await page.getByTestId('opening-save').click();
   // الخزن: كاش الدرج 2000
   await page.getByLabel('كاش الدرج').fill('2000');
   await page.getByTestId('opening-save').click();
