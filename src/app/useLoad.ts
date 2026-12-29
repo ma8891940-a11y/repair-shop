@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type DependencyList } from 'react';
 import { errorMessage } from '../lib/errors';
-import { cacheGet, cacheSet, isNetworkError, localDb } from '../offline/outbox';
+import { cacheEpoch, cacheGet, cacheSetSince, isNetworkError, localDb } from '../offline/outbox';
 
 export interface Loaded<T> {
   data: T | undefined;
@@ -39,17 +39,32 @@ export function useLoad<T>(fn: () => Promise<T>, deps: DependencyList, opts: { p
     // خطأ مفتاح قديم (فرع تاني مثلًا) ما يظهرش على الجديد وهو لسه بيحمّل
     if (lastKey.current !== keyRef.current) setError(null);
     lastKey.current = keyRef.current;
+    const since = cacheEpoch();
+    // من غير نت: النسخة المحفوظة تظهر على طول، من غير ما نستنى محاولات الشبكة تخلص
+    let done = false;
+    const key = keyRef.current;
+    if (key && typeof navigator !== 'undefined' && !navigator.onLine)
+      void cacheGet<T>(localDb(), key)
+        .catch(() => null)
+        .then((c) => {
+          if (my !== seq.current || done) return;
+          if (!c) return setMissing(key);
+          setData(c.value);
+          setStale(c.updatedAt);
+          setLoading(false);
+        });
     fnRef
       .current()
       .then((d) => {
         if (my !== seq.current) return;
+        done = true;
         retries.current = 0;
         setData(d);
         setError(null);
         setStale(null);
         setMissing(null);
         // نسخة على الجهاز عشان تتفتح بدون نت
-        if (keyRef.current) void cacheSet(localDb(), keyRef.current, d).catch(() => undefined);
+        if (keyRef.current) void cacheSetSince(localDb(), since, keyRef.current, d).catch(() => undefined);
       })
       .catch(async (e: unknown) => {
         if (my !== seq.current) return;

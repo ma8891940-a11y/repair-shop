@@ -105,6 +105,21 @@ export async function approveOverpay(db: LocalDB, id: string): Promise<boolean> 
   });
 }
 
+/** بيزيد مع كل خروج: رد اتطلب قبل الخروج ووصل بعده ما يتكتبش على الجهاز */
+let epoch = 0;
+export const cacheEpoch = () => epoch;
+/** مسح النسخ المحفوظة على الجهاز (الخروج) */
+export async function cacheWipe(db: LocalDB) {
+  epoch++;
+  await db.cache.clear();
+}
+/** زي cacheSet، بس لو محدش خرج من وقت الطلب (since = cacheEpoch ساعتها) */
+export async function cacheSetSince(db: LocalDB, since: number, key: string, value: unknown) {
+  await db.transaction('rw', db.cache, async () => {
+    if (since === epoch) await cacheSet(db, key, value);
+  });
+}
+
 export async function cacheSet(db: LocalDB, key: string, value: unknown, now = Date.now()) {
   await db.cache.put({ key, value, updatedAt: now });
 }

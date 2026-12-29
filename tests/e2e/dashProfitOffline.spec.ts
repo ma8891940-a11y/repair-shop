@@ -89,3 +89,54 @@ test('لوحة التحكم من غير نت: إيراد وربح الفرع ا�
   await page.getByRole('button', { name: 'حاول تاني' }).first().click();
   await expect(revenue).toContainText('999', { timeout: 15_000 });
 });
+
+test('الخروج ورد الفلوس لسه في الطريق: مفيش إيراد ولا ربح بيفضل محفوظ على الجهاز', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  await prefs(page, info);
+  await registerShop(page, uniq('dashout'), 'محل الخروج');
+  let slow = false;
+  let late = 0;
+  await page.route('**/rest/v1/rpc/financial_position', async (r) => {
+    if (slow) await new Promise((ok) => setTimeout(ok, 2500));
+    await r.fulfill({ json: { revenue: 11_100, profit: 1_110 } }).catch(() => undefined);
+    if (slow) late++;
+  });
+  // الخروج نفسه بياخد وقت، والشاشة مفتوحة: الرد بيوصل وهو لسه شغال
+  await page.route('**/rest/v1/rpc/end_my_session', async (r) => {
+    await new Promise((ok) => setTimeout(ok, 4000));
+    await r.fulfill({ status: 204 });
+  });
+  const keys = () =>
+    page.evaluate(
+      () =>
+        new Promise<string[]>((ok, no) => {
+          const open = indexedDB.open('warsha');
+          open.onerror = () => no(open.error);
+          open.onsuccess = () => {
+            const all = open.result.transaction('cache').objectStore('cache').getAllKeys();
+            all.onsuccess = () => {
+              open.result.close();
+              ok(all.result.map(String).filter((k) => /^dash/.test(k)));
+            };
+          };
+        }),
+    );
+  await page.reload();
+  await afterSplash(page);
+  await expect.poll(async () => (await keys()).some((k) => k.startsWith('dash-profit:'))).toBe(true);
+
+  slow = true;
+  await page.reload();
+  await afterSplash(page);
+  const direct = page.getByRole('button', { name: 'خروج' }).filter({ visible: true });
+  if (await direct.count()) await direct.first().click();
+  else {
+    // الموبايل: الخروج جوه "المزيد"
+    await page.getByRole('button', { name: 'المزيد' }).filter({ visible: true }).first().click();
+    await page.getByRole('dialog').getByRole('button', { name: 'خروج' }).click();
+  }
+  await expect(page.getByRole('heading', { name: 'تسجيل الدخول' })).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => late).toBeGreaterThan(0);
+  await page.waitForTimeout(500);
+  expect(await keys()).toEqual([]);
+});

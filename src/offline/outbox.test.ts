@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { LocalDB, approveOverpay, cacheGet, cacheSet, enqueue, failedItems, flush, isDuplicate, isNetworkError, pendingCount, retryFailed, type OutboxItem, type RunResult } from './outbox';
+import { LocalDB, approveOverpay, cacheEpoch, cacheGet, cacheSet, cacheSetSince, cacheWipe, enqueue, failedItems, flush, isDuplicate, isNetworkError, pendingCount, retryFailed, type OutboxItem, type RunResult } from './outbox';
 
 let db: LocalDB;
 let n = 0;
@@ -116,6 +116,16 @@ describe('طابور العمليات بدون نت (outbox)', () => {
     expect(await pendingCount(db)).toBe(1);
   });
 
+  it('رد اتطلب قبل الخروج ووصل بعده ما بيتحفظش على الجهاز', async () => {
+    const since = cacheEpoch();
+    await cacheSetSince(db, since, 'dash-profit:u:all', { revenue: 1 });
+    expect(await cacheGet(db, 'dash-profit:u:all')).not.toBeNull();
+    await cacheWipe(db);
+    await cacheSetSince(db, since, 'dash-profit:u:all', { revenue: 1 });
+    expect(await cacheGet(db, 'dash-profit:u:all')).toBeNull();
+    await cacheSetSince(db, cacheEpoch(), 'dash-profit:u:all', { revenue: 2 });
+    expect((await cacheGet(db, 'dash-profit:u:all'))?.value).toEqual({ revenue: 2 });
+  });
   it('الكاش بيحفظ آخر نسخة ووقتها', async () => {
     await cacheSet(db, 'devices', [{ id: 1 }], 5);
     expect(await cacheGet(db, 'devices')).toEqual({ value: [{ id: 1 }], updatedAt: 5 });
