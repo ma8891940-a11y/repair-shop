@@ -147,7 +147,7 @@
    - افتح SQL Editor، والصق `supabase\setup_all.sql` كله، ودوس Run.
    - اختياري: `supabase\seed_demo.sql` لبيانات تجريبية.
      - الحسابات: owner@gawalak.demo وreception@gawalak.demo وtech@gawalak.demo.
-     - كلمة السر للتلاتة: Gawalak#2026.
+     - كلمة السر: اللي بتكتبها في الملف وقت التشغيل.
 3. **المفاتيح:** انسخ `.env.example` باسم `.env.local`، واكتب بنفسك رابط المشروع والـ anon key.
 4. **شغّل:** `npm run dev`، وافتح الرابط اللي هيظهر.
 5. **ثبّته كتطبيق:** من زرار التثبيت في شريط العنوان في Chrome أو Edge.
