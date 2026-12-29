@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { afterSplash, noHorizontalScroll, prefs, registerShop, uniq } from './helpers';
+import { afterSplash, noHorizontalScroll, prefs, registerShop, saveWaitsForBoxes, uniq } from './helpers';
 
 // البند 4: جرد المحل أول مرة: جدول زي Excel (ولصق منه)، وخزن، وديون عملاء وموردين، وملخص متوازن، ومؤشر تقدم في لوحة التحكم
 test('جرد المحل أول مرة: لصق من Excel ← خزن ← ديون ← ملخص ← رأس المال = الأصول − الالتزامات', async ({ page }, info) => {
@@ -63,8 +63,15 @@ test('جرد المحل أول مرة: لصق من Excel ← خزن ← ديون
   await expect(page.getByTestId('opening-stock-total')).toContainText('576.50');
   await expect(page.getByTestId('opening-grid').locator('.bg-danger-soft')).toHaveCount(0);
   await noHorizontalScroll(page);
-  await page.getByTestId('opening-save').click();
-  await expect(page.getByText('اتسجل المخزون الافتتاحي (2 صنف)')).toBeVisible();
+  await saveWaitsForBoxes(
+    page,
+    async () => {
+      await page.getByTestId('opening-save').click();
+      await expect(page.getByText('اتسجل المخزون الافتتاحي (2 صنف)')).toBeVisible();
+      await expect(page.getByTestId('opening-step-cash')).toHaveAttribute('aria-current', 'step');
+    },
+    page.getByTestId('opening-save'),
+  );
 
   // الخزن: كاش الدرج 2000
   await page.getByLabel('كاش الدرج').fill('2000');

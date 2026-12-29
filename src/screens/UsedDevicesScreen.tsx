@@ -196,7 +196,10 @@ export function UsedDevicesScreen() {
 
 /** خزن الفرع: الشرا في فرع الشغل الحالي، والبيع في فرع الجهاز نفسه */
 function useCashboxOptions(branch?: string | null) {
-  return useLoad(async () => cashboxesFor(await loadCashboxes(), branch ?? getBranchHeader()), [branch]);
+  const r = useLoad(async () => ({ branch, list: cashboxesFor(await loadCashboxes(), branch ?? getBranchHeader()) }), [branch]);
+  // خزن الفرع اللي قبله ما تتعرضش لحد ما خزن الفرع ده توصل، والحفظ مقفول لحد ساعتها
+  const data = r.data && r.data.branch === branch ? r.data.list : undefined;
+  return { data, loading: !data && !r.error };
 }
 
 function BuyDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange: (v: boolean) => void; onDone: () => void }) {
@@ -226,6 +229,7 @@ function BuyDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange
     if (v.name.trim().length < 2) return setErr(t('used.needSeller'));
     const nid = toLatinDigits(v.nid).replace(/\D/g, '');
     if (nid && nid.length !== 14) return setErr(t('used.badNid'));
+    if (!box) return setErr(t('fin.errCashbox'));
     setBusy(true);
     const id = opId();
     try {
@@ -265,7 +269,7 @@ function BuyDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t('common.cancel')}
           </Button>
-          <Button variant="primary" needsNet loading={busy} onClick={() => void save()} data-testid="used-buy-save">
+          <Button variant="primary" needsNet loading={busy || cbs.loading} onClick={() => void save()} data-testid="used-buy-save">
             {t('used.buySave')}
           </Button>
         </>
@@ -356,6 +360,7 @@ function SellDialog({ row, onClose, onDone }: { row: UsedRow | null; onClose: ()
     setErr(null);
     const p = parsePounds(price || initial);
     if (p == null || p <= 0) return setErr(t('used.needPrice'));
+    if (!box) return setErr(t('fin.errCashbox'));
     setBusy(true);
     try {
       await rpc('sell_used_device', { p_id: opId(), p_used: row.id, p_price: p, p_cashbox: box }, { branch: row.branch_id });
@@ -379,7 +384,7 @@ function SellDialog({ row, onClose, onDone }: { row: UsedRow | null; onClose: ()
           <Button variant="ghost" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button variant="primary" needsNet loading={busy} onClick={() => void save()} data-testid="used-sell-save">
+          <Button variant="primary" needsNet loading={busy || cbs.loading} onClick={() => void save()} data-testid="used-sell-save">
             {t('used.sell')}
           </Button>
         </>

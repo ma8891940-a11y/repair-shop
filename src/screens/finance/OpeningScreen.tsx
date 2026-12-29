@@ -396,7 +396,7 @@ function CashStep({ onSaved }: { onSaved: () => void }) {
             ))
           : [0, 1, 2].map((k) => <Skeleton key={k} className="h-9" />)}
       </div>
-      <StepFooter err={err} busy={busy} onSave={() => void save()} onSkip={onSaved} />
+      <StepFooter err={err} busy={busy || cbs.loading} onSave={() => void save()} onSkip={onSaved} />
     </Panel>
   );
 }

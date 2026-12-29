@@ -56,7 +56,7 @@ function watchNetwork(page: Page, info: TestInfo) {
  * نافذة فلوس بتختار الخزنة لوحدها: قايمة الخزن بتتأخر عن قصد، والحفظ لازم يفضل مقفول لحد ما توصل.
  * open بيفتح النافذة. لو الحفظ مفتوح والقايمة لسه في السكة، الضغطة السريعة بتطلع "اختار الخزنة" والخزنة ظاهرة مختارة.
  */
-export async function saveWaitsForBoxes(page: Page, open: () => Promise<void>, save: Locator, box: Locator) {
+export async function saveWaitsForBoxes(page: Page, open: () => Promise<void>, save: Locator, box?: Locator) {
   let release!: () => void;
   const gate = new Promise<void>((ok) => (release = ok));
   const cash = (u: URL) => u.pathname.endsWith('/rest/v1/accounts') && u.searchParams.get('kind') === 'eq.cash';
@@ -72,7 +72,7 @@ export async function saveWaitsForBoxes(page: Page, open: () => Promise<void>, s
     release();
   }
   await expect(save).toBeEnabled();
-  await expect(box.locator('option').first()).toBeAttached();
+  if (box) await expect(box.locator('option').first()).toBeAttached();
   await page.unroute(cash);
 }
 
