@@ -1,0 +1,34 @@
+// بوابة الجودة على GitHub: القرار إن الـ PR توثيق بس، والشروط اللي ممنوع تختفي من quality.yml
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+// @ts-expect-error سكريبت Node من غير أنواع
+import { docsOnly } from '../../scripts/docs-only.mjs';
+
+describe('PR توثيق بس', () => {
+  it('docs/ وأي .md بس = توثيق', () => {
+    expect(docsOnly(['docs/WORKBOARD.md', 'docs/spec.pdf', 'README.md', '.claude/agents/qa-tester.md'])).toBe(true);
+  });
+  it('أي ملف كود أو SQL أو CI أو من غير ملفات = مش توثيق، فـ e2e يشتغل', () => {
+    for (const f of ['src/App.tsx', 'supabase/seed_demo.sql', '.github/workflows/quality.yml', 'package.json', 'src/docs/a.ts', '"docs/\\330.md"'])
+      expect(docsOnly(['docs/WORKBOARD.md', f]), f).toBe(false);
+    expect(docsOnly([])).toBe(false);
+  });
+});
+
+describe('quality.yml', () => {
+  const yml = readFileSync(join(__dirname, '../../.github/workflows/quality.yml'), 'utf8').replace(/\r/g, '');
+  const job = (name: string) => yml.split(new RegExp(`^  ${name}:$`, 'm'))[1]?.split(/^ {2}\w+:$/m)[0] ?? '';
+  it('checks فيها البناء، وdb فيها القاعدة والترقية', () => {
+    for (const c of ['npm run typecheck', 'npm run lint', 'npm test', 'npm run audit:prod', 'npm run build']) expect(job('checks')).toContain(`- run: ${c}\n`);
+    for (const c of ['npm run test:db', 'npm run test:upgrade']) expect(job('db')).toContain(`- run: ${c}\n`);
+  });
+  it('بتشتغل على كل PR وعلى next بعد الدمج، وتشغيل دمج ما بيلغيش اللي قبله', () => {
+    expect(yml).toMatch(/^ {2}push:\n {4}branches: \[next\]$/m);
+    expect(yml).toMatch(/^ {2}pull_request:$/m);
+    expect(yml).toContain("group: quality-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}");
+  });
+  it('e2e بيتخطى في حالة واحدة بس: التوثيق', () => {
+    expect(job('e2e').match(/^ {4}if: .*$/gm)).toEqual(["    if: ${{ needs.changes.outputs.docs_only != 'true' }}"]);
+  });
+});
