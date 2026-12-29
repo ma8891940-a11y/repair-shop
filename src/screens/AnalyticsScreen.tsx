@@ -50,15 +50,16 @@ export function AnalyticsScreen() {
   const [metric, setMetric] = useState<Metric>('revenue');
   const { data, error, reload } = useLoad(async () => {
     const prev = previousRange(period, new Date());
-    const [cur, pv, stale, crossPeriod] = await Promise.all([
+    const [cur, pv, stale, crossPeriod, crossBefore] = await Promise.all([
       rpc<Record<string, unknown>[]>('branch_kpis', { p_from: range.from.toISOString(), p_to: range.to.toISOString() }),
       rpc<Record<string, unknown>[]>('branch_kpis', { p_from: prev.from.toISOString(), p_to: prev.to.toISOString() }),
       rpc<{ branch_id: string; item_id: string; name: string; qty: number; value: number; last_out: string | null }[]>('stale_items', { p_days: 60 }),
       books && hasCrossPeriodReversal(range.from.toISOString(), range.to.toISOString()),
+      books && hasCrossPeriodReversal(prev.from.toISOString(), prev.to.toISOString()),
     ]);
     const c = cur.map(toNum);
     const p = pv.map(toNum);
-    return { rows: c.map(derive), prev: new Map(p.map((x) => [x.branch_id, derive(x)])), all: total(c), allPrev: total(p), stale, crossPeriod };
+    return { rows: c.map(derive), prev: new Map(p.map((x) => [x.branch_id, derive(x)])), all: total(c), allPrev: total(p), stale, crossPeriod, crossBefore };
   }, [range.from.getTime(), range.to.getTime(), books]);
   useLiveRefresh(reload);
   const rows = useMemo(() => (data ? rank(data.rows) : []), [data]);
@@ -159,7 +160,8 @@ export function AnalyticsScreen() {
           <div className="mt-4 grid gap-3 lg:grid-cols-2">
             {rows.map((k) => {
               const prev = data.prev.get(k.branch_id) ?? null;
-              const list = insights(k, data.all, prev, { top: rows.length > 1 && k.branch_id === top, skipRevenue: !books || data.crossPeriod });
+              // الفترة اللي فاتت نفسها فيها عكس قيود أقدم: المقارنة بيها مش حقيقية
+              const list = insights(k, data.all, data.crossBefore ? null : prev, { top: rows.length > 1 && k.branch_id === top, skipRevenue: !books || data.crossPeriod });
               return (
                 <Panel key={k.branch_id} className="p-3" data-testid="an-branch">
                   <div className="mb-2 flex items-center gap-2">

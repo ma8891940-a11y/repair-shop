@@ -88,7 +88,8 @@ test('التحليلات: فترة فيها عكس قيود من قبلها بت
   await expect(own.getByTestId('an-total-revenue')).toContainText('17,822.25');
   await expect(own.getByTestId('an-total-margin')).toContainText('73%');
   await expect.soft(label).toBeVisible();
-  expect.soft((await own.getByTestId('an-insights').allInnerTexts()).join('\n')).not.toContain('هامش');
+  const big = (await own.getByTestId('an-insights').allInnerTexts()).join('\n');
+  expect.soft(big).not.toMatch(/هامش|المصروفات|الإيرادات (زادت|قلّت)|أعلى فرع ربحًا/);
   expect.soft(said).not.toMatch(/المصروفات|الإيرادات (زادت|قلّت)/);
   await ctx.close();
 });

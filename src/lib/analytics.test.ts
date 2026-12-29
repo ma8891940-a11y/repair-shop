@@ -59,6 +59,11 @@ describe('مؤشرات أداء الفروع (حساب يدوي)', () => {
     expect(keys(big, true)).toEqual([]);
     expect(keys(cut, false)).toEqual(['decline']); // تحت حد الـ 5,000: النسب ما بتتحسبش أصلًا
     expect(keys(cut, true)).toEqual([]);
+    // الأول في الربح، و«مفيش شغل»: الإيراد نزل بالسالب من العكس بس فيه فواتير
+    expect(insights(derive(clean), total([clean, cut]), null, { top: true, skipRevenue: true })).toEqual([]);
+    const busy = derive(raw({ branch_id: 'z', revenue: -200_000, invoices: 5 }));
+    expect(insights(busy, total([clean]), null, { skipRevenue: true })).toEqual([]);
+    expect(insights(busy, total([clean]))).toEqual([{ kind: 'weakness', key: 'noActivity', params: {} }]);
   });
   it('إيراد أقل من الحد: الهامش ما بيتحسبش، سواء إيراد الفرع أو المحل كله', () => {
     const t = total([a, b]);

@@ -98,14 +98,15 @@ export const RATIO_MIN_REVENUE = 500_000;
 
 /**
  * نقاط القوة والضعف لفرع مقارنة بالمحل كله (والفترة اللي فاتت).
- * skipRevenue: الفترة فيها عكس قيود من قبلها، فإيرادها مش بتاعها لوحدها: كل حاجة محسوبة منه (الهامش، ونسبة المصروفات، والنمو) ما بتتحسبش.
+ * skipRevenue: الفترة فيها عكس قيود من قبلها، فإيرادها مش بتاعها لوحدها: كل حاجة محسوبة منه (الأول في الربح، والهامش، ونسبة المصروفات، والنمو) ما بتتحسبش.
  * pct = نسبة مئوية صحيحة جاهزة للعرض. الحدود: 5 نقط في الهامش والمصروفات والمرتجعات، و25% في مدة الإصلاح، و10% في نمو الإيرادات.
  */
 export function insights(k: Kpi, all: Kpi, prev?: Kpi | null, opts: { top?: boolean; skipRevenue?: boolean } = {}): Insight[] {
   const out: Insight[] = [];
   const pts = (x: number) => Math.round(Math.abs(x) / 100);
-  if (k.revenue <= 0 && k.devices_in === 0) return [{ kind: 'weakness', key: 'noActivity', params: {} }];
-  if (opts.top) out.push({ kind: 'strength', key: 'topRevenue', params: {} });
+  // مع عكس قيود قديمة الإيراد ممكن ينزل للصفر وفيه شغل فعلًا: ساعتها عدد الفواتير هو اللي بيحكم
+  if (k.revenue <= 0 && k.devices_in === 0 && !(opts.skipRevenue && k.invoices > 0)) return [{ kind: 'weakness', key: 'noActivity', params: {} }];
+  if (opts.top && !opts.skipRevenue) out.push({ kind: 'strength', key: 'topRevenue', params: {} });
   const ratios = !opts.skipRevenue && Math.min(k.revenue, all.revenue) >= RATIO_MIN_REVENUE;
   if (ratios && k.margin != null && all.margin != null) {
     const d = k.margin - all.margin;
