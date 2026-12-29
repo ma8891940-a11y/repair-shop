@@ -59,7 +59,7 @@ d('أعمار المديونية', () => {
   };
   const before = (days: number, time = '12:00') => `${new Date(Date.parse(`${AS_OF}T00:00:00Z`) - days * 86400_000).toISOString().slice(0, 10)} ${time}`;
   const sell = async (c: string, amount: number, when: string, b = main) => at((await as(O, `select record_sale($1, $2::jsonb, null, $3) e`, [id(), JSON.stringify([{ item: srv, qty: 1, price: amount }]), c], b)).rows[0].e, when);
-  const pay = async (c: string, amount: number, when: string) => at((await as(O, `select record_payment($1, $2, $3, $4) e`, [id(), c, cash, amount], main)).rows[0].e, when);
+  const pay = async (c: string, amount: number, when: string) => at((await as(O, `select record_payment($1, $2, $3, $4, p_allow_overpay => true) e`, [id(), c, cash, amount], main)).rows[0].e, when);
   const aging = async (u = O, kind = 'customers', asOf: string | null = AS_OF, b: string | null = null) =>
     (await as(u, `select party_id, balance::bigint, d0, d30, d60, oldest::text, as_of::text from debt_aging($1, $2, $3)`, [kind, asOf, b])).rows.map((r) => ({ ...r, balance: Number(r.balance), d0: Number(r.d0), d30: Number(r.d30), d60: Number(r.d60) }));
   const one = async (c: string, asOf = AS_OF) => (await aging(O, 'customers', asOf)).find((r) => r.party_id === c);

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
-import { afterSplash, fillField, noHorizontalScroll, prefs, registerShop, uniq } from './helpers';
+import { activateInvite, afterSplash, fillField, noHorizontalScroll, prefs, registerShop, uniq } from './helpers';
 
 const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 
@@ -83,4 +83,73 @@ test('الشيكات: استلام من عميل ← اتصرف، وشيك لم�
   await scr.getByTestId('cheques-filter').selectOption('all');
   await expect(scr.locator('[data-testid=cheque-row][data-status=cleared]')).toHaveCount(1);
   await expect(scr.locator('[data-testid=cheque-row][data-status=bounced]')).toHaveCount(1);
+});
+
+// 0109: شيك اتصرف بالغلط: فك القفل بيرجّع الخزنة والشيك، والزرار لصاحب المحل أو اللي معاه إذن التصحيح بس
+test('فك قفل الشيك: الخزنة بترجع والشيك منتظر، والزرار بالإذن بس', async ({ page, browser }, info) => {
+  test.setTimeout(300_000);
+  await prefs(page, info);
+  const email = uniq('unc');
+  await registerShop(page, email, 'محل فك القفل');
+  await seedParties(email);
+  const recEmail = uniq('unc-rec');
+  const db = new pg.Client({ connectionString: DB });
+  await db.connect();
+  const owner = (await db.query(`select id, shop_id from profiles where email = $1`, [email])).rows[0];
+  const asOwner = async (sql: string, params: unknown[] = []) => {
+    await db.query('begin');
+    await db.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: owner.id, role: 'authenticated' })]);
+    await db.query('set local role authenticated');
+    const r = await db.query(sql, params);
+    await db.query('commit');
+    return r;
+  };
+  const cash = async () => Number((await db.query(`select coalesce(sum(l.debit - l.credit), 0) b from journal_lines l join accounts a on a.id = l.account_id where a.shop_id = $1 and a.kind = 'cash'`, [owner.shop_id])).rows[0].b);
+  try {
+    const cust = (await db.query(`select id from customers where shop_id = $1`, [owner.shop_id])).rows[0].id;
+    const bank = (await db.query(`select id from accounts where shop_id = $1 and code = 'cash_bank_transfer'`, [owner.shop_id])).rows[0].id;
+    const [chq, main] = [randomUUID(), (await db.query(`select id from branches where shop_id = $1`, [owner.shop_id])).rows[0].id];
+    await asOwner(`select cheque_receive($1, $2, '300400', null, '2030-01-15', 150000)`, [chq, cust]);
+    await asOwner(`select cheque_clear($1, $2, $3)`, [randomUUID(), chq, bank]);
+    expect(await cash()).toBe(150_000);
+    await asOwner(`insert into staff_invites(shop_id, email, full_name, role, branch_ids) values (gen_random_uuid(), $1, 'استقبال', 'reception', $2)`, [recEmail, [main]]);
+
+    // استقبال معاه "المالية: يشوف ويضيف" من غير إذن التصحيح: بيشوف الشيك ومفيش زرار
+    const rec = await activateInvite(browser, info, recEmail);
+    const recId = (await db.query(`select id from profiles where email = $1`, [recEmail])).rows[0].id;
+    for (const op of ['view', 'add']) await asOwner(`select set_staff_override($1, 'finance', $2, true)`, [recId, op]);
+    const cleared = (p: typeof page) => p.locator('[data-testid=cheque-row][data-status=cleared]');
+    const openAll = async (p: typeof page) => {
+      await p.goto('/#/finance/cheques');
+      await p.reload();
+      await afterSplash(p);
+      await p.getByTestId('cheques-filter').selectOption('all');
+      await expect(cleared(p)).toHaveCount(1);
+    };
+    await openAll(rec.page);
+    await expect(rec.page.getByTestId('cheque-unclear')).toHaveCount(0);
+    await asOwner(`select set_can_correct($1, true)`, [recId]);
+    await openAll(rec.page);
+    await expect(rec.page.getByTestId('cheque-unclear')).toHaveCount(1);
+    await rec.ctx.close();
+
+    // صاحب المحل: من غير سبب مرفوض، وبالسبب الشيك بيرجع منتظر (دوسة مرتين = مرة)
+    await openAll(page);
+    await page.getByTestId('cheque-unclear').click();
+    const dlg = page.getByRole('dialog');
+    await dlg.getByTestId('cheque-act-save').click();
+    await expect(dlg.getByText('لازم تكتب السبب')).toBeVisible();
+    await fillField(dlg.getByTestId('cheque-reason'), 'اتصرف بالغلط');
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-cheque-unlock.png` });
+    await dlg.getByTestId('cheque-act-save').dblclick();
+    await expect(dlg).toHaveCount(0);
+    await expect(page.locator('[data-testid=cheque-row][data-status=pending]')).toHaveCount(1);
+    await expect(page.getByTestId('cheque-unclear')).toHaveCount(0);
+    await expect(page.getByTestId('cheques-sum-in')).toContainText('1,500');
+    expect(await cash()).toBe(0);
+    expect((await db.query(`select count(*)::int n from journal_entries where shop_id = $1 and source_type = 'reversal'`, [owner.shop_id])).rows[0].n).toBe(1);
+    await noHorizontalScroll(page);
+  } finally {
+    await db.end();
+  }
 });

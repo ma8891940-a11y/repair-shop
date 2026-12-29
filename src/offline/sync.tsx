@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { supabase } from '../lib/supabase';
 import { uploadDevicePhoto } from '../lib/photos';
 import { BRANCH_HEADER, getBranchHeader } from '../lib/branchHeader';
-import { enqueue, failedItems, flush, isDuplicate, isNetworkError, localDb, pendingCount, retryFailed, type OpKind, type OutboxItem, type RunResult } from './outbox';
+import { approveOverpay, enqueue, failedItems, flush, isDuplicate, isNetworkError, localDb, pendingCount, retryFailed, type OpKind, type OutboxItem, type RunResult } from './outbox';
 
 /**
  * المزامنة: العمليات الأساسية (استلام، تغيير حالة، دفعة، صور) بتتسجل على الجهاز الأول لو النت فاصل،
@@ -18,6 +18,8 @@ interface SyncState {
   queue: (kind: OpKind, id: string, payload: Record<string, unknown>) => Promise<void>;
   syncNow: () => Promise<void>;
   retry: () => Promise<void>;
+  /** يسجّل زيادة دفعة مرفوضة كرصيد للعميل. true = وصلت للسيرفر */
+  approve: (id: string) => Promise<boolean>;
 }
 const Ctx = createContext<SyncState>({
   online: true,
@@ -28,6 +30,7 @@ const Ctx = createContext<SyncState>({
   queue: async () => {},
   syncNow: async () => {},
   retry: async () => {},
+  approve: async () => false,
 });
 export const useSync = () => useContext(Ctx);
 
@@ -44,6 +47,12 @@ async function insertOnce(table: string, row: Record<string, unknown>, branch?: 
   if (error && !isDuplicate(error)) throw error;
 }
 
+/** القاعدة أقدم من 0106: ما تعرفش عمود الإثبات. ده السبب الوحيد اللي الإثبات بيتشال عشانه */
+const noProofColumn = (e: unknown) => {
+  const { code, message } = e as { code?: string; message?: string };
+  return code === 'PGRST204' && /'intake_attestation(_name)?'/.test(message ?? '');
+};
+
 /** تنفيذ عملية من الطابور على السيرفر */
 export async function runItem(item: OutboxItem): Promise<RunResult> {
   const p = item.payload;
@@ -56,7 +65,10 @@ export async function runItem(item: OutboxItem): Promise<RunResult> {
       return { ok: true, ...(data as object) } as RunResult;
     }
     if (item.kind === 'payment') {
-      const { error } = await H(supabase.rpc('record_payment', p));
+      // 0110: الدفعة بتتسجل بتاريخ ما الفلوس اتقبضت، مش بتاريخ ما النت رجع
+      let { error } = await H(supabase.rpc('record_payment', { p_collected_at: new Date(item.createdAt).toISOString(), ...p }));
+      // القاعدة أقدم من 0110 (الموقع بيتنشر قبل ما ملف SQL يتشغّل): زي الأول، بتاريخ المزامنة
+      if (error?.code === 'PGRST202') ({ error } = await H(supabase.rpc('record_payment', p)));
       if (error) throw error;
       return { ok: true };
     }
@@ -71,7 +83,14 @@ export async function runItem(item: OutboxItem): Promise<RunResult> {
           if (ex && ex.id !== c.id) device.customer_id = ex.id;
         } else if (error) throw error;
       }
-      await insertOnce('devices', device, item.branch);
+      try {
+        await insertOnce('devices', device, item.branch);
+      } catch (e) {
+        if (!noProofColumn(e)) throw e;
+        delete device.intake_attestation;
+        delete device.intake_attestation_name;
+        await insertOnce('devices', device, item.branch);
+      }
       await insertOnce('device_costs', p.cost as Record<string, unknown>, item.branch);
       if (p.check) await insertOnce('device_checks', p.check as Record<string, unknown>, item.branch);
       const dev = p.device as { id: string };
@@ -189,6 +208,16 @@ export function SyncProvider({ children, run = runItem }: { children: ReactNode;
     await refresh();
     await syncNow();
   }, [refresh, syncNow]);
+  const approve = useCallback(
+    async (id: string) => {
+      const approved = await approveOverpay(localDb(), id);
+      await refresh();
+      if (!approved) return false;
+      await syncNow();
+      return !(await localDb().outbox.get(id));
+    },
+    [refresh, syncNow],
+  );
 
   useEffect(() => {
     void refresh().then(() => syncNow());
@@ -210,7 +239,7 @@ export function SyncProvider({ children, run = runItem }: { children: ReactNode;
     };
   }, [refresh, syncNow]);
 
-  return <Ctx.Provider value={{ online, pending, failed, syncing, lastSync, queue, syncNow, retry }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ online, pending, failed, syncing, lastSync, queue, syncNow, retry, approve }}>{children}</Ctx.Provider>;
 }
 
 /** هل الخطأ ده معناه إن العملية لازم تتسجل على الجهاز وتتبعت بعدين؟ */

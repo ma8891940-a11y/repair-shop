@@ -4,6 +4,12 @@ import type { Lang } from '../i18n';
 
 const ARABIC = /[\u0600-\u06FF]/;
 
+/** 0109: السقف (بالقروش) لو القاعدة رفضت الدفعة عشان أكبر من المستحق، وإلا null */
+export function overpayCap(e: unknown): number | null {
+  const m = /\bE_OVERPAY:(\d+)\b/.exec(typeof e === 'string' ? e : String((e as { message?: unknown } | null)?.message ?? ''));
+  return m ? Number(m[1]) : null;
+}
+
 /** يحوّل أي خطأ (Supabase/شبكة/قاعدة بيانات) لرسالة مفهومة باللغة الحالية */
 export function errorMessage(e: unknown): string {
   const t = i18n.t.bind(i18n);
@@ -20,6 +26,9 @@ export function errorMessage(e: unknown): string {
     const owes = c === 'E_DRAWER_NEGATIVE' && Number(avail) < 0;
     return t(`errors.db.${owes ? 'E_DRAWER_NEGATIVE_OWES' : c}`, { name: label, available: formatMinor(owes ? -Number(avail) : Number(avail), (i18n.language === 'en' ? 'en' : 'ar') as Lang) });
   }
+  // 0109: دفعة أكبر من اللي على العميل: السقف جوه رسالة القاعدة نفسها
+  const over = overpayCap(e);
+  if (over != null) return t('errors.db.E_OVERPAY', { owed: formatMinor(over, (i18n.language === 'en' ? 'en' : 'ar') as Lang) });
   // أكواد قاعدة البيانات (E_XXX) بتتترجم للغة الحالية
   const code = /\b(E_[A-Z_]+)\b/.exec(msg)?.[1];
   if (code && i18n.exists(`errors.db.${code}`)) return t(`errors.db.${code}`);

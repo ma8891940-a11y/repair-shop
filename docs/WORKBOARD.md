@@ -13,6 +13,7 @@ State (24 Dec 2026): no open pull requests, before the item 5 PR and this board 
 6. Remove the AI assistant, the videos and the community. Screens done (#130). Database leftovers: 0102 in its own PR (claude/drop-unused-modules), waiting for the owner's merge, then run supabase/upgrade/upgrade_part_10.sql.
 7. Delivery proof, stage order, IMEI and early cheques. Delivery proof: in its own PR (claude/review-fixes-20261226, #148), migrations 0106 and 0107, waiting for the owner's merge, then run supabase/upgrade/upgrade_part_13.sql and after it upgrade_part_14.sql. Stage order, IMEI and early cheques: not started.
     - What changed: intake and delivery each need exactly one proof (typed name, signature on the shop screen, or signature on the customer's own phone by QR), checked by the database; delivery and its proof are saved together; the typed name sits in a locked table technicians cannot read; the route is printed; reception sees "عليه" in the customers list.
+    - Offline intake proof (offline brief 0.1): in its own PR (claude/offline-intake-proof), no SQL. A queued intake always carries its proof route (and the typed name); the sync drops the two proof columns only when the database says they do not exist (PGRST204).
 8. Sticker designer: the new default, the reset, and the update prompt.
 9. Phone screens, Arabic text, dates, and the demo checkbox.
 10. The six icons that no part type can use.
@@ -27,6 +28,12 @@ State (24 Dec 2026): no open pull requests, before the item 5 PR and this board 
 16. Two extra themes: labni and ramadi.
 17. Profit against cash actually collected, and "حلّل شغلي".
 18. The full test, and the restore test.
+19. A cleared cheque can be unlocked, and overpayment is blocked in the database. Done in #157 (9f7df77), migration 0109; part 16 has been run (reported on 28 Dec 2026).
+    - What changed: a cheque cleared by mistake goes back to pending with one reversing entry (cheque_unclear, reason required, owner or a user with the correction permission); the cash box and the balances return to what they were.
+    - What changed: record_payment refuses a payment above what is owed (device: final cost minus paid; on account: the customer's debt) unless the user confirms the extra as customer credit, and the confirmation is written to the activity log. A device with no final cost still takes any deposit.
+20. An offline payment rejected as an overpayment can be recorded. Done in #158 (6534ef4), no SQL.
+    - What changed: the sync window shows the customer, the amount paid, what was owed and the extra. After ticking "record the extra as customer credit" the same payment is sent again with the same id, so it is recorded once. Only the owner and reception see it; a technician sees no amount and no name.
+    - Owner decision (28 Dec 2026): nobody can discard a rejected payment; it stays in the list until it is recorded.
 
 ## Rules
 - At the start of every session, read this board and work through "Now" in order. One PR per item, never merge.
@@ -291,6 +298,10 @@ Defaults in the spec (50 EGP drawer difference, 200 approval, 300 refund, 1000 r
 20. Warranty module: search, duration per fault type, 21-day alert, repeat-fault counter (step 11).
 21. Shifts phase 1: open and close per payment method, difference with a reason (step 12).
     - Status: built in claude/cash-shifts (0104). One open shift per cashbox; every movement is tagged with the open shift by the database; cash is refused without a shift (default on, can be switched off); cash limit per cashbox (warning, or block if the shop chooses); closing shows counted, expected and difference before confirming, posts the difference, and prints a summary.
+22. An offline payment is booked on the day and in the shift it was collected.
+    - Status: in #159 (claude/offline-payment-time), migration 0110; run supabase/upgrade/upgrade_part_17.sql right after the merge. If that shift is already closed it is reported on, not rewritten: its stored figures stay as they are, the payment settles against the closing's overage first and the rest goes into the open drawer, and the shift report shows a "late payments" line. A closing whose overage was used that way cannot be reversed until the late payment is reversed.
+    - Left out: offline sales (record_sale), a separate later PR.
+    - Owner decision (28 Dec 2026): editing an old payment books both the correction and its reversal on the payment's own date; the drawer effect stays in the shift open now. A plain reversal is still dated today.
 
 ## Verified already working (Dec 1 code + live check; do NOT rebuild)
 - Customer tracking page with QR on the label.
