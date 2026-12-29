@@ -17,6 +17,10 @@ export interface ShiftInfo {
   cash_in: number;
   cash_out: number;
   moves: number;
+  /** 0110: دفعات اتحصّلت في الوردية دي واتسجلت بعد قفلها. من زيادة القفلة: late_from_overage، والباقي في درج بعدها */
+  late_count: number;
+  late_amount: number;
+  late_from_overage: number;
 }
 export type ShiftReport = ShiftInfo & { cashbox: Pick<Cashbox, 'code' | 'name' | 'method' | 'branch_id'> };
 export interface DrawerRow extends Pick<Cashbox, 'id' | 'code' | 'name' | 'method' | 'branch_id'> {

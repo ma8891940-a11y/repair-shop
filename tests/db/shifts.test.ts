@@ -399,6 +399,12 @@ d('وردية الخزنة (0104)', () => {
   });
 
   it('النسخة الاحتياطية: الورديات وربط القيود بيرجعوا في محل جديد', async () => {
+    // 0110: ودفعة اتأخرت عن وردية مقفولة، عشان المحل المسترجع ما ياخدش نفس الزيادة مرتين
+    const b = await box();
+    const s0 = await open(b, 0);
+    const at = (await admin(`select clock_timestamp()::text t`)).rows[0].t;
+    await close(s0, 6000);
+    await as(O, `select record_payment($1, $2, $3, 4000, p_allow_overpay => true, p_collected_at => $4::timestamptz)`, [id(), cust, b, at]);
     const snap = (await admin(`select backup_snapshot($1) b`, [shop])).rows[0].b;
     const u = await user(`sh-n-${tag}@a.test`);
     const ns = (await as(u, `select (bootstrap_account('صاحب جديد', 'محل مسترجع')).shop_id s`)).rows[0].s;
@@ -408,5 +414,9 @@ d('وردية الخزنة (0104)', () => {
         (select count(*) from journal_entries e join shifts h on h.id = e.shift_id and h.shop_id = e.shop_id where e.shop_id = $1)::int e`, [s])).rows[0];
     expect(await cnt(ns)).toEqual(await cnt(shop));
     expect((await cnt(ns)).e).toBeGreaterThan(5);
+    const late = async (s: string) =>
+      (await admin(`select x.amount::int, x.from_overage::int from shift_late x join shifts h on h.id = x.shift_id and h.shop_id = x.shop_id join journal_entries e on e.id = x.entry_id and e.shop_id = x.shop_id where x.shop_id = $1`, [s])).rows;
+    expect(await late(shop)).toEqual([{ amount: 4000, from_overage: 4000 }]);
+    expect(await late(ns)).toEqual(await late(shop));
   });
 });

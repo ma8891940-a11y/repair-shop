@@ -5,8 +5,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 type Err = { code?: string; message: string } | null;
 const inserts: { table: string; row: Record<string, unknown> }[] = [];
 let answer: (table: string, row: Record<string, unknown>) => Err = () => null;
+const rpcs: Record<string, unknown>[] = [];
+let rpcAnswer: (args: Record<string, unknown>) => Err = () => null;
 vi.mock('../lib/supabase', () => ({
   supabase: {
+    rpc: (_name: string, args: Record<string, unknown>) => {
+      rpcs.push(args);
+      return Promise.resolve({ error: rpcAnswer(args) });
+    },
     from: (table: string) => ({
       insert: (row: Record<string, unknown>) => {
         inserts.push({ table, row });
@@ -16,7 +22,7 @@ vi.mock('../lib/supabase', () => ({
   },
 }));
 const { runItem } = await import('./sync');
-const { LocalDB, enqueue, failedItems, flush, retryFailed } = await import('./outbox');
+const { LocalDB, approveOverpay, enqueue, failedItems, flush, retryFailed } = await import('./outbox');
 const { EMPTY_PROOF, queuedProof } = await import('../app/proof');
 
 const typed = { ...EMPTY_PROOF, kind: 'typed' as const, name: ' منى ', agreed: true };
@@ -30,6 +36,8 @@ let db: InstanceType<typeof LocalDB>;
 beforeEach(async () => {
   inserts.length = 0;
   answer = () => null;
+  rpcs.length = 0;
+  rpcAnswer = () => null;
   db = new LocalDB(`sync-${++n}`);
   await db.open();
 });
@@ -69,5 +77,32 @@ describe('استلام من غير نت: الإثبات في الطابور', ()
     await retryFailed(db);
     expect(await flush(db, runItem)).toMatchObject({ sent: 1, failed: 0 });
     expect(devices()[1]).toMatchObject(TYPED);
+  });
+});
+
+describe('0110: دفعة من غير نت بتتبعت بوقت تحصيلها', () => {
+  const AT = Date.UTC(2026, 11, 27, 8);
+  const pay = { p_id: 'p', p_amount: 5000 };
+  const sent = { ...pay, p_collected_at: '2026-12-27T08:00:00.000Z' };
+
+  it('الوقت = لحظة التسجيل على الجهاز، وبيفضل هو بعد الرفض والموافقة على الزيادة', async () => {
+    rpcAnswer = (a) => (a.p_allow_overpay ? null : { code: 'P0001', message: 'E_OVERPAY:2000' });
+    await enqueue(db, 'payment', 'p', pay, AT);
+    await flush(db, runItem);
+    await approveOverpay(db, 'p');
+    expect(await flush(db, runItem)).toMatchObject({ sent: 1, failed: 0 });
+    expect(rpcs).toEqual([sent, { ...sent, p_allow_overpay: true }]);
+  });
+
+  it('القاعدة أقدم من 0110 (PGRST202): محاولة واحدة من غير الوقت. وأي رفض تاني ما بيتعادش', async () => {
+    rpcAnswer = (a) => ('p_collected_at' in a ? { code: 'PGRST202', message: 'Could not find the function' } : null);
+    await enqueue(db, 'payment', 'p', pay, AT);
+    expect(await flush(db, runItem)).toMatchObject({ sent: 1, failed: 0 });
+    expect(rpcs).toEqual([sent, pay]);
+    rpcs.length = 0;
+    rpcAnswer = () => ({ code: 'P0001', message: 'E_SHIFT_REQUIRED:0:cash_cash:cash:' });
+    await enqueue(db, 'payment', 'q', pay, AT);
+    expect(await flush(db, runItem)).toMatchObject({ sent: 0, failed: 1 });
+    expect(rpcs).toEqual([sent]);
   });
 });

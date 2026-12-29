@@ -91,6 +91,11 @@ export function ConnectionBadge({ live }: { live: boolean }) {
                   <div className="text-fg">
                     {t(`sync.kinds.${i.kind}`)} · <span className="text-2xs text-fg-3">{f.dateTime(new Date(i.createdAt))}</span>
                   </div>
+                  {i.kind === 'payment' && f.date(new Date(i.createdAt)) !== f.date(new Date()) && (
+                    <div className="text-2xs text-fg-2" data-testid="sync-date">
+                      {t('sync.bookedOn', { date: f.date(new Date(i.createdAt)) })}
+                    </div>
+                  )}
                   {i.kind === 'payment' && overpayCap(i.lastError) != null ? <OverpaidPayment item={i} cap={overpayCap(i.lastError)!} /> : <div className="text-2xs text-danger">{errorMessage(i.lastError ?? '')}</div>}
                 </li>
               ))}

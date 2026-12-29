@@ -596,6 +596,7 @@
       "E_CASH_LIMIT": "This would take «{{name}}» over its limit ({{available}}). Move money out first or pick another cash box.",
       "E_SHIFT_OPEN": "This cash box has an open shift. Close it from the Drawer screen first.",
       "E_SHIFT_CLOSED": "This shift is already closed.",
+      "E_CLOSING_LATE_PAYMENT": "A late payment was settled from this closing's overage — reverse that payment first",
       "E_SIGNATURE_REQUIRED": "The customer must confirm: a name or a signature. If the screen did not ask for it, reload the page",
       "E_PROOF_CONFLICT": "Only one confirmation: a typed name or a signature",
       "E_SIGN_EXPIRED": "The signing code has expired. Create a new one",
@@ -861,6 +862,7 @@
       "attendance": "Attendance",
       "cheques": "Cheques",
       "shifts": "shift",
+      "shift_late": "late payment for a closed shift",
       "device_proof_names": "Customer name on the confirmation",
       "signature_requests": "Signature request"
     },
@@ -1326,6 +1328,8 @@
     "openedAt": "Opened at",
     "closedBy": "Closed by",
     "closedAt": "Closed at",
+    "late": "Late payments",
+    "lateLine": "{{count}} · {{amount}} · from the closing overage {{overage}} · in a later drawer {{rest}}",
     "signOwner": "Owner signature",
     "status": {
       "open": "Open",
@@ -1915,6 +1919,7 @@
     "pendingLine": "Waiting: {{n}}",
     "now": "Sync now",
     "retry": "Resend rejected",
+    "bookedOn": "Will be booked on the collection date: {{date}}",
     "over": {
       "title": "Payment above the amount due, not recorded yet",
       "detail": "The customer paid {{amount}}; at sync time they owed {{owed}}. Extra {{extra}}.",
@@ -3867,6 +3872,7 @@
     "from": "Received from",
     "to": "Paid to",
     "amount": "Amount",
+    "fromOverage": "{{amount}} of it from the shift closing overage",
     "method": "Payment method",
     "cashbox": "Cashbox",
     "memo": "Description",
