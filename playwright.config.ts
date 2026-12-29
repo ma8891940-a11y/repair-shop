@@ -5,7 +5,7 @@ import { defineConfig, devices } from '@playwright/test';
  *   E2E_SUPABASE_URL و E2E_SUPABASE_ANON_KEY (من `supabase status`)
  * مشروع لكل شاشة (كمبيوتر/موبايل) ولكل وضع (داكن/فاتح).
  */
-const url = process.env.E2E_SUPABASE_URL ?? 'http://127.0.0.1:54321';
+const url = process.env.E2E_SUPABASE_URL ?? 'http://127.0.0.1:24321';
 const anon = process.env.E2E_SUPABASE_ANON_KEY ?? '';
 const PORT = 5180;
 

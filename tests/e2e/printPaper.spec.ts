@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import { afterSplash, prefs, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 const pageRule = (page: Page) => page.evaluate(() => [...document.querySelectorAll('style')].map((x) => x.textContent ?? '').find((x) => x.includes('@page')) ?? '');
 
 // 50.7أ: مقاس الورقة لكل قالب: مخصوص (A5) للفاتورة ← مقاس غلط مرفوض ← رول 58 للإيصال الحراري ← ضغطتين على "احفظ" = قالب واحد

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import pg from 'pg';
 import { afterSplash, fillAmount, prefs, quickIntake, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 // U5 (مهمة codex-001): قالب "كشف الحساب" في مصمم الطباعة: الافتراضي زي الكشف القديم ← إخفاء "الرصيد الافتتاحي" ←
 // الكشف من غيره، والرصيد الختامي نفس الرقم بالظبط ← "رجّع الافتراضي" يرجّعه

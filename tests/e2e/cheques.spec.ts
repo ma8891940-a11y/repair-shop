@@ -3,7 +3,7 @@ import pg from 'pg';
 import { randomUUID } from 'node:crypto';
 import { activateInvite, afterSplash, fillField, noHorizontalScroll, prefs, registerShop, saveWaitsForBoxes, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 /** عميل ومورد للمحل (بنفس صلاحيات صاحب المحل) */
 async function seedParties(email: string) {
