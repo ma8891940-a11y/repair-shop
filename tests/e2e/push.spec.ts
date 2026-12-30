@@ -7,7 +7,7 @@ const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0
 const KEY = 'B' + 'A'.repeat(86);
 
 /** بديل لخدمة الإشعارات في المتصفح (الاختبار ما يقدرش يوصل لخدمة Google)، والباقي كله حقيقي: الواجهة وقاعدة البيانات */
-async function fakePush(page: Page, opts: { configured: boolean }) {
+async function fakePush(page: Page, opts: { configured: boolean; key?: string; test?: unknown; error?: string }) {
   // المتصفح من غير شاشة بيقفل الإشعارات افتراضيًا (وده اللي بيظهر "مقفولة من إعدادات المتصفح")
   await page.context().grantPermissions(['notifications']);
   await page.addInitScript(() => {
@@ -41,10 +41,10 @@ async function fakePush(page: Page, opts: { configured: boolean }) {
     Notification.requestPermission = async () => (perm = 'granted');
   });
   await page.route('**/functions/v1/push', (route) => {
-    if (!opts.configured) return route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"E_PUSH_DISABLED"}' });
-    if (route.request().method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ publicKey: KEY }) });
+    if (!opts.configured) return route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: opts.error ?? 'E_PUSH_DISABLED' }) });
+    if (route.request().method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ publicKey: opts.key ?? KEY }) });
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, body: 'ok' });
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ sent: 1, devices: 1 }) });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(opts.test ?? { sent: 1, devices: 1, here: 'sent' }) });
   });
 }
 
@@ -74,7 +74,7 @@ test('إشعارات الجهاز: تفعيل ← تجربة ← وقت الإش
 
     // إشعار تجربة
     await panel.getByTestId('push-test').click();
-    await expect(panel).toContainText('اتبعت. لو ما وصلش في دقيقة');
+    await expect(panel).toContainText('الإشعار اتبعت للجهاز ده');
 
     // وقت الإشعارات (لصاحب المحل): من 8 الصبح لـ 10 بالليل
     await panel.getByTestId('push-from').selectOption('8');
@@ -112,4 +112,55 @@ test('إشعارات الجهاز: لو السيرفر لسه مش متجهّز�
   await panel.getByTestId('push-enable').click();
   await expect(panel).toContainText('لسه مش متجهّزة على السيرفر');
   await expect(panel.getByTestId('push-state')).toHaveAttribute('data-state', 'off');
+});
+
+test('إشعار التجربة بيقول الحقيقة: ما وصلش وليه، والجهاز بيطلب التفعيل تاني', async ({ page }, info) => {
+  test.setTimeout(150_000);
+  await prefs(page, info);
+  const srv: Parameters<typeof fakePush>[1] = { configured: true };
+  await fakePush(page, srv);
+  await registerShop(page, uniq('push-truth'), 'محل الحقيقة');
+  await page.goto('/#/settings?tab=alerts');
+  await afterSplash(page);
+  const panel = page.getByTestId('push-settings');
+  const state = panel.getByTestId('push-state');
+  const shot = (n: string) => panel.screenshot({ path: `test-results/screens/${info.project.name}-push-${n}.png`, animations: 'disabled' });
+  await panel.getByTestId('push-enable').click();
+  await expect(state).toHaveAttribute('data-state', 'on');
+
+  // خدمة الإشعارات رفضت: لا «اتبعت»، ولا طلب تفعيل تاني (مش هيفرق)
+  srv.test = { sent: 1, devices: 2, here: 'error' };
+  await panel.getByTestId('push-test').click();
+  await expect(panel).toContainText('ما وصلش: خدمة الإشعارات بتاعة المتصفح ما قبلتش');
+  await expect(panel).toContainText('اتبعت لـ 1 من 1');
+  await expect(panel).not.toContainText('الإشعار اتبعت للجهاز ده');
+  await expect(state).toHaveAttribute('data-state', 'on');
+
+  // السيرفر واقع أو المفاتيح غلط: السبب نفسه
+  srv.configured = false;
+  srv.error = 'E_PUSH_KEY_PAIR';
+  await panel.getByTestId('push-test').click();
+  await expect(panel).toContainText('مش من نفس التوليدة');
+  srv.configured = true;
+
+  // الاشتراك اتلغى أو بمفتاح قديم أو مش متسجل: «فعّلها تاني» باشتراك جديد
+  for (const [here, text] of [['gone', 'اتلغى'], ['key', 'بمفتاح قديم'], ['missing', 'مش متسجل على السيرفر']] as const) {
+    const before = await page.evaluate(() => (window as unknown as { __sub: { endpoint: string } }).__sub.endpoint);
+    srv.test = { sent: 0, devices: here === 'missing' ? 0 : 1, here };
+    await panel.getByTestId('push-test').click();
+    await expect(panel).toContainText(text);
+    await expect(state).toHaveAttribute('data-state', 'stale');
+    if (here === 'gone') await shot('gone');
+    await panel.getByRole('button', { name: 'فعّلها تاني' }).click();
+    await expect(state).toHaveAttribute('data-state', 'on');
+    expect(await page.evaluate(() => (window as unknown as { __sub: { endpoint: string } }).__sub.endpoint)).not.toBe(before);
+  }
+
+  // القاعدة اتغيّرت ومفتاح السيرفر معاها: المتصفح لسه مشترك، والشاشة ما تقولش «متفعّلة»
+  srv.key = 'B' + 'B'.repeat(86);
+  await page.goto('/#/');
+  await expect(page.getByRole('heading', { name: 'لوحة التحكم' })).toBeVisible();
+  await page.goto('/#/settings?tab=alerts');
+  await expect(state).toHaveAttribute('data-state', 'stale');
+  await shot('stale');
 });

@@ -24,7 +24,7 @@ export function PushPanel() {
   const toast = useToast();
   const owner = profile.role === 'owner';
   const [state, setState] = useState<PushState | null>(null);
-  const [note, setNote] = useState<{ tone: 'danger' | 'info'; text: string } | null>(null);
+  const [note, setNote] = useState<{ tone: 'danger' | 'warn' | 'ok'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const w = readPushWindow(shop.extras);
   const [from, setFrom] = useState(String(w.from));
@@ -46,16 +46,14 @@ export function PushPanel() {
     setNote(null);
     setBusy(true);
     try {
-      const r = await enablePush(i18n.language);
+      const r = await enablePush(i18n.language, state === 'stale');
       if (r === 'on') {
         setState('on');
         toast({ tone: 'ok', title: t('push.enabled') });
       } else if (r === 'denied') {
         setState('denied');
-      } else if (r === 'unsupported') {
-        setState('unsupported');
       } else {
-        setNote({ tone: 'info', text: t('push.notConfigured') });
+        setState('unsupported');
       }
     } catch (e) {
       setNote({ tone: 'danger', text: errorMessage(e) });
@@ -76,9 +74,12 @@ export function PushPanel() {
     setBusy(true);
     try {
       const r = await sendTestPush();
-      setNote({ tone: 'info', text: r.devices ? t('push.testSent') : t('push.testNone') });
-    } catch {
-      setNote({ tone: 'info', text: t('push.notConfigured') });
+      const others = r.devices - (r.here === 'missing' ? 0 : 1);
+      const more = others > 0 ? ` ${t('push.testOthers', { n: r.sent - (r.here === 'sent' ? 1 : 0), all: others })}` : '';
+      setNote({ tone: r.here === 'sent' ? 'ok' : r.here === 'error' ? 'danger' : 'warn', text: t(`push.testHere.${r.here}`) + more });
+      if (r.here === 'gone' || r.here === 'key' || r.here === 'missing') setState('stale');
+    } catch (e) {
+      setNote({ tone: 'danger', text: errorMessage(e) });
     } finally {
       setBusy(false);
     }
@@ -106,7 +107,7 @@ export function PushPanel() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="flex items-center gap-1.5 text-sm text-fg-2" data-testid="push-state" data-state={state}>
               <BellRing className={state === 'on' ? 'size-4 text-accent' : 'size-4 text-fg-3'} aria-hidden />
-              {t(state === 'on' ? 'push.on' : 'push.off')}
+              {t(`push.${state}`)}
             </span>
             {state === 'on' ? (
               <>
@@ -119,7 +120,7 @@ export function PushPanel() {
               </>
             ) : (
               <Button size="sm" variant="primary" loading={busy} onClick={() => void enable()} data-testid="push-enable">
-                {t('push.enable')}
+                {t(state === 'stale' ? 'push.enableAgain' : 'push.enable')}
               </Button>
             )}
           </div>

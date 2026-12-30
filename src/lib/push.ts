@@ -7,7 +7,8 @@ import { supabase } from './supabase';
  * - عند الخروج: الاشتراك بيتشال، عشان اللي يدخل بعده على نفس الجهاز ما يوصلوش إشعارات حد تاني.
  */
 
-export type PushState = 'unsupported' | 'denied' | 'off' | 'on';
+/** stale: المتصفح لسه مشترك، بس السيرفر ما يعرفش الجهاز ده أو مفتاحه اتغيّر، فمفيش إشعار هيوصل لحد ما يتفعّل تاني */
+export type PushState = 'unsupported' | 'denied' | 'off' | 'on' | 'stale';
 
 export function pushSupported(): boolean {
   return typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -42,32 +43,50 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
   return r ? r.pushManager.getSubscription().catch(() => null) : null;
 }
 
+/** كود الخطأ اللي الدالة ردّت بيه، أو الخطأ نفسه (شبكة مثلًا) */
+async function pushError(error: unknown): Promise<Error> {
+  const ctx = (error as { context?: unknown }).context;
+  // الدالة مش منشورة على المشروع أصلًا
+  if (ctx instanceof Response && ctx.status === 404) return new Error('E_PUSH_DISABLED');
+  const body = ctx instanceof Response ? ((await ctx.json().catch(() => null)) as { error?: unknown } | null) : null;
+  if (typeof body?.error === 'string') return new Error(body.error);
+  // المتصفح ما وصلش للدالة: السبب الحقيقي جوه context
+  return ctx instanceof Error ? ctx : error instanceof Error ? error : new Error(String(error));
+}
+
+/** المفتاح العام من السيرفر. لو مش متجهّز أو المفاتيح غلط: خطأ بالكود */
+export async function serverKey(): Promise<string> {
+  const { data, error } = await supabase.functions.invoke('push', { method: 'GET' });
+  if (error) throw await pushError(error);
+  const k = (data as { publicKey?: unknown } | null)?.publicKey;
+  if (typeof k !== 'string' || !/^[A-Za-z0-9_-]{80,100}$/.test(k)) throw new Error('E_PUSH_DISABLED');
+  return k;
+}
+
+const keyOf = (sub: PushSubscription) => (sub.options.applicationServerKey ? bytesToB64url(sub.options.applicationServerKey) : null);
+
 export async function pushState(): Promise<PushState> {
   if (!pushSupported()) return 'unsupported';
   if (Notification.permission === 'denied') return 'denied';
-  return (await currentSubscription()) ? 'on' : 'off';
+  const sub = await currentSubscription();
+  if (!sub) return 'off';
+  const [key, row] = await Promise.all([serverKey().catch(() => null), supabase.from('push_subscriptions').select('id').eq('endpoint', sub.endpoint).maybeSingle()]);
+  // من غير نت أو السيرفر ما ردّش: مش معروف، فبنسيب حالة المتصفح
+  return (key && key !== keyOf(sub)) || (!row.error && !row.data) ? 'stale' : 'on';
 }
 
-/** المفتاح العام من السيرفر، أو null لو صاحب المشروع لسه ما جهّزش المفاتيح */
-export async function serverKey(): Promise<string | null> {
-  const { data, error } = await supabase.functions.invoke('push', { method: 'GET' });
-  const k = !error && data && typeof data === 'object' ? (data as { publicKey?: unknown }).publicKey : null;
-  return typeof k === 'string' && /^[A-Za-z0-9_-]{80,100}$/.test(k) ? k : null;
-}
+export type EnableResult = 'on' | 'unsupported' | 'denied';
 
-export type EnableResult = 'on' | 'unsupported' | 'denied' | 'not_configured';
-
-export async function enablePush(locale: string): Promise<EnableResult> {
+/** fresh: اشتراك جديد حتى لو المتصفح لسه مشترك (القديم خدمة الإشعارات لغته) */
+export async function enablePush(locale: string, fresh = false): Promise<EnableResult> {
   if (!pushSupported()) return 'unsupported';
   const reg = await registration();
   if (!reg) return 'unsupported';
   const key = await serverKey();
-  if (!key) return 'not_configured';
   if ((await Notification.requestPermission()) !== 'granted') return 'denied';
   let sub = await reg.pushManager.getSubscription();
   // اتغيّر مفتاح السيرفر: اشتراك جديد
-  const old = sub?.options.applicationServerKey ? bytesToB64url(sub.options.applicationServerKey) : null;
-  if (sub && old !== key) {
+  if (sub && (fresh || keyOf(sub) !== key)) {
     await sub.unsubscribe().catch(() => undefined);
     sub = null;
   }
@@ -93,9 +112,16 @@ export async function disablePush(): Promise<void> {
   await sub.unsubscribe().catch(() => undefined);
 }
 
-export async function sendTestPush(): Promise<{ sent: number; devices: number }> {
-  const { data, error } = await supabase.functions.invoke('push', { body: { test: true } });
-  if (error) throw error;
-  const d = (data ?? {}) as { sent?: number; devices?: number };
-  return { sent: Number(d.sent ?? 0), devices: Number(d.devices ?? 0) };
+/** here: نتيجة الجهاز ده بالذات. sent = وصل لخدمة الإشعارات (مش معناه إنه ظهر على الشاشة) */
+export interface TestResult {
+  sent: number;
+  devices: number;
+  here: 'sent' | 'gone' | 'key' | 'error' | 'missing';
+}
+export async function sendTestPush(): Promise<TestResult> {
+  const sub = await currentSubscription();
+  const { data, error } = await supabase.functions.invoke('push', { body: { test: true, endpoint: sub?.endpoint ?? null } });
+  if (error) throw await pushError(error);
+  const d = (data ?? {}) as Partial<TestResult>;
+  return { sent: Number(d.sent ?? 0), devices: Number(d.devices ?? 0), here: d.here ?? 'error' };
 }

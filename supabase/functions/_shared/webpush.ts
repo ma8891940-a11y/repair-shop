@@ -119,6 +119,21 @@ export async function vapidAuthorization(endpoint: string, keys: VapidKeys, nowS
   return `vapid t=${unsigned}.${b64urlEncode(sig)}, k=${keys.publicKey}`;
 }
 
+/** المفتاحين العام والخاص من نفس التوليدة؟ (توقيع بالخاص وتأكيد بالعام) */
+export async function vapidPairOk(keys: Pick<VapidKeys, 'publicKey' | 'privateKey'>): Promise<boolean> {
+  try {
+    const algo = { name: 'ECDSA', namedCurve: 'P-256' };
+    const jwk = publicJwk(b64urlDecode(keys.publicKey));
+    const priv = await crypto.subtle.importKey('jwk', { ...jwk, d: keys.privateKey }, algo, false, ['sign']);
+    const pub = await crypto.subtle.importKey('jwk', jwk, algo, false, ['verify']);
+    const data = buf(enc.encode('pair'));
+    const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, priv, data);
+    return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pub, sig, data);
+  } catch {
+    return false;
+  }
+}
+
 /** العنوان لازم يكون https، ومن غير عناوين داخلية (حماية من SSRF) */
 export function safeEndpoint(endpoint: string): boolean {
   let u: URL;
