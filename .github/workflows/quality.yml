@@ -123,8 +123,9 @@ jobs:
           [ "$n" = 3 ] || { echo "migrations ناقصة: $n من 3"; exit 1; }
           npx -y $SUPABASE_CLI status -o env > /tmp/sb.env
           url=$(grep -E '^API_URL=' /tmp/sb.env | cut -d= -f2- | tr -d '"')
-          key=$(grep -E '^ANON_KEY=' /tmp/sb.env | cut -d= -f2- | tr -d '"')
-          [ -n "$url" ] && [ -n "$key" ] || { echo "API_URL أو ANON_KEY مش موجودين في supabase status"; exit 1; }
+          # المفتاح الجديد (sb_publishable_) زي الموقع الحقيقي، مش مفتاح Legacy
+          key=$(grep -E '^PUBLISHABLE_KEY=' /tmp/sb.env | cut -d= -f2- | tr -d '"')
+          [ -n "$url" ] && [[ "$key" == sb_publishable_* ]] || { echo "API_URL أو PUBLISHABLE_KEY مش موجودين في supabase status"; exit 1; }
           echo "E2E_SUPABASE_URL=$url" >> "$GITHUB_ENV"
           echo "E2E_SUPABASE_ANON_KEY=$key" >> "$GITHUB_ENV"
       - name: Playwright (${{ matrix.project }})

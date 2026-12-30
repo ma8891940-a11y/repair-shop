@@ -34,9 +34,9 @@
 - **e2e (Playwright):**
   1. Supabase محلي: `npx supabase start` (Docker)، وطبّق `supabase/setup_all.sql` على قاعدة `postgres` في `127.0.0.1:24322`.
      - لـ 2FA: في `supabase/config.toml` المحلي `[auth.mfa.totp] enroll_enabled = true` و`verify_enabled = true`.
-  2. `E2E_SUPABASE_URL=http://127.0.0.1:24321 E2E_SUPABASE_ANON_KEY=<anon key من supabase status> npm run test:e2e -- --trace off`
+  2. `E2E_SUPABASE_URL=http://127.0.0.1:24321 E2E_SUPABASE_ANON_KEY=<PUBLISHABLE_KEY من supabase status> npm run test:e2e -- --trace off`
   3. ملف واحد أو مشروع واحد: `... npx playwright test tests/e2e/<file>.spec.ts --project=desktop-dark`.
   - المشاريع: `desktop-dark` و`desktop-light` و`mobile-dark` و`mobile-light`.
   - ما تشغّلش اختبارات تقيلة (test:db أو e2e) بالتوازي مع الاختبار الكامل: الضغط على الجهاز بيعمل فشل وهمي في اختبارات التوقيت.
 - **e2e على GitHub** (من السحابة): بيشتغل لوحده على كل PR. ملفات معيّنة وإنت شغال: `gh workflow run quality.yml --ref <فرع> -f specs="tests/e2e/a.spec.ts" -f projects='["desktop-dark"]'`.
-- **e2e محليًا على السحابة** (للتجربة والصور قبل وبعد): `sudo dockerd &`، ثم `npx supabase@3.2.0 start -x studio,imgproxy,logflare,vector,supavisor,postgres-meta`، ثم حط `API_URL` و`ANON_KEY` من `supabase status -o env` في `E2E_SUPABASE_URL` و`E2E_SUPABASE_ANON_KEY`، ومعاهم `E2E_PROD=1`، وشغّل `npx playwright test <ملف> --project=desktop-dark --workers=1 --trace off`. صور GitHub (artifacts) ممكن ما تتحمّلش من السحابة، فالصور للمراجعة بتتاخد من هنا.
+- **e2e محليًا على السحابة** (للتجربة والصور قبل وبعد): `sudo dockerd &`، ثم `npx supabase@3.2.0 start -x studio,imgproxy,logflare,vector,supavisor,postgres-meta`، ثم حط `API_URL` و`PUBLISHABLE_KEY` من `supabase status -o env` في `E2E_SUPABASE_URL` و`E2E_SUPABASE_ANON_KEY`، ومعاهم `E2E_PROD=1`، وشغّل `npx playwright test <ملف> --project=desktop-dark --workers=1 --trace off`. صور GitHub (artifacts) ممكن ما تتحمّلش من السحابة، فالصور للمراجعة بتتاخد من هنا.
