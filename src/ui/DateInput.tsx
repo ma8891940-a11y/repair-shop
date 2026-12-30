@@ -50,7 +50,7 @@ export function DateInput({ value, onChange, onPick, ...rest }: Omit<ComponentPr
             disabled={rest.disabled}
             aria-label={t('common.pickDate')}
             title={t('common.pickDate')}
-            className="grid size-11 shrink-0 place-items-center rounded-control border border-line-strong bg-surface text-fg-2 transition-colors duration-150 hover:border-fg-2 hover:text-fg focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_var(--accent-soft)] disabled:opacity-60"
+            className="grid size-11 shrink-0 place-items-center rounded-control border border-line-strong bg-surface text-fg-2 transition-colors duration-150 hover:border-fg-2 hover:text-fg disabled:opacity-60"
             data-testid={testid ? `${testid}-cal` : undefined}
           >
             <CalendarDays className="size-4" aria-hidden />
@@ -126,7 +126,7 @@ function MonthGrid({ selected, onPick }: { selected: string | null; onPick: (iso
               aria-label={isoToDmy(iso)}
               aria-pressed={on}
               className={cn(
-                'num h-11 rounded-control text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_var(--accent-soft)]',
+                'num h-11 rounded-control text-sm transition-colors duration-150',
                 on ? 'bg-accent font-semibold text-on-accent' : 'text-fg hover:bg-sunken',
                 !on && iso === today && 'border border-accent',
               )}

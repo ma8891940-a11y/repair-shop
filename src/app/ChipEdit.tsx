@@ -56,7 +56,7 @@ export function ChipAdd({ list, parent = null, onAdd, placeholder }: { list?: Li
   };
   if (!open)
     return (
-      <button type="button" onClick={() => setOpen(true)} className="inline-flex h-7 items-center gap-1 rounded-full border border-dashed border-line px-2.5 text-xs text-fg-3 hover:border-accent hover:text-accent" data-testid={`chip-add-${list ?? 'custom'}`}>
+      <button type="button" onClick={() => setOpen(true)} className="inline-flex h-9 items-center gap-1 rounded-control border border-dashed border-line-strong px-3 text-sm text-fg-2 max-sm:h-11 hover:border-accent hover:text-accent" data-testid={`chip-add-${list ?? 'custom'}`}>
         <Plus className="size-3" aria-hidden /> {t('lists.add')}
       </button>
     );

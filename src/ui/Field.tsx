@@ -11,9 +11,10 @@ import {
 import { cn } from './cn';
 import { SelectMenu, type SelectMenuProps } from './SelectMenu';
 
+// التركيز حلقة صريحة (3 بكسل مع الحد): الهالة الباهتة ما كانتش بتبان على الحد الغامق
 const control =
   'w-full rounded-control border border-line-strong bg-surface text-fg transition-[border-color,box-shadow,background-color] duration-150 ' +
-  'hover:border-fg-2 focus:border-accent focus:outline-none focus:shadow-[0_0_0_3px_var(--accent-soft)] ' +
+  'hover:border-fg-2 focus:border-accent focus:outline-none focus:shadow-[0_0_0_2px_var(--accent)] ' +
   'aria-[invalid=true]:border-danger aria-[invalid=true]:shadow-[0_0_0_3px_var(--danger-soft)] disabled:opacity-60';
 
 type InputProps = InputHTMLAttributes<HTMLInputElement> & {

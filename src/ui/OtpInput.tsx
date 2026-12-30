@@ -77,8 +77,8 @@ export function OtpInput({ value, onChange, length = 6, invalid, disabled, label
           }}
           className={cn(
             'num size-12 rounded-control border bg-surface text-center text-xl text-fg transition-[border-color,box-shadow] duration-150 focus:outline-none sm:size-14',
-            d ? 'border-accent' : 'border-line-strong',
-            'focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]',
+            'border-line-strong',
+            'focus:border-accent focus:shadow-[0_0_0_2px_var(--accent)]',
             invalid && 'border-danger',
           )}
         />

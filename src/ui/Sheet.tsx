@@ -32,7 +32,7 @@ export function Sheet({ open, onOpenChange, title, description, actions, childre
               <RD.Title className="text-md font-semibold text-fg">{title}</RD.Title>
               {description && <RD.Description className="mt-1 text-sm text-fg-3">{description}</RD.Description>}
             </div>
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="flex shrink-0 items-center gap-4">
               {actions}
               <RD.Close className="-m-2 grid size-11 shrink-0 place-items-center rounded-control text-fg-2 hover:bg-raised hover:text-fg" aria-label={t('common.close')}>
                 <X className="size-4" />

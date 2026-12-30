@@ -12,11 +12,10 @@ import { backgroundLoaded } from './lazyScreen';
 /**
  * "المسرح": خلفية واحدة للبرنامج كله، ما بتتشالش وترجع بين الشاشات، والانتقال المشترك للوجو بعد الافتتاحية.
  * - live: الافتتاحية والدخول والتسجيل وصفحة التتبع (إشارات وسكان).
- * - still: جوه البرنامج (نفس الخطوط بالظبط، ثابتة وأهدى) عشان الأداء.
- * - off: صفحات الطباعة.
+ * - off: جوه البرنامج وصفحات الطباعة.
  * حالة الافتتاحية: splash = ظاهرة، handoff = خلصت واللوجو بيطير لمكانه، done.
  */
-type BgMode = 'live' | 'still' | 'off';
+type BgMode = 'live' | 'off';
 export type SplashPhase = 'splash' | 'handoff' | 'done';
 
 interface Stage {
@@ -187,14 +186,14 @@ export function StageProvider({ phase, children }: { phase: SplashPhase; childre
         <motion.div
           className="fixed inset-0 z-0 print:hidden"
           initial={{ opacity: 0 }}
-          animate={{ opacity: mode === 'still' ? 0.6 : 1 }}
+          animate={{ opacity: 1 }}
           transition={{ duration: 0.5 }}
           aria-hidden
           data-testid="stage-bg"
           data-mode={mode}
           data-auto-still={autoStill ? '' : undefined}
         >
-          <CircuitField density={1.1} still={mode === 'still' || autoStill} glowFollow={mode === 'live' && rich && !autoStill && phase === 'done'} />
+          <CircuitField density={1.1} still={autoStill} glowFollow={mode === 'live' && rich && !autoStill && phase === 'done'} />
         </motion.div>
       )}
       {children}

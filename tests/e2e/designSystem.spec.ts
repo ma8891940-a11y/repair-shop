@@ -32,8 +32,24 @@ test('المكونات: اللمس 44 على الموبايل، وحد الخا�
   }, name);
   await expect(page.getByLabel('الموديل')).toHaveCSS('border-top-color', await css('--line-strong'));
 
+  // الخانة المركّزة باينة: حلقة بلون التركيز، مش هالة باهتة
+  const accent = await css('--accent');
+  await page.getByLabel('الموديل').focus();
+  await expect.poll(() => page.getByLabel('الموديل').evaluate((e) => getComputedStyle(e).boxShadow)).toContain(`${accent} 0px 0px 0px 2px`);
+  // شرايح الاختيار
+  const chip = await page.getByRole('button', { name: 'Samsung', exact: true }).boundingBox();
+  expect(chip!.height).toBeGreaterThanOrEqual(mobile ? 44 : 36);
+
   const dev = await quickIntake(page, '01012345678', 'عميل النظام');
   expect(await small(page, mobile ? 44 : 36)).toEqual([]);
+  // نافذة التقويم: كل زرار فيها (الأيام والأسهم والإغلاق) 44، والتركيز بالكيبورد عليه إطار
+  await page.getByRole('button', { name: 'اختار من النتيجة' }).first().click();
+  const picker = page.getByRole('dialog');
+  await expect(page.getByTestId('date-picker')).toBeVisible();
+  await expect.poll(() => picker.evaluate((d) => [...d.querySelectorAll('button')].filter((b) => (b as HTMLElement).offsetHeight < 44).length)).toBe(0);
+  await page.keyboard.press('Tab');
+  await expect(picker.locator('button:focus-visible')).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Escape');
   // خطوط الخلفية مش جوه شاشات الشغل
   await expect(page.getByTestId('stage-bg')).toHaveCount(0);
   const badge = page.locator('[data-status="received"]').first();
