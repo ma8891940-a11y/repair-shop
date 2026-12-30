@@ -7,6 +7,8 @@ test('الإعدادات وقوايم الجرس من اليمين لليسار'
   await registerShop(page, uniq('rtl'));
   await page.getByTestId('bell').click();
   await expect.soft(page.getByRole('menu')).toHaveCSS('direction', 'rtl');
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-bell-rtl.png`, animations: 'disabled' });
   await page.keyboard.press('Escape');
   await page.goto('/#/settings');
   const tabs = page.getByRole('tab');
@@ -32,6 +34,11 @@ test('الأرصدة الافتتاحية: كل خانة لوحدها وواسع
   await item.fill('شاشة سامسونج A35 أصلية');
   await page.screenshot({ path: `test-results/screens/${info.project.name}-opening-stock.png`, animations: 'disabled' });
   expect.soft((await item.boundingBox())!.width).toBeGreaterThanOrEqual(170);
+  // الجدول أعرض من الموبايل: بيتسحب جوه مكانه لآخر عمود، والصفحة نفسها مش أعرض من الشاشة
+  const cost = page.getByTestId('opening-row').first().locator('[data-cell^="0-"]').last();
+  await cost.scrollIntoViewIfNeeded();
+  await expect(cost).toBeInViewport({ ratio: 0.9 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
   for (const kind of ['customer', 'supplier']) {
     await page.getByTestId(`opening-step-${kind}s`).click();
     const row = page.getByTestId(`opening-${kind}-row`).first();
