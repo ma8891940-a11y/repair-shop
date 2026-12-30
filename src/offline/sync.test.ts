@@ -7,6 +7,9 @@ type Err = { code?: string; message: string } | null;
 const inserts: { table: string; row: Record<string, unknown> }[] = [];
 let answer: (table: string, row: Record<string, unknown>) => Err = () => null;
 let existing: { id: string } | null = null;
+const updates: { table: string; row: Record<string, unknown> }[] = [];
+/** جداول التعديل فيها ما بيلاقيش صف (الصلاحية أو الحالة ما تسمحش) */
+let locked: string[] = [];
 const rpcs: Record<string, unknown>[] = [];
 let rpcAnswer: (args: Record<string, unknown>) => Err = () => null;
 const tokens: (string | undefined)[] = [];
@@ -34,7 +37,11 @@ vi.mock('../lib/supabase', () => ({
           inserts.push({ table, row });
           return { error: answer(table, row) };
         }),
-      update: () => request(() => ({ error: null })),
+      update: (row: Record<string, unknown>) =>
+        request(() => {
+          updates.push({ table, row });
+          return { data: locked.includes(table) ? [] : [{ id: 'x' }], error: null };
+        }),
       upsert: () => request(() => ({ error: null })),
       select: () => request(() => ({ data: table === 'devices' ? existing : null, count: 0, error: null })),
     }),
@@ -55,6 +62,8 @@ let n = 0;
 let db: InstanceType<typeof LocalDB>;
 beforeEach(async () => {
   inserts.length = 0;
+  updates.length = 0;
+  locked = [];
   answer = () => null;
   existing = null;
   rpcs.length = 0;
@@ -155,6 +164,24 @@ describe('الجهاز اتسجل خلاص والباقي في الطابور (K
     expect(await runItem({ id: 'd1', seq: 1, kind: 'intake', payload, createdAt: 0, tries: 0, status: 'pending', owner: ME })).toMatchObject({ ok: false, network: false, error: 'E_FORBIDDEN' });
     expect(inserts.map((x) => x.table)).toEqual(['device_costs']);
     expect(rpcs[0]).toMatchObject({ p_device_id: 'd1', p_kind: 'pin' });
+  });
+
+  // المراجعة التانية لـ K6: الموظف صلّح الموديل والتكلفة بعد محاولة وقعت، والحفظ التاني راح للطابور
+  const edited = { customer: { id: 'c', phone: '010', name: 'منى', area: null }, device: { id: 'd1', customer_id: 'c', model: 'S24' }, cost: { id: 'k', estimated_cost: 90000 }, check: null, route: null, lock: null, edited: true };
+  const send = () => runItem({ id: 'd1', seq: 1, kind: 'intake', payload: edited, createdAt: 0, tries: 0, status: 'pending', owner: ME });
+  it('التعديل بين المحاولتين بيوصل، والجهاز ما بيتنقلش لعميل تاني', async () => {
+    existing = { id: 'd1' };
+    expect(await send()).toEqual({ ok: true });
+    expect(updates).toEqual([
+      { table: 'devices', row: { model: 'S24' } },
+      { table: 'device_costs', row: { estimated_cost: 90000 } },
+      { table: 'customers', row: { name: 'منى', area: null } },
+    ]);
+  });
+  it('لو التعديل ما ينفعش (الجهاز اتحرك أو مفيش صلاحية) الموظف بيعرف', async () => {
+    existing = { id: 'd1' };
+    locked = ['devices'];
+    expect(await send()).toMatchObject({ ok: false, network: false, error: 'E_INTAKE_KEPT' });
   });
 });
 
