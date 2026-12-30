@@ -306,8 +306,8 @@ export function IntakeScreen() {
       draft.clear();
       clearFields();
     };
-    if (!navigator.onLine && !mustAsk) return saveOffline();
     try {
+      if (!navigator.onLine && !mustAsk) return await saveOffline(); // التخزين مليان: الرسالة من catch
       if (before) {
         const ex = await supabase.from('devices').select('order_no').eq('id', id).maybeSingle();
         if (ex.error) throw ex.error;
