@@ -19,6 +19,7 @@ import { errorMessage, isOpChanged } from '../../lib/errors';
 import type { DeviceStatus } from '../../lib/status';
 import { useFormat } from '../../i18n/format';
 import { Panel, PanelHeader } from '../../ui/Panel';
+import { FitText } from '../../ui/viz';
 import { Button } from '../../ui/Button';
 import { Field, Input, Select } from '../../ui/Field';
 import { Alert, Skeleton } from '../../ui/Feedback';
@@ -472,8 +473,8 @@ function Cell({ label, value, tone = 'text-fg', testid }: { label: string; value
   return (
     <div className="rounded-md border border-glass-border bg-sunken/40 px-3 py-2">
       <div className="readout-label">{label}</div>
-      <div className={`num mt-0.5 truncate text-md ${tone}`} data-testid={testid}>
-        {value}
+      <div className={`num @container mt-0.5 text-md ${tone}`} data-testid={testid}>
+        <FitText>{value}</FitText>
       </div>
     </div>
   );

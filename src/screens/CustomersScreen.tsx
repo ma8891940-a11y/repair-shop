@@ -16,6 +16,7 @@ import type { DeviceStatus } from '../lib/status';
 import { useFormat } from '../i18n/format';
 import { useMe } from '../app/auth';
 import { Panel, PanelHeader } from '../ui/Panel';
+import { FitText } from '../ui/viz';
 import { StatusBadge } from '../ui/StatusBadge';
 import { EmptyState, ErrorState, Skeleton } from '../ui/Feedback';
 import { Select } from '../ui/Field';
@@ -337,7 +338,9 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md border border-glass-border bg-sunken/40 px-3 py-2">
       <div className="readout-label">{label}</div>
-      <div className="num mt-0.5 truncate text-md text-fg">{value}</div>
+      <div className="num @container mt-0.5 text-md text-fg">
+        <FitText>{value}</FitText>
+      </div>
     </div>
   );
 }

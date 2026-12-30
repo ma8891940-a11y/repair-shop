@@ -117,6 +117,12 @@
     font-size: var(--text-base);
     line-height: var(--text-base--line-height);
   }
+  /* الورق المطبوع (كل <article> ومعاينة الهوية): مقاسه ثابت، ومش مربوط بمقاس كلام الشاشات */
+  article, .paper {
+    line-height: 1.4rem;
+    --text-xs: 0.75rem;
+    --text-xs--line-height: 1.1rem;
+  }
   ::selection { background: var(--accent-soft); color: var(--text); }
   :focus-visible {
     outline: 2px solid var(--focus);

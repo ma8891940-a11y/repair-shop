@@ -12,6 +12,7 @@ import { loadDrawers, type DrawerRow } from '../../app/finance/shifts';
 import { supabase } from '../../lib/supabase';
 import { useFormat } from '../../i18n/format';
 import { Panel, PanelHeader } from '../../ui/Panel';
+import { FitText } from '../../ui/viz';
 import { Button } from '../../ui/Button';
 import { EmptyState, ErrorState, Skeleton } from '../../ui/Feedback';
 import { cn } from '../../ui/cn';
@@ -57,7 +58,7 @@ export function DrawerScreen() {
           {data.drawers.map((d) => (
             <Panel key={d.id} className="flex flex-wrap items-center gap-3 p-4" data-testid="drawer-card">
               <div className="min-w-0 flex-1">
-                <div className="truncate font-medium text-fg">{accName(d)}</div>
+                <div className="font-medium text-fg">{accName(d)}</div>
                 <div className="text-2xs text-fg-3">{t(`payments.${d.method}`, { defaultValue: d.method })}</div>
                 {owner && (
                   <div className={cn('num mt-1 text-md', Number(d.expected) < 0 ? 'text-danger' : 'text-fg')} data-testid="drawer-expected">
@@ -103,8 +104,8 @@ export function DrawerScreen() {
                     ).map(([k, v]) => (
                       <div key={k} className="min-w-0">
                         <dt className="text-2xs text-fg-3">{t(`shift.${k}`)}</dt>
-                        <dd className="num truncate text-sm text-fg" data-testid={`shift-${k}`}>
-                          {v}
+                        <dd className="num @container text-sm text-fg" data-testid={`shift-${k}`}>
+                          <FitText>{v}</FitText>
                         </dd>
                       </div>
                     ))}

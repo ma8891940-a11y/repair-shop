@@ -9,6 +9,7 @@ import { LangToggle, ThemeToggle } from '../ui/ThemeToggle';
 import { Textarea } from '../ui/Field';
 import { Button } from '../ui/Button';
 import { Alert, Skeleton } from '../ui/Feedback';
+import { FitText } from '../ui/viz';
 import { cn } from '../ui/cn';
 
 interface Portal {
@@ -80,8 +81,8 @@ export function PortalScreen() {
           <>
             <section className="glass rounded-2xl p-5" data-testid="portal-balance">
               <div className="readout-label">{t('portal.balance')}</div>
-              <div className={cn('num text-2xl', data.balance > 0 ? 'text-warn' : 'text-fg')} data-testid="portal-balance-value">
-                {f.money(Math.abs(data.balance))} {cur}
+              <div className={cn('num @container text-2xl', data.balance > 0 ? 'text-warn' : 'text-fg')} data-testid="portal-balance-value">
+                <FitText>{`${f.money(Math.abs(data.balance))} ${cur}`}</FitText>
               </div>
               <div className="text-xs text-fg-3">{data.balance > 0 ? t('portal.youOwe') : data.balance < 0 ? t('portal.weOwe') : t('portal.settled')}</div>
             </section>
