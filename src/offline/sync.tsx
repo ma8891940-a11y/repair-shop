@@ -110,8 +110,13 @@ export async function runItem(item: OutboxItem, token?: string): Promise<RunResu
       const dev = p.device as { id: string };
       // كلمة السر قبل المسار: لو المسار اترفض، ما تفضلش واقفة على الجهاز
       if (p.lock) {
-        const { error } = await H(supabase.rpc('set_device_passcode', { p_device_id: dev.id, ...(p.lock as object) }));
-        if (error) throw error;
+        // اتحفظت خلاص (وممكن تكون اتغيّرت من صفحة الجهاز): إعادة الإرسال ما بتكتبش القديمة فوقها
+        const kept = await A(supabase.from('device_passcodes').select('id')).eq('device_id', dev.id).maybeSingle();
+        if (kept.error) throw kept.error;
+        if (!kept.data) {
+          const { error } = await H(supabase.rpc('set_device_passcode', { p_device_id: dev.id, ...(p.lock as object) }));
+          if (error) throw error;
+        }
       }
       if (p.route) {
         // المسار مرة واحدة بس (لو الجهاز ملوش خطوات)
