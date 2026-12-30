@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CloudOff, RefreshCw, TriangleAlert, Wifi } from 'lucide-react';
-import { useSync } from '../offline/sync';
+import { CloudOff, Download, Hourglass, RefreshCw, TriangleAlert, Wifi } from 'lucide-react';
+import { useOwner, useSync } from '../offline/sync';
+import { legacyCount, legacyFile } from '../offline/legacy';
 import { failedItems, localDb, type OutboxItem } from '../offline/outbox';
 import { errorMessage, overpayCap } from '../lib/errors';
 import { supabase } from '../lib/supabase';
@@ -9,6 +10,7 @@ import { useFormat } from '../i18n/format';
 import { useMe } from './auth';
 import { usePerms } from './perms';
 import { must, useLoad } from './useLoad';
+import { downloadFile } from './exporting';
 import { Dialog } from '../ui/Dialog';
 import { Button } from '../ui/Button';
 import { Checkbox } from '../ui/Checkbox';
@@ -16,22 +18,25 @@ import { Alert } from '../ui/Feedback';
 import { useToast } from '../ui/Toast';
 import { cn } from '../ui/cn';
 
-/** مؤشر الاتصال في الشريط العلوي: متصل، أو بدون نت، أو بانتظار المزامنة (وعدد العمليات)، أو فيه عمليات اترفضت */
+/** مؤشر الاتصال في الشريط العلوي: متصل، أو بدون نت، أو بانتظار المزامنة (وعدد العمليات)، أو فيه عمليات اترفضت، أو شغل لحد تاني مستني صاحبه */
 export function ConnectionBadge({ live }: { live: boolean }) {
   const { t } = useTranslation();
   const f = useFormat();
-  const { online, pending, failed, syncing, syncNow, retry } = useSync();
+  const { online, pending, failed, held, syncing, syncNow, retry } = useSync();
+  const me = useOwner();
+  const old = useLegacy();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<OutboxItem[]>([]);
   // القايمة بتتحدّث مع كل مزامنة والنافذة مفتوحة (دفعة اتسجلت أو اترفضت تاني)
   useEffect(() => {
-    if (open) void failedItems(localDb()).then(setItems);
-  }, [open, failed, pending, syncing]);
-  const state = !online ? 'offline' : failed > 0 ? 'failed' : pending > 0 ? 'pending' : 'online';
-  const count = state === 'failed' ? failed : pending;
-  const Icon = state === 'offline' ? CloudOff : state === 'failed' ? TriangleAlert : state === 'pending' ? RefreshCw : Wifi;
+    if (open && me) void failedItems(localDb(), me).then(setItems);
+  }, [open, me, failed, pending, syncing]);
+  const waiting = held.staff.reduce((s, x) => s + x.n, 0) + (old.saved ? 0 : old.n);
+  const state = !online ? 'offline' : failed > 0 ? 'failed' : pending > 0 ? 'pending' : waiting > 0 ? 'held' : 'online';
+  const count = state === 'failed' ? failed : state === 'held' ? waiting : pending;
+  const Icon = state === 'offline' ? CloudOff : state === 'failed' ? TriangleAlert : state === 'pending' ? RefreshCw : state === 'held' ? Hourglass : Wifi;
   const label =
-    state === 'offline' ? t('sync.offline', { n: pending }) : state === 'failed' ? t('sync.failed', { n: failed }) : state === 'pending' ? t('sync.pending', { n: pending }) : live ? t('common.live') : t('sync.online');
+    state === 'offline' ? t('sync.offline', { n: pending }) : state === 'failed' ? t('sync.failed', { n: failed }) : state === 'pending' ? t('sync.pending', { n: pending }) : state === 'held' ? t('sync.held', { n: waiting }) : live ? t('common.live') : t('sync.online');
   return (
     <>
       <button
@@ -40,7 +45,7 @@ export function ConnectionBadge({ live }: { live: boolean }) {
         className={cn(
           'inline-flex h-7 items-center gap-1 rounded-full border text-2xs sm:gap-1.5 sm:px-2.5',
           state === 'online' ? 'px-2.5' : 'px-1.5',
-          state === 'offline' ? 'border-[color-mix(in_srgb,var(--warn)_50%,transparent)] text-warn' : state === 'failed' ? 'border-[color-mix(in_srgb,var(--danger)_50%,transparent)] text-danger' : state === 'pending' ? 'border-accent text-accent' : live ? 'border-[color-mix(in_srgb,var(--ok)_35%,transparent)] text-ok' : 'border-glass-border text-fg-3',
+          state === 'offline' || state === 'held' ? 'border-[color-mix(in_srgb,var(--warn)_50%,transparent)] text-warn' : state === 'failed' ? 'border-[color-mix(in_srgb,var(--danger)_50%,transparent)] text-danger' : state === 'pending' ? 'border-accent text-accent' : live ? 'border-[color-mix(in_srgb,var(--ok)_35%,transparent)] text-ok' : 'border-glass-border text-fg-3',
         )}
         data-testid="connection"
         data-state={state}
@@ -84,6 +89,17 @@ export function ConnectionBadge({ live }: { live: boolean }) {
       >
         <div className="flex flex-col gap-2 text-sm">
           <p className="text-fg-2">{t('sync.pendingLine', { n: pending })}</p>
+          {held.staff.map((x) => (
+            <p key={x.userId} className="text-fg-2" data-testid="sync-held">
+              {t('sync.heldStaff', { n: x.n, name: x.name })} {x.failed > 0 && t('sync.heldFailed', { n: x.failed })}
+            </p>
+          ))}
+          {held.others > 0 && (
+            <p className="text-fg-2" data-testid="sync-others">
+              {t('sync.heldOthers', { n: held.others })}
+            </p>
+          )}
+          {old.n > 0 && <LegacyWork n={old.n} onSaved={old.markSaved} />}
           {items.length > 0 && (
             <ul className="divide-y divide-glass-border rounded-md border border-glass-border">
               {items.map((i) => (
@@ -104,6 +120,74 @@ export function ConnectionBadge({ live }: { live: boolean }) {
         </div>
       </Dialog>
     </>
+  );
+}
+
+const SAVED_KEY = 'old-queue-saved';
+const savedCount = () => {
+  try {
+    return Number(localStorage.getItem(SAVED_KEY) ?? 0);
+  } catch {
+    return 0;
+  }
+};
+/** شغل النسخة القديمة على الجهاز: لصاحب المحل بس. بعد ما ينزّله المؤشر بيهدى، والشغل نفسه بيفضل */
+function useLegacy() {
+  const owner = useMe().profile.role === 'owner';
+  const [n, setN] = useState(0);
+  const [saved, setSaved] = useState(savedCount);
+  useEffect(() => {
+    if (owner) void legacyCount().then(setN, () => undefined);
+  }, [owner]);
+  return {
+    n: owner ? n : 0,
+    saved: saved >= n,
+    markSaved: (k: number) => {
+      setSaved(k);
+      try {
+        localStorage.setItem(SAVED_KEY, String(k));
+      } catch {
+        /* التخزين مقفول */
+      }
+    },
+  };
+}
+
+function LegacyWork({ n, onSaved }: { n: number; onSaved: (n: number) => void }) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  return (
+    <div data-testid="sync-legacy">
+      <Alert tone="warn" title={t('sync.legacy.title', { n })}>
+        <p>{t('sync.legacy.body')}</p>
+        <p>{t('sync.legacy.private')}</p>
+        {error && <p className="text-danger">{error}</p>}
+        <Button
+          className="mt-2"
+          size="sm"
+          loading={busy}
+          icon={<Download className="size-4" />}
+          onClick={async () => {
+            setBusy(true);
+            setError('');
+            try {
+              const f = await legacyFile(t);
+              if (f) {
+                downloadFile(f.data, 'gawalak-old-work.zip', 'application/zip');
+                onSaved(f.n);
+              }
+            } catch (e) {
+              setError(errorMessage(e));
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          {t('sync.legacy.download')}
+        </Button>
+      </Alert>
+    </div>
   );
 }
 

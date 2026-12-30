@@ -19,18 +19,20 @@ export async function shrinkImage(file: File, maxSide = 1600, quality = 0.8): Pr
 }
 
 /** يرفع صورة لجهاز: الملف في Storage + صف في جدول device_photos */
-export async function uploadDevicePhoto(shopId: string, deviceId: string, file: File): Promise<void> {
+/** token: دخول صاحب الصورة (من الطابور)، عشان ما تترفعش بحساب حد دخل بعده */
+export async function uploadDevicePhoto(shopId: string, deviceId: string, file: File, token?: string): Promise<void> {
+  const auth = token ? { Authorization: `Bearer ${token}` } : undefined;
   const blob = await shrinkImage(file);
   const id = crypto.randomUUID();
   const path = `${shopId}/${deviceId}/${id}.jpg`;
   const { error: upErr } = await supabase.storage.from(PHOTO_BUCKET).upload(path, blob, {
     contentType: 'image/jpeg',
     upsert: false,
+    ...(auth ? { headers: auth } : {}),
   });
   if (upErr) throw upErr;
-  const { error } = await supabase
-    .from('device_photos')
-    .insert({ id, shop_id: shopId, device_id: deviceId, storage_path: path });
+  const row = supabase.from('device_photos').insert({ id, shop_id: shopId, device_id: deviceId, storage_path: path });
+  const { error } = await (auth ? row.setHeader('Authorization', auth.Authorization) : row);
   if (error) throw error;
 }
 

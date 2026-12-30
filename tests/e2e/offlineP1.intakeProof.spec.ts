@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
-import { afterSplash, prefs, registerShop, sign, signTyped, uniq } from './helpers';
+import { DEVICE_DB, afterSplash, prefs, registerShop, sign, signTyped, uniq } from './helpers';
 
 // استلام من غير نت بإثبات العميل: الإثبات بيتسجل في الطابور كامل، وبيوصل للقاعدة أول ما النت يرجع
 const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
@@ -53,9 +53,9 @@ test('استلام من غير نت: الاسم المكتوب بيوصل للق
   await context.setOffline(true);
   await offlineIntake(page, 'OFF-2', () => sign(page));
   const queued = await page.evaluate(
-    () =>
+    (name) =>
       new Promise<unknown>((ok, no) => {
-        const open = indexedDB.open('warsha');
+        const open = indexedDB.open(name);
         open.onerror = () => no(open.error);
         open.onsuccess = () => {
           const all = open.result.transaction('outbox').objectStore('outbox').getAll();
@@ -66,6 +66,7 @@ test('استلام من غير نت: الاسم المكتوب بيوصل للق
           };
         };
       }),
+    DEVICE_DB,
   );
   expect(queued).toEqual(['drawn']);
   await context.setOffline(false);

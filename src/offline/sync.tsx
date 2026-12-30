@@ -1,17 +1,21 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { uploadDevicePhoto } from '../lib/photos';
 import { BRANCH_HEADER, getBranchHeader } from '../lib/branchHeader';
-import { approveOverpay, enqueue, failedItems, flush, isDuplicate, isNetworkError, localDb, pendingCount, retryFailed, type OpKind, type OutboxItem, type RunResult } from './outbox';
+import { useAuth } from '../app/auth';
+import { PROJECT_REF } from '../lib/project';
+import { approveOverpay, enqueue, failedItems, flush, heldWork, isDuplicate, isNetworkError, localDb, pendingCount, retryFailed, type HeldWork, type OpKind, type OutboxItem, type Owner, type Runner, type RunResult } from './outbox';
 
 /**
  * المزامنة: العمليات الأساسية (استلام، تغيير حالة، دفعة، صور) بتتسجل على الجهاز الأول لو النت فاصل،
- * وبتتبعت لوحدها بالترتيب أول ما النت يرجع. تغيير الحالة بيتبعت بقاعدة "آخر تعديل بالوقت يكسب" (apply_status_lww).
+ * وبتتبعت لوحدها بالترتيب أول ما النت يرجع. كل عملية بتتبعت بحساب اللي عملها بس (الختم في outbox.ts). تغيير الحالة بيتبعت بقاعدة "آخر تعديل بالوقت يكسب" (apply_status_lww).
  */
 interface SyncState {
   online: boolean;
   pending: number;
   failed: number;
+  /** شغل على الجهاز لحد تاني: بيفضل مكانه لحد ما صاحبه يدخل */
+  held: HeldWork;
   syncing: boolean;
   lastSync: number | null;
   /** يسجّل عملية في الطابور ويحاول يبعتها على طول لو فيه نت */
@@ -21,10 +25,12 @@ interface SyncState {
   /** يسجّل زيادة دفعة مرفوضة كرصيد للعميل. true = وصلت للسيرفر */
   approve: (id: string) => Promise<boolean>;
 }
+const NONE: HeldWork = { staff: [], others: 0 };
 const Ctx = createContext<SyncState>({
   online: true,
   pending: 0,
   failed: 0,
+  held: NONE,
   syncing: false,
   lastSync: null,
   queue: async () => {},
@@ -34,16 +40,17 @@ const Ctx = createContext<SyncState>({
 });
 export const useSync = () => useContext(Ctx);
 
-type Branchable = { setHeader: (name: string, value: string) => unknown };
-/** هيدر الفرع على طلب واحد بس (مش على كل الطلبات اللي شغالة في نفس الوقت) */
-function withBranch<Q extends Branchable>(q: Q, branch?: string | null): Q {
-  return branch ? (q.setHeader(BRANCH_HEADER, branch) as Q) : q;
-}
+type Headed = { setHeader: (name: string, value: string) => unknown };
+/** هيدر على طلب واحد بس (مش على كل الطلبات اللي شغالة في نفس الوقت) */
+const withHeader = <Q extends Headed>(q: Q, name: string, value?: string | null): Q => (value ? (q.setHeader(name, value) as Q) : q);
+type Wrap = <Q extends Headed>(q: Q) => Q;
 
-const res = (error: unknown): RunResult => (isNetworkError(error) ? { ok: false, network: true, error: String((error as Error)?.message ?? error) } : { ok: false, network: false, error: String((error as { message?: string })?.message ?? error) });
+/** الدخول خلص وقته في نص عملية طويلة: مش رفض من القاعدة، والمحاولة الجاية بتوكن جديد */
+const expired = (e: unknown) => /JWT expired|"exp" claim/i.test(String((e as { message?: string } | null)?.message ?? ''));
+const res = (error: unknown): RunResult => (isNetworkError(error) || expired(error) ? { ok: false, network: true, error: String((error as Error)?.message ?? error) } : { ok: false, network: false, error: String((error as { message?: string })?.message ?? error) });
 /** إضافة صف ممكن تكون وصلت في محاولة قبل كده: التكرار = تمت */
-async function insertOnce(table: string, row: Record<string, unknown>, branch?: string | null) {
-  const { error } = await withBranch(supabase.from(table).insert(row), branch);
+async function insertOnce(table: string, row: Record<string, unknown>, H: Wrap) {
+  const { error } = await H(supabase.from(table).insert(row));
   if (error && !isDuplicate(error)) throw error;
 }
 
@@ -54,10 +61,12 @@ const noProofColumn = (e: unknown) => {
 };
 
 /** تنفيذ عملية من الطابور على السيرفر */
-export async function runItem(item: OutboxItem): Promise<RunResult> {
+export async function runItem(item: OutboxItem, token?: string): Promise<RunResult> {
   const p = item.payload;
+  // الدخول بتاع صاحب العملية على كل خطوة: لو حد تاني دخل في النص (حتى من تبويب تاني)، الباقي ما يروحش لمحله
+  const A: Wrap = (q) => withHeader(q, 'Authorization', token && `Bearer ${token}`);
   // B: العملية بتتسجل في الفرع اللي اتعملت فيه (حتى لو المستخدم بدّل الفرع بعدها)
-  const H = <Q extends Branchable>(q: Q): Q => withBranch(q, item.branch);
+  const H: Wrap = (q) => withHeader(A(q), BRANCH_HEADER, item.branch);
   try {
     if (item.kind === 'status') {
       const { data, error } = await H(supabase.rpc('apply_status_lww', { p_device: p.device, p_status: p.status, p_client_ts: new Date(item.createdAt).toISOString() }));
@@ -79,24 +88,24 @@ export async function runItem(item: OutboxItem): Promise<RunResult> {
         const { error } = await H(supabase.from('customers').insert(c));
         if (error && isDuplicate(error)) {
           // الرقم متسجل قبل كده (اتضاف من جهاز تاني وانت بدون نت): الجهاز بيتربط بالعميل الموجود
-          const { data: ex } = await supabase.from('customers').select('id').eq('phone', c.phone).is('deleted_at', null).maybeSingle();
+          const { data: ex } = await A(supabase.from('customers').select('id')).eq('phone', c.phone).is('deleted_at', null).maybeSingle();
           if (ex && ex.id !== c.id) device.customer_id = ex.id;
         } else if (error) throw error;
       }
       try {
-        await insertOnce('devices', device, item.branch);
+        await insertOnce('devices', device, H);
       } catch (e) {
         if (!noProofColumn(e)) throw e;
         delete device.intake_attestation;
         delete device.intake_attestation_name;
-        await insertOnce('devices', device, item.branch);
+        await insertOnce('devices', device, H);
       }
-      await insertOnce('device_costs', p.cost as Record<string, unknown>, item.branch);
-      if (p.check) await insertOnce('device_checks', p.check as Record<string, unknown>, item.branch);
+      await insertOnce('device_costs', p.cost as Record<string, unknown>, H);
+      if (p.check) await insertOnce('device_checks', p.check as Record<string, unknown>, H);
       const dev = p.device as { id: string };
       if (p.route) {
         // المسار مرة واحدة بس (لو الجهاز ملوش خطوات)
-        const { count } = await supabase.from('repair_steps').select('id', { count: 'exact', head: true }).eq('device_id', dev.id);
+        const { count } = await A(supabase.from('repair_steps').select('id', { count: 'exact', head: true })).eq('device_id', dev.id);
         if (!count) {
           const { error } = await H(supabase.rpc('set_route', { p_device: dev.id, p_route: p.route }));
           if (error) throw error;
@@ -111,21 +120,21 @@ export async function runItem(item: OutboxItem): Promise<RunResult> {
     if (item.kind === 'photo') {
       const blob = await localDb().blobs.get(item.id);
       if (!blob) return { ok: true };
-      await uploadDevicePhoto(blob.shopId, blob.deviceId, new File([blob.blob], 'photo.jpg', { type: blob.blob.type || 'image/jpeg' }));
+      await uploadDevicePhoto(blob.shopId, blob.deviceId, new File([blob.blob], 'photo.jpg', { type: blob.blob.type || 'image/jpeg' }), token);
       await localDb().blobs.delete(item.id);
       return { ok: true };
     }
     if (item.kind === 'cost') {
       // آخر تعديل يكسب: لو فيه صف للجهاز بيتعدّل، وإلا بيتضاف بنفس الـ id
-      const { data: row, error: se } = await supabase.from('device_costs').select('id').eq('device_id', p.device_id as string).is('deleted_at', null).maybeSingle();
+      const { data: row, error: se } = await A(supabase.from('device_costs').select('id')).eq('device_id', p.device_id as string).is('deleted_at', null).maybeSingle();
       if (se) throw se;
       const vals = { estimated_cost: p.estimated_cost ?? null, final_cost: p.final_cost ?? null };
-      const { error } = row ? await supabase.from('device_costs').update(vals).eq('id', row.id) : await supabase.from('device_costs').insert({ id: p.id, shop_id: p.shop_id, device_id: p.device_id, ...vals });
+      const { error } = row ? await A(supabase.from('device_costs').update(vals)).eq('id', row.id) : await A(supabase.from('device_costs').insert({ id: p.id, shop_id: p.shop_id, device_id: p.device_id, ...vals }));
       if (error && !isDuplicate(error)) throw error;
       return { ok: true };
     }
     if (item.kind === 'note') {
-      await insertOnce('device_notes', p, item.branch);
+      await insertOnce('device_notes', p, H);
       return { ok: true };
     }
     if (item.kind === 'check') {
@@ -144,16 +153,16 @@ export async function runItem(item: OutboxItem): Promise<RunResult> {
       const seed = (p.seed as Record<string, unknown>[] | undefined) ?? [];
       const listName = (p.op === 'add' ? (p.row as { list: string }).list : p.list) as string;
       if (seed.length) {
-        const { count } = await supabase.from('shop_lists').select('id', { count: 'exact', head: true }).eq('list', listName);
+        const { count } = await A(supabase.from('shop_lists').select('id', { count: 'exact', head: true })).eq('list', listName);
         if (!count) {
-          const { error } = await supabase.from('shop_lists').insert(seed);
+          const { error } = await A(supabase.from('shop_lists').insert(seed));
           if (error && !isDuplicate(error)) throw error;
         }
       }
       if (p.op === 'add') {
-        await insertOnce('shop_lists', p.row as Record<string, unknown>, item.branch);
+        await insertOnce('shop_lists', p.row as Record<string, unknown>, H);
       } else {
-        let q = supabase.from('shop_lists').update({ deleted_at: new Date(item.createdAt).toISOString() }).eq('list', listName).eq('value', p.value as string).is('deleted_at', null);
+        let q = A(supabase.from('shop_lists').update({ deleted_at: new Date(item.createdAt).toISOString() })).eq('list', listName).eq('value', p.value as string).is('deleted_at', null);
         q = p.parent ? q.eq('parent', p.parent as string) : q.is('parent', null);
         const { error } = await q;
         if (error) throw error;
@@ -166,26 +175,57 @@ export async function runItem(item: OutboxItem): Promise<RunResult> {
   }
 }
 
-export function SyncProvider({ children, run = runItem }: { children: ReactNode; run?: (i: OutboxItem) => Promise<RunResult> }) {
+/**
+ * قبل كل عملية: الجلسة اللي على الجهاز لسه بتاعة صاحبها؟ (الجلسة مشتركة بين التبويبات، فممكن حد تاني يكون دخل من تبويب تاني)
+ * لو لأ: الإرسال بيقف والعملية بتفضل مستنية زي ما هي.
+ */
+export function sendAs(me: Owner, session: () => Promise<{ userId: string; token: string } | null>, run: (i: OutboxItem, token: string) => Promise<RunResult>): Runner {
+  return async (item) => {
+    const s = await session();
+    return s?.userId === me.userId ? run(item, s.token) : { ok: false, network: true, error: 'E_SESSION_CHANGED' };
+  };
+}
+const liveSession = async () => {
+  const { data } = await supabase.auth.getSession();
+  return data.session ? { userId: data.session.user.id, token: data.session.access_token } : null;
+};
+
+/** ختم اللي داخل دلوقتي. null = مفيش حد داخل، فمفيش إرسال */
+export function useOwner(): Owner | null {
+  const { profile, session } = useAuth();
+  // بيانات الموظف لازم تكون بتاعة الجلسة نفسها (وقت ما حد يخرج وحد يدخل ممكن يختلفوا لحظة)
+  const { id, shop_id, full_name, deleted_at } = (profile?.id === session?.user.id ? profile : null) ?? {};
+  return useMemo(() => (id && shop_id && !deleted_at ? { ref: PROJECT_REF, shopId: shop_id, userId: id, name: full_name ?? '' } : null), [id, shop_id, full_name, deleted_at]);
+}
+
+export function SyncProvider({ children }: { children: ReactNode }) {
+  const me = useOwner();
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
   const [pending, setPending] = useState(0);
   const [failed, setFailed] = useState(0);
   const [syncing, setSyncing] = useState(false);
   const [lastSync, setLastSync] = useState<number | null>(null);
+  const [held, setHeld] = useState<HeldWork>(NONE);
   const busy = useRef(false);
+  // اللي داخل دلوقتي: مزامنة بدأت لمستخدم وخلصت بعد ما خرج ما تعرضش أرقامه للي بعده
+  const current = useRef(me);
+  current.current = me;
 
   const refresh = useCallback(async () => {
     const db = localDb();
-    setPending(await pendingCount(db));
-    setFailed((await failedItems(db)).length);
-  }, []);
+    const [p, f, h] = me ? await Promise.all([pendingCount(db, me), failedItems(db, me).then((x) => x.length), heldWork(db, me)]) : [0, 0, NONE];
+    if (current.current !== me) return;
+    setPending(p);
+    setFailed(f);
+    setHeld(h);
+  }, [me]);
 
   const syncNow = useCallback(async () => {
-    if (busy.current || !navigator.onLine) return;
+    if (!me || busy.current || !navigator.onLine) return;
     busy.current = true;
     setSyncing(true);
     try {
-      const r = await flush(localDb(), run);
+      const r = await flush(localDb(), me, sendAs(me, liveSession, runItem));
       if (!r.stopped) setLastSync(Date.now());
       // محاولة وقعت بعد ما المتصفح قال «متصل»: مفيش حدث تاني هييجي، فالمحاولة الناجحة هي اللي بترجّع المؤشر
       setOnline(!r.stopped && navigator.onLine);
@@ -193,31 +233,37 @@ export function SyncProvider({ children, run = runItem }: { children: ReactNode;
       busy.current = false;
       setSyncing(false);
       await refresh();
+      // حد تاني دخل والمزامنة شغالة: محاولته اتسابت، فبتتعمل دلوقتي
+      if (current.current !== me) void latest.current();
     }
-  }, [run, refresh]);
+  }, [me, refresh]);
+  const latest = useRef(syncNow);
+  latest.current = syncNow;
 
   const queue = useCallback(
     async (kind: OpKind, id: string, payload: Record<string, unknown>) => {
-      await enqueue(localDb(), kind, id, payload, Date.now(), getBranchHeader());
+      if (!me) throw new Error('E_AUTH_REQUIRED');
+      await enqueue(localDb(), me, kind, id, payload, Date.now(), getBranchHeader());
       await refresh();
       void syncNow();
     },
-    [refresh, syncNow],
+    [me, refresh, syncNow],
   );
   const retry = useCallback(async () => {
-    await retryFailed(localDb());
+    if (!me) return;
+    await retryFailed(localDb(), me);
     await refresh();
     await syncNow();
-  }, [refresh, syncNow]);
+  }, [me, refresh, syncNow]);
   const approve = useCallback(
     async (id: string) => {
-      const approved = await approveOverpay(localDb(), id);
+      const approved = me ? await approveOverpay(localDb(), me, id) : false;
       await refresh();
       if (!approved) return false;
       await syncNow();
       return !(await localDb().outbox.get(id));
     },
-    [refresh, syncNow],
+    [me, refresh, syncNow],
   );
 
   useEffect(() => {
@@ -240,7 +286,7 @@ export function SyncProvider({ children, run = runItem }: { children: ReactNode;
     };
   }, [refresh, syncNow]);
 
-  return <Ctx.Provider value={{ online, pending, failed, syncing, lastSync, queue, syncNow, retry, approve }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ online, pending, failed, held, syncing, lastSync, queue, syncNow, retry, approve }}>{children}</Ctx.Provider>;
 }
 
 /** هل الخطأ ده معناه إن العملية لازم تتسجل على الجهاز وتتبعت بعدين؟ */

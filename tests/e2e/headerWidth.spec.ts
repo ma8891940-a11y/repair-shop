@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { afterSplash, prefs, registerShop, uniq } from './helpers';
+import { DEVICE_DB, afterSplash, prefs, registerShop, uniq } from './helpers';
 
 const LONG = 'الفرع الرئيسي بوسط البلد';
 const MAADI = 'فرع المعادي';
@@ -106,20 +106,22 @@ for (const branches of [2, 1]) {
       await page.route('**/rpc/apply_status_lww*', () => undefined);
       const seed = (status: 'failed' | 'pending') =>
         page.evaluate(
-          (st) =>
+          ([st, name]) =>
             new Promise<void>((ok, no) => {
-              const r = indexedDB.open('warsha');
+              const r = indexedDB.open(name);
               r.onerror = () => no(r.error);
               r.onsuccess = () => {
                 const tx = r.result.transaction('outbox', 'readwrite');
                 const box = tx.objectStore('outbox');
                 box.clear();
-                for (let i = 0; i < 12; i++) box.add({ id: `hdr-${i}`, seq: i, kind: 'status', payload: {}, createdAt: Date.now(), tries: 0, status: st });
+                const { uid, shop } = JSON.parse(localStorage.getItem('me')!) as { uid: string; shop: { id: string } };
+                const owner = { ref: name.replace('warsha-', ''), shopId: shop.id, userId: uid };
+                for (let i = 0; i < 12; i++) box.add({ id: `hdr-${i}`, seq: i, kind: 'status', payload: {}, createdAt: Date.now(), tries: 0, status: st, owner });
                 tx.oncomplete = () => (r.result.close(), ok());
                 tx.onerror = () => no(tx.error);
               };
             }),
-          status,
+          [status, DEVICE_DB] as const,
         );
       for (const lang of ['en', 'ar'] as const) {
         await page.evaluate((l) => localStorage.setItem('lang', l), lang);
