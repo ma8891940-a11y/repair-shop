@@ -1,25 +1,18 @@
 import { useTranslation } from 'react-i18next';
 import type { DeviceStatus } from '../lib/status';
+import { STATUS_TAG } from './statusTag';
 import { cn } from './cn';
 
-const LIVE: readonly DeviceStatus[] = ['inspecting', 'in_repair'];
-
+/** علامة الحالة: خلفية وكلام من نفس المجموعة (تباين >= 7 في كل وضع)، من غير توهج ولا نبض */
 export function StatusBadge({ status, size = 'md', className }: { status: DeviceStatus; size?: 'sm' | 'md'; className?: string }) {
   const { t } = useTranslation();
-  const color = `var(--st-${status})`;
+  const tag = STATUS_TAG[status];
   return (
     <span
-      className={cn('inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border font-medium', size === 'sm' ? 'h-5 px-2 text-2xs' : 'h-6 px-2.5 text-xs', className)}
-      style={{
-        color,
-        backgroundColor: `color-mix(in srgb, ${color} 12%, transparent)`,
-        borderColor: `color-mix(in srgb, ${color} 30%, transparent)`,
-      }}
+      className={cn('inline-flex items-center whitespace-nowrap rounded-card font-semibold', size === 'sm' ? 'h-6 px-2 text-xs' : 'h-7 px-2.5 text-sm', className)}
+      style={{ color: `var(--tag-${tag})`, backgroundColor: `var(--tag-${tag}-bg)` }}
+      data-status={status}
     >
-      <span className="relative flex size-1.5" aria-hidden>
-        {LIVE.includes(status) && <span className="absolute inline-flex size-full animate-[ping-soft_1.6s_ease-out_infinite] rounded-full" style={{ backgroundColor: color }} />}
-        <span className="relative inline-flex size-1.5 rounded-full" style={{ backgroundColor: color, boxShadow: `0 0 6px ${color}` }} />
-      </span>
       {t(`status.${status}`)}
     </span>
   );
