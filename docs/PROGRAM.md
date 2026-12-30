@@ -16,7 +16,7 @@
 | 0.5 | نقطة البداية على `next` | qa-tester | خلص | القسم اللي تحت |
 | 0.6 | الاختبارات اللي بتقع أحيانًا: السبب والتصليح | bug-fixer | خلص | #160، `a47faeb`، [تشغيل 7b74d07](https://github.com/ma8891940-a11y/repair-shop/actions/runs/52594721067)، و#162، `bbac37e`، [تشغيل 28ee94c](https://github.com/ma8891940-a11y/repair-shop/actions/runs/52587109982)، و#165، `3055ede`، [تشغيل 290e847](https://github.com/ma8891940-a11y/repair-shop/actions/runs/52628093651) |
 | 0.7 | الجدول ده، وملفات الفريق في `.claude/agents/` | product-analyst | خلص | #164 |
-| 0.8 | `seed_demo.sql` من غير كلمة سر ثابتة، وشيلها من `README.md` | security-tester يراجع، db-finance-engineer ينفّذ | مراجعة | #161 |
+| 0.8 | `seed_demo.sql` من غير كلمة سر ثابتة، وشيلها من `README.md` | security-tester يراجع، db-finance-engineer ينفّذ | خلص | #161 |
 
 **بعد المرحلة 0:** تقرير، والمرحلة 1 تبدأ على طول لو `next` ناجح على الأربع أجهزة (صاحب المشروع لغى الوقفة يوم 2026-12-29).
 

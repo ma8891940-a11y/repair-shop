@@ -2,7 +2,11 @@
 -- شغّله بعد supabase/setup_all.sql (SQL Editor ← New query ← الصق ← Run).
 -- آمن تشغّله أكتر من مرة: لو المحل التجريبي موجود، الملف ما بيعملش حاجة.
 --
--- الحسابات (كلمة السر لكلهم: Gawalak#2026):
+-- **قبل ما تدوس Run:** اكتب كلمة سر جديدة من عندك (12 حرف أو أكتر، حروف وأرقام، ومن غير اسم البرنامج) بين العلامتين في سطر «كلمة السر» اللي تحت.
+-- من غيرها الملف بيقف وما بيعملش حاجة: الريبو عام، فأي كلمة سر مكتوبة هنا أي حد يقدر يشوفها ويدخل بيها.
+-- وما ترفعش الملف على GitHub وكلمة السر مكتوبة فيه.
+--
+-- الحسابات (بكلمة السر اللي كتبتها):
 --   owner@gawalak.demo      صاحب المحل
 --   reception@gawalak.demo  موظفة الاستقبال (مسؤولة عن كاش الدرج)
 --   tech@gawalak.demo       الفني
@@ -12,7 +16,7 @@
 
 do $seed$
 declare
-  pw text := 'Gawalak#2026';
+  pw text := '';  -- كلمة السر: اكتبها هنا
   owner_id uuid := 'a0000000-0000-4000-8000-000000000001';
   rec_id uuid := 'a0000000-0000-4000-8000-000000000002';
   tech_id uuid := 'a0000000-0000-4000-8000-000000000003';
@@ -43,6 +47,12 @@ begin
   if exists (select 1 from auth.users where id = owner_id) then
     raise notice 'البيانات التجريبية موجودة بالفعل';
     return;
+  end if;
+
+  -- كلمات السر القديمة فيها اسم البرنامج ومنشورة في ريبو عام، فأي كلمة سر فيها الاسم مرفوضة. ومعاها المسافات والحرف المتكرر والأرقام بس
+  if pw is null or length(regexp_replace(pw, '[[:space:]\u00a0]', '', 'g')) < 12 or pw ~* 'gawalak|warsha|jawalak' or pw ~ '^[0-9]+$'
+     or (select count(distinct c) from regexp_split_to_table(pw, '') c) < 6 then
+    raise exception 'اكتب كلمة سر من عندك (12 حرف أو أكتر، حروف وأرقام، ومن غير اسم البرنامج) في سطر «كلمة السر» فوق، وشغّل الملف تاني. ما اتعملش حاجة.';
   end if;
 
   -- المستخدمين (كلمة السر متشفّرة bcrypt زي Supabase Auth بالظبط)
@@ -181,6 +191,6 @@ begin
   perform public.close_drawer(gen_random_uuid(), cash, public.ledger_balance(cash) - 1000, 'تقفيل آخر اليوم');
 
   perform set_config('request.jwt.claims', '', true);
-  raise notice 'اتعملت البيانات التجريبية: محل التجربة (كلمة السر Gawalak#2026)';
+  raise notice 'اتعملت البيانات التجريبية: محل التجربة';
 end
 $seed$;

@@ -125,9 +125,10 @@ test('فك قفل الشيك: الخزنة بترجع والشيك منتظر، 
     for (const op of ['view', 'add']) await asOwner(`select set_staff_override($1, 'finance', $2, true)`, [recId, op]);
     const cleared = (p: typeof page) => p.locator('[data-testid=cheque-row][data-status=cleared]');
     const openAll = async (p: typeof page) => {
-      await p.goto('/#/finance/cheques');
+      // التحميل الأول عشان الصلاحية الجديدة توصل. بالعكس، الصفحة بصلاحياتها القديمة ممكن ترجّع الرابط للرئيسية قبل التحميل
       await p.reload();
       await afterSplash(p);
+      await p.goto('/#/finance/cheques');
       await p.getByTestId('cheques-filter').selectOption('all');
       await expect(cleared(p)).toHaveCount(1);
     };
