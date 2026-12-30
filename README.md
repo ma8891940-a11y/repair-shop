@@ -505,7 +505,7 @@ npm run push:keys
 npx supabase functions deploy push --no-verify-jwt --project-ref <كود المشروع>
 ```
    الدالة بتشتغل بمفاتيح Supabase الجديدة بس (`sb_publishable_` و`sb_secret_`)، وهي موجودة جوه الدالة تلقائي، فمفيش مفتاح تنسخه.
-4. الجدولة (كل ساعة): فعّل `pg_cron` و`pg_net` من **Database ← Extensions**. وبعدها من **Integrations ← Vault** ضيف سر اسمه `push_cron_secret` وقيمته `PUSH_CRON_SECRET`. وفي **SQL Editor** شغّل ده زي ما هو (غيّر كود المشروع بس، والسر ما بيتكتبش هنا):
+4. الجدولة (كل ساعة): فعّل `pg_cron` و`pg_net` من **Database ← Extensions**. وبعدها من **Integrations ← Vault** ضيف سر اسمه `push_cron_secret` وقيمته `PUSH_CRON_SECRET`. وفي **SQL Editor** شغّل ده بعد ما تكتب كود مشروعك مكان `<كود المشروع>` وبس (السر ما بيتكتبش هنا):
 ```sql
 select cron.schedule('gawalak-push', '5 * * * *', $$
   select net.http_post(

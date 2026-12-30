@@ -13,6 +13,7 @@ export interface PushEnv {
   get: (name: string) => string;
   texts: Texts;
   fetcher?: typeof fetch;
+  sendTimeoutMs?: number;
 }
 
 /** مفاتيح Supabase الجديدة: كل متغير JSON فيه المفاتيح بأسمائها، والأساسي اسمه default */
@@ -42,7 +43,10 @@ interface Sent {
 }
 export const outcome = (r: Pick<Sent, 'status' | 'gone'>): Outcome => (r.status >= 200 && r.status < 300 ? 'sent' : r.gone ? 'gone' : r.status === 401 || r.status === 403 ? 'key' : 'error');
 
-export async function handlePush(req: Request, env: PushEnv): Promise<Response> {
+/** القاعدة ما ردّتش خالص: نفس شكل باقي الأخطاء، عشان الواجهة تقول السبب */
+export const handlePush = (req: Request, env: PushEnv): Promise<Response> => handle(req, env).catch(() => json({ error: 'E_PUSH_DB' }, 502));
+
+async function handle(req: Request, env: PushEnv): Promise<Response> {
   const fetcher = env.fetcher ?? fetch;
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'GET' && req.method !== 'POST') return json({ error: 'E_BAD_INPUT' }, 405);
@@ -67,7 +71,7 @@ export async function handlePush(req: Request, env: PushEnv): Promise<Response> 
       while (i < items.length) {
         const it = items[i++];
         try {
-          results.push({ sub_id: it.sub.id, ...(await sendPush(it.sub, it.message, keys, { fetcher })) });
+          results.push({ sub_id: it.sub.id, ...(await sendPush(it.sub, it.message, keys, { fetcher, timeoutMs: env.sendTimeoutMs })) });
         } catch {
           results.push({ sub_id: it.sub.id, status: 0, gone: false });
         }

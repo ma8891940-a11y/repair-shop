@@ -125,6 +125,11 @@ test('إشعار التجربة بيقول الحقيقة: ما وصلش ولي�
   const panel = page.getByTestId('push-settings');
   const state = panel.getByTestId('push-state');
   const shot = (n: string) => panel.screenshot({ path: `test-results/screens/${info.project.name}-push-${n}.png`, animations: 'disabled' });
+  const reopen = async () => {
+    await page.goto('/#/');
+    await expect(page.getByRole('heading', { name: 'لوحة التحكم' })).toBeVisible();
+    await page.goto('/#/settings?tab=alerts');
+  };
   await panel.getByTestId('push-enable').click();
   await expect(state).toHaveAttribute('data-state', 'on');
 
@@ -141,12 +146,26 @@ test('إشعار التجربة بيقول الحقيقة: ما وصلش ولي�
   srv.error = 'E_PUSH_KEY_PAIR';
   await panel.getByTestId('push-test').click();
   await expect(panel).toContainText('مش من نفس التوليدة');
+  await expect(state).toHaveAttribute('data-state', 'down');
+  // ومن غير ما يدوس تجربة: أول ما الشاشة تتفتح، السبب ظاهر ومش مكتوب «متفعّلة»
+  await reopen();
+  await expect(state).toHaveAttribute('data-state', 'down');
+  await expect(panel).toContainText('مش من نفس التوليدة');
+  await expect(panel).not.toContainText('متفعّلة على الجهاز ده');
+  await shot('down');
   srv.configured = true;
+
+  // خدمة الإشعارات رفضت التوقيع والجهاز بمفتاح السيرفر الحالي: مش مفتاح قديم، والتفعيل تاني مش هيفرق
+  srv.test = { sent: 0, devices: 1, here: 'key' };
+  await panel.getByTestId('push-test').click();
+  await expect(panel).toContainText('خدمة الإشعارات بتاعة المتصفح ما قبلتش');
+  await expect(state).toHaveAttribute('data-state', 'on');
 
   // الاشتراك اتلغى أو بمفتاح قديم أو مش متسجل: «فعّلها تاني» باشتراك جديد
   for (const [here, text] of [['gone', 'اتلغى'], ['key', 'بمفتاح قديم'], ['missing', 'مش متسجل على السيرفر']] as const) {
     const before = await page.evaluate(() => (window as unknown as { __sub: { endpoint: string } }).__sub.endpoint);
     srv.test = { sent: 0, devices: here === 'missing' ? 0 : 1, here };
+    if (here === 'key') srv.key = 'B' + 'C'.repeat(86);
     await panel.getByTestId('push-test').click();
     await expect(panel).toContainText(text);
     await expect(state).toHaveAttribute('data-state', 'stale');
@@ -158,9 +177,7 @@ test('إشعار التجربة بيقول الحقيقة: ما وصلش ولي�
 
   // القاعدة اتغيّرت ومفتاح السيرفر معاها: المتصفح لسه مشترك، والشاشة ما تقولش «متفعّلة»
   srv.key = 'B' + 'B'.repeat(86);
-  await page.goto('/#/');
-  await expect(page.getByRole('heading', { name: 'لوحة التحكم' })).toBeVisible();
-  await page.goto('/#/settings?tab=alerts');
+  await reopen();
   await expect(state).toHaveAttribute('data-state', 'stale');
   await shot('stale');
 });

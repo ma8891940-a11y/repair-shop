@@ -614,7 +614,7 @@
       "E_PROOF_UNSAVED": "The device was delivered, but the customer confirmation was not saved. Press the delivery button again without closing this window to save it",
       "E_RELOAD_PAGE": "Reload the page and try again",
       "E_PUSH_DISABLED": "Device notifications are not set up on the server yet, so none will arrive. The project owner should follow the \"Web Push\" steps in the README.",
-      "E_PUSH_KEY_PAIR": "The two notification keys on the server are not from the same generation, so none will arrive. The project owner should run npm run push:keys once and use all values from that run.",
+      "E_PUSH_KEY_PAIR": "The two notification keys on the server are not from the same generation, so none will arrive. The project owner should generate the keys once and use all values from that run (\"Web Push\" steps in the README).",
       "E_PUSH_DB": "The server could not read your devices. Try again later."
     },
     "waitSeconds": "Wait {{s}} seconds and try again (protection against repeated sending).",
@@ -3908,6 +3908,7 @@
     "window": "Notification hours (Cairo time)",
     "windowHint": "Outside these hours notifications wait until the window opens. If \"From\" equals \"Until\", they arrive all day.",
     "hour": "{{h}}:00",
+    "down": "This device is enabled, but the server is not sending notifications",
     "stale": "Needs to be enabled again on this device",
     "enableAgain": "Enable again",
     "testHere": {

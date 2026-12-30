@@ -7,8 +7,14 @@ import { supabase } from './supabase';
  * - عند الخروج: الاشتراك بيتشال، عشان اللي يدخل بعده على نفس الجهاز ما يوصلوش إشعارات حد تاني.
  */
 
-/** stale: المتصفح لسه مشترك، بس السيرفر ما يعرفش الجهاز ده أو مفتاحه اتغيّر، فمفيش إشعار هيوصل لحد ما يتفعّل تاني */
-export type PushState = 'unsupported' | 'denied' | 'off' | 'on' | 'stale';
+/**
+ * stale: المتصفح لسه مشترك، بس السيرفر ما يعرفش الجهاز ده أو مفتاحه اتغيّر، فمفيش إشعار هيوصل لحد ما يتفعّل تاني.
+ * down: الجهاز متفعّل، بس دالة الإشعارات نفسها مش متجهّزة أو مفاتيحها غلط، فالتفعيل تاني مش هيفرق.
+ */
+export type PushState = 'unsupported' | 'denied' | 'off' | 'on' | 'stale' | 'down';
+
+/** السيرفر نفسه قال إنه مش بيبعت، مش النت اللي وقع */
+export const serverDown = (e: unknown) => e instanceof Error && (e.message === 'E_PUSH_DISABLED' || e.message === 'E_PUSH_KEY_PAIR');
 
 export function pushSupported(): boolean {
   return typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -56,7 +62,7 @@ async function pushError(error: unknown): Promise<Error> {
 
 /** المفتاح العام من السيرفر. لو مش متجهّز أو المفاتيح غلط: خطأ بالكود */
 export async function serverKey(): Promise<string> {
-  const { data, error } = await supabase.functions.invoke('push', { method: 'GET' });
+  const { data, error } = await supabase.functions.invoke('push', { method: 'GET', timeout: 10_000 });
   if (error) throw await pushError(error);
   const k = (data as { publicKey?: unknown } | null)?.publicKey;
   if (typeof k !== 'string' || !/^[A-Za-z0-9_-]{80,100}$/.test(k)) throw new Error('E_PUSH_DISABLED');
@@ -65,14 +71,26 @@ export async function serverKey(): Promise<string> {
 
 const keyOf = (sub: PushSubscription) => (sub.options.applicationServerKey ? bytesToB64url(sub.options.applicationServerKey) : null);
 
-export async function pushState(): Promise<PushState> {
-  if (!pushSupported()) return 'unsupported';
-  if (Notification.permission === 'denied') return 'denied';
+/** problem: سبب down */
+export async function pushState(): Promise<{ state: PushState; problem?: unknown }> {
+  if (!pushSupported()) return { state: 'unsupported' };
+  if (Notification.permission === 'denied') return { state: 'denied' };
   const sub = await currentSubscription();
-  if (!sub) return 'off';
-  const [key, row] = await Promise.all([serverKey().catch(() => null), supabase.from('push_subscriptions').select('id').eq('endpoint', sub.endpoint).maybeSingle()]);
-  // من غير نت أو السيرفر ما ردّش: مش معروف، فبنسيب حالة المتصفح
-  return (key && key !== keyOf(sub)) || (!row.error && !row.data) ? 'stale' : 'on';
+  if (!sub) return { state: 'off' };
+  const [key, row] = await Promise.all([serverKey().catch((e: unknown) => ({ problem: e })), supabase.from('push_subscriptions').select('id').eq('endpoint', sub.endpoint).maybeSingle()]);
+  if (typeof key !== 'string' && serverDown(key.problem)) return { state: 'down', problem: key.problem };
+  const mine = keyOf(sub);
+  // من غير نت، أو السيرفر ما ردّش، أو المتصفح ما بيقولش مفتاحه: مش معروف، فبنسيب حالة المتصفح
+  return { state: (typeof key === 'string' && mine && key !== mine) || (!row.error && !row.data) ? 'stale' : 'on' };
+}
+
+/** من السيرفر الأول، عشان الاشتراك الملغي ما يتعدّش جهاز تاني في إشعار التجربة */
+async function dropSubscription(sub: PushSubscription): Promise<void> {
+  await supabase.rpc('remove_push_subscription', { p_endpoint: sub.endpoint }).then(
+    () => undefined,
+    () => undefined,
+  );
+  await sub.unsubscribe().catch(() => undefined);
 }
 
 export type EnableResult = 'on' | 'unsupported' | 'denied';
@@ -87,7 +105,7 @@ export async function enablePush(locale: string, fresh = false): Promise<EnableR
   let sub = await reg.pushManager.getSubscription();
   // اتغيّر مفتاح السيرفر: اشتراك جديد
   if (sub && (fresh || keyOf(sub) !== key)) {
-    await sub.unsubscribe().catch(() => undefined);
+    await dropSubscription(sub);
     sub = null;
   }
   sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(key) });
@@ -104,12 +122,7 @@ export async function enablePush(locale: string, fresh = false): Promise<EnableR
 
 export async function disablePush(): Promise<void> {
   const sub = await currentSubscription();
-  if (!sub) return;
-  await supabase.rpc('remove_push_subscription', { p_endpoint: sub.endpoint }).then(
-    () => undefined,
-    () => undefined,
-  );
-  await sub.unsubscribe().catch(() => undefined);
+  if (sub) await dropSubscription(sub);
 }
 
 /** here: نتيجة الجهاز ده بالذات. sent = وصل لخدمة الإشعارات (مش معناه إنه ظهر على الشاشة) */
@@ -123,5 +136,8 @@ export async function sendTestPush(): Promise<TestResult> {
   const { data, error } = await supabase.functions.invoke('push', { body: { test: true, endpoint: sub?.endpoint ?? null } });
   if (error) throw await pushError(error);
   const d = (data ?? {}) as Partial<TestResult>;
-  return { sent: Number(d.sent ?? 0), devices: Number(d.devices ?? 0), here: d.here ?? 'error' };
+  let here = d.here ?? 'error';
+  // الرفض مش بسبب مفتاح قديم لو الجهاز متفعّل بمفتاح السيرفر الحالي (مثلًا إيميل VAPID_SUBJECT مرفوض): التفعيل تاني مش هيفرق
+  if (here === 'key' && sub && (await serverKey().catch(() => null)) === keyOf(sub)) here = 'error';
+  return { sent: Number(d.sent ?? 0), devices: Number(d.devices ?? 0), here };
 }

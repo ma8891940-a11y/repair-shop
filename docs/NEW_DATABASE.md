@@ -72,7 +72,7 @@ Supabase غيّر الافتراضي في 2026: الجدول الجديد ما �
 
 **اتنفّذ في بند 1.2ب** (`supabase/functions/_shared/pushHandler.ts`). اللي اتغيّر:
 
-| المكان | دلوقتي | المطلوب |
+| المكان | قبل البند 1.2ب | دلوقتي |
 |---|---|---|
 | قراءة المفاتيح | `SUPABASE_ANON_KEY` و`SUPABASE_SERVICE_ROLE_KEY` | `SUPABASE_PUBLISHABLE_KEYS` و`SUPABASE_SECRET_KEYS`: كل واحد JSON، والمفتاح اسمه `default` ([المصدر](https://supabase.com/docs/guides/functions/secrets)) |
 | `push_due` و`push_result` | `apikey` = anon، و`Authorization: Bearer` = service_role | `apikey` = السري، **ومن غير `Authorization`** |

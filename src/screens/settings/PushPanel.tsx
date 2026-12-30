@@ -4,7 +4,7 @@ import { BellRing } from 'lucide-react';
 import { useMe } from '../../app/auth';
 import { saveExtras } from '../../app/shopExtras';
 import { errorMessage } from '../../lib/errors';
-import { disablePush, enablePush, pushState, sendTestPush, type PushState } from '../../lib/push';
+import { disablePush, enablePush, pushState, sendTestPush, serverDown, type PushState } from '../../lib/push';
 import { readPushWindow } from '../../lib/pushWindow';
 import { Panel, PanelHeader } from '../../ui/Panel';
 import { Field, Select } from '../../ui/Field';
@@ -36,7 +36,11 @@ export function PushPanel() {
 
   useEffect(() => {
     let live = true;
-    void pushState().then((s) => live && setState(s));
+    void pushState().then((s) => {
+      if (!live) return;
+      setState(s.state);
+      if (s.problem) setNote({ tone: 'danger', text: errorMessage(s.problem) });
+    });
     return () => {
       live = false;
     };
@@ -78,7 +82,9 @@ export function PushPanel() {
       const more = others > 0 ? ` ${t('push.testOthers', { n: r.sent - (r.here === 'sent' ? 1 : 0), all: others })}` : '';
       setNote({ tone: r.here === 'sent' ? 'ok' : r.here === 'error' ? 'danger' : 'warn', text: t(`push.testHere.${r.here}`) + more });
       if (r.here === 'gone' || r.here === 'key' || r.here === 'missing') setState('stale');
+      else setState('on');
     } catch (e) {
+      if (serverDown(e)) setState('down');
       setNote({ tone: 'danger', text: errorMessage(e) });
     } finally {
       setBusy(false);
@@ -109,7 +115,7 @@ export function PushPanel() {
               <BellRing className={state === 'on' ? 'size-4 text-accent' : 'size-4 text-fg-3'} aria-hidden />
               {t(`push.${state}`)}
             </span>
-            {state === 'on' ? (
+            {state === 'on' || state === 'down' ? (
               <>
                 <Button size="sm" loading={busy} onClick={() => void test()} data-testid="push-test">
                   {t('push.sendTest')}

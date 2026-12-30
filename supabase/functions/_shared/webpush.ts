@@ -143,7 +143,8 @@ export function safeEndpoint(endpoint: string): boolean {
     return false;
   }
   if (u.protocol !== 'https:' || u.username || u.password || (u.port && u.port !== '443')) return false;
-  const h = u.hostname.toLowerCase();
+  // النقطة في الآخر (localhost.) نفس الاسم
+  const h = u.hostname.toLowerCase().replace(/\.+$/, '');
   if (h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal') || !h.includes('.')) return false;
   // أرقام IP مباشرة (v4 أو v6) ممنوعة: خدمات الإشعارات الحقيقية دايمًا باسم
   if (/^[\d.]+$/.test(h) || h.startsWith('[')) return false;
@@ -160,7 +161,7 @@ export async function sendPush(
   sub: PushSubscriptionKeys,
   payload: unknown,
   keys: VapidKeys,
-  opts: { ttl?: number; urgency?: 'very-low' | 'low' | 'normal' | 'high'; fetcher?: typeof fetch } = {},
+  opts: { ttl?: number; urgency?: 'very-low' | 'low' | 'normal' | 'high'; fetcher?: typeof fetch; timeoutMs?: number } = {},
 ): Promise<SendResult> {
   if (!safeEndpoint(sub.endpoint)) return { status: 0, gone: true };
   const body = await encryptPayload(sub, enc.encode(JSON.stringify(payload)));
@@ -175,6 +176,8 @@ export async function sendPush(
     },
     body: buf(body),
     redirect: 'manual',
+    // عنوان ما بيردّش ما يوقّفش إشعارات باقي المحلات
+    signal: AbortSignal.timeout(opts.timeoutMs ?? 10_000),
   });
   return { status: res.status, gone: res.status === 404 || res.status === 410 };
 }
