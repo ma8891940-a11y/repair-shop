@@ -263,9 +263,14 @@ describe('قوة كلمة السر والإيميل', () => {
 });
 
 describe('البلاد', () => {
+  it('التسجيل ما بيعرضش غير البلد اللي الاستلام بيقبل أرقامها (K7)', () => {
+    const mobile = { EG: '01012345678', SA: '+966501234567', AE: '+971501234567', KW: '+96550012345', QA: '+97433123456', JO: '+962791234567' };
+    for (const c of COUNTRIES) expect(normalizeEgyptPhone(mobile[c]), c).not.toBeNull();
+    expect(COUNTRIES).toContain('EG');
+  });
   it('مصر بتملا الجنيه وتوقيت القاهرة', () => {
     expect(REGIONS.EG).toEqual({ currency: 'EGP', tz: 'Africa/Cairo', dial: '+20' });
-    for (const c of COUNTRIES) expect(REGIONS[c].currency).toMatch(/^[A-Z]{3}$/);
+    for (const c of Object.keys(REGIONS) as (keyof typeof REGIONS)[]) expect(REGIONS[c].currency).toMatch(/^[A-Z]{3}$/);
   });
 });
 
