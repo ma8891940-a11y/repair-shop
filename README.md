@@ -498,22 +498,22 @@ npm test
 ```bash
 npm run push:keys
 ```
-   هيطلع 3 سطور: `VAPID_PUBLIC_KEY` و`VAPID_PRIVATE_KEY` و`PUSH_CRON_SECRET`. **دول أسرار:** ما تبعتهمش لحد، وما تحطهمش في `.env.local` ولا في أي ملف.
+   هيطلع 3 سطور: `VAPID_PUBLIC_KEY` و`VAPID_PRIVATE_KEY` و`PUSH_CRON_SECRET`. **لازم يتنسخوا من نفس المرة:** لو شغّلت الأمر تاني، المفاتيح بتتغيّر كلها، ومفتاح من مرة مع مفتاح من مرة تانية ما بيشتغلوش (البرنامج بيقول كده برسالة). **دول أسرار:** ما تبعتهمش لحد، وما تحطهمش في `.env.local` ولا في أي ملف.
 2. في Supabase: **Edge Functions ← Secrets ← Add new secret**، وضيف الـ 3 دول، ومعاهم `VAPID_SUBJECT` وقيمته `mailto:` وبعدها إيميلك (مثلًا `mailto:me@gmail.com`).
 3. انشر الدالة (اكتب كود مشروعك مكان `<كود المشروع>`):
 ```bash
 npx supabase functions deploy push --no-verify-jwt --project-ref <كود المشروع>
 ```
-4. الجدولة (كل ساعة): في Supabase **SQL Editor** شغّل ده (حط كود مشروعك وقيمة `PUSH_CRON_SECRET`):
+   الدالة بتشتغل بمفاتيح Supabase الجديدة بس (`sb_publishable_` و`sb_secret_`)، وهي موجودة جوه الدالة تلقائي، فمفيش مفتاح تنسخه.
+4. الجدولة (كل ساعة): فعّل `pg_cron` و`pg_net` من **Database ← Extensions**. وبعدها من **Integrations ← Vault** ضيف سر اسمه `push_cron_secret` وقيمته `PUSH_CRON_SECRET`. وفي **SQL Editor** شغّل ده زي ما هو (غيّر كود المشروع بس، والسر ما بيتكتبش هنا):
 ```sql
 select cron.schedule('gawalak-push', '5 * * * *', $$
   select net.http_post(
     url := 'https://<كود المشروع>.supabase.co/functions/v1/push',
-    headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', '<PUSH_CRON_SECRET>'),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'push_cron_secret')),
     body := '{}'::jsonb)
 $$);
 ```
-   محتاجة إضافتين في **Database ← Extensions**: `pg_cron` و`pg_net` (Enable). أو من **Integrations ← Cron** بنفس الرابط والهيدر.
 5. في البرنامج: **الإعدادات ← التنبيهات ← إشعارات على الجهاز ← فعّل على الجهاز ده**، ووافق على الإشعارات، وبعدين **ابعت إشعار تجربة**.
    - **الموظفين:** كل واحد بيفعّلها من جهازه (الإعدادات ← التنبيهات).
    - **الآيفون:** محتاج iOS 16.4 أو أحدث، والبرنامج يكون متثبّت على الشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية) ويتفتح من هناك.
