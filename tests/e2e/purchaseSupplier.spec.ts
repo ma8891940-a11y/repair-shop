@@ -8,6 +8,8 @@ test('شراء بعد إضافة أول مورد والنت بطيء: «سجّل
   await registerShop(page, uniq('buy-sup'), 'محل الشراء');
   await page.goto('/#/inventory?tab=suppliers');
   await afterSplash(page);
+  // أول تحميل يخلص قبل ما نبطّأ النت، وإلا الشاشة نفسها تفضل بتحمّل والنافذة ما تتفتحش
+  await expect(page.getByRole('main').getByText('لسه مفيش موردين')).toBeVisible();
   await page.getByRole('button', { name: 'مورد جديد' }).click();
   let hold: () => void = () => undefined;
   const gate = new Promise<void>((r) => (hold = r));
