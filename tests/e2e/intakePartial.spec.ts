@@ -79,20 +79,28 @@ test('الاستلام لما السيرفر يقع في النص: تذكرة و
     await expect.poll(state).toEqual([one, two, three]);
     await done.getByRole('button', { name: 'استلام جهاز تاني' }).click();
 
-    // 4) والسؤال عنه وقع كمان: الموظف صلّح الموديل وحفظ تاني = نفس التذكرة باللي على الشاشة
+    // 4) والسؤال عنه وقع كمان، والموظف صلّح الموديل وحفظ تاني: من غير نت البرنامج ما بيقولش "اتحفظ" (مش عارف)،
+    //    ومع النت نفس التذكرة بتكمّل بالبيانات الأولى والموظف بيعرف. اللي اتسجل ما بيتكتبش فوقه
     await page.unrouteAll({ behavior: 'wait' });
     await failOnce(page, 'devices', true);
     let asked = 0;
     await page.route('**/rest/v1/devices?select=order_no&id=eq.*', (r) => (asked++ ? r.continue() : r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"internal error"}' })));
     await fill('01155550004', 'رابع عميل');
     await save.click();
-    await expect(page.getByText('حصلت مشكلة').first()).toBeVisible();
+    await expect.poll(() => asked).toBe(1); // مش الرسالة: ممكن تكون لسه ظاهرة من خطوة 2
+    await expect(save).toBeEnabled();
     await page.getByLabel('الموديل').fill('S24');
     await page.getByLabel('التكلفة التقديرية').fill('900');
+    await context.setOffline(true);
     await save.click();
-    await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
-    // الموظف صلّح الموديل بين المحاولتين: المتسجل هو اللي على الشاشة
-    expect((await db.query(`select d.model from devices d join customers c on c.id = d.customer_id where c.shop_id = $1 and c.name = 'رابع عميل'`, [shop])).rows).toEqual([{ model: 'S24' }]);
+    await expect(page.getByText('سيب الصفحة مفتوحة')).toBeVisible();
+    await expect(done).toBeHidden();
+    await context.setOffline(false);
+    await save.click();
+    await expect(done.getByText('بالبيانات اللي كانت مكتوبة ساعتها')).toBeVisible();
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-intake-first-kept.png`, animations: 'disabled' });
+    expect((await db.query(`select d.model from devices d join customers c on c.id = d.customer_id where c.shop_id = $1 and c.name = 'رابع عميل'`, [shop])).rows).toEqual([{ model: 'A35' }]);
     const four = { phone: '1155550004', name: 'رابع عميل', customers: 1, devices: 1, cost: 90000 };
     await expect.poll(state).toEqual([one, two, three, four]);
     await done.getByRole('button', { name: 'استلام جهاز تاني' }).click();
