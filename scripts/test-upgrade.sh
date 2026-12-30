@@ -89,6 +89,11 @@ for C in $(printf '%s\n' ${PART_CASES:-0 59 60 $N} log59 | awk '!seen[$0]++'); d
   [ "$(psql -At "$P/$db" -c "$FP")" = "$REF" ] || { echo "parts C=$C: التكرار غيّر حاجة"; fail=1; continue; }
   echo "parts C=$C: تمام (${#PARTS[@]} أجزاء، اتطبق $((N - K)) ملف، والتكرار من غير تغيير)"
 done
+# نفس اللي صاحب المشروع هيعمله: الأجزاء كلها على قاعدة فاضية، وبعدها استعلام الفحص. المهمة اليومية ناقصة هنا بس لأن pg_cron مش موجود في الاختبار
+if psql -At "$P/postgres" -c "select 1 from pg_database where datname = 'part_0'" | grep -q 1; then
+  out="$(psql -At -v ON_ERROR_STOP=1 "$P/part_0" -f supabase/check_database.sql)"
+  if [ "$out" = 'ناقص|مهمة يومية|warsha-daily-backup' ]; then echo "check_database بعد الأجزاء: مطابق"; else echo "check_database بعد الأجزاء:"; echo "$out" | head -20; fail=1; fi
+fi
 # ============ مشروع فيه محلات وبيانات حقيقية (مش فاضي) ============
 # كل الاختبارات اللي فوق على قواعد فاضية، فأي migration بيعمل insert لكل المحلات كان بيعدّي من غير ما يتجرّب
 # (زي 0062: tg_force_shop_id رفض من SQL Editor بـ E_NO_SHOP). هنا: أول K ملفات + بيانات بدوال البرنامج، والترقية من غير مستخدم

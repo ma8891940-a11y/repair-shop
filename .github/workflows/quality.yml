@@ -147,6 +147,9 @@ jobs:
           # الملفات اتطبّقت فعلًا (لو لأ، الخطوة بتفشل هنا مش بعدين بأخطاء مش مفهومة)
           n=$(PGPASSWORD=postgres psql -h 127.0.0.1 -p 24322 -U postgres -tAc "select count(*) from information_schema.tables where table_schema = 'public' and table_name in ('sale_lines', 'push_subscriptions', 'devices')")
           [ "$n" = 3 ] || { echo "migrations ناقصة: $n من 3"; exit 1; }
+          # نفس الاستعلام اللي هيتشغّل على المشروع الجديد، على Supabase بنفس إعداداته
+          got=$(PGPASSWORD=postgres psql -h 127.0.0.1 -p 24322 -U postgres -tA -v ON_ERROR_STOP=1 -f supabase/check_database.sql)
+          case "$got" in 'مطابق|'*) echo "$got" ;; *) echo "$got" | head -50; exit 1 ;; esac
           npx -y $SUPABASE_CLI status -o env > /tmp/sb.env
           url=$(grep -E '^API_URL=' /tmp/sb.env | cut -d= -f2- | tr -d '"')
           # المفتاح الجديد (sb_publishable_) زي الموقع الحقيقي، مش مفتاح Legacy

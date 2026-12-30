@@ -15,6 +15,7 @@
     "audit:prod": "npm audit --omit=dev --audit-level=high",
     "test:e2e": "playwright test",
     "db:setup-file": "node scripts/build-setup.mjs",
+    "db:check-file": "DB_TEST_FILTER=tests/db/checkDatabase.test.ts UPDATE_CHECK_FILE=1 npm run test:db",
     "perf:splash": "node scripts/perf-splash.cjs",
     "test:upgrade": "bash scripts/test-upgrade.sh"
   },

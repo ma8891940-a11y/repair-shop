@@ -29,6 +29,7 @@
 ## تشغيل الاختبارات
 - **الوحدة:** `npm test`
 - **قاعدة البيانات:** `npm run test:db` (محتاج PostgreSQL 16 متثبّت: `/usr/lib/postgresql/16/bin`. بيشغّل Postgres مؤقت ويطبّق `tests/db/supabase-stub.sql` و`supabase/setup_all.sql`). ملف واحد: `DB_TEST_FILTER=tests/db/<file>.test.ts npm run test:db`.
+- **ملف SQL جديد:** بعد `npm run db:setup-file` شغّل `npm run db:check-file` (بيحدّث `supabase/check_database.sql`، و`test:db` بيفشل لو نسيته).
 - **الترقية:** `npm run test:upgrade` (حالات محددة: `UPGRADE_CASES="0 28 57" npm run test:upgrade`).
 - **لو Docker مش موجود:** شغّل الوحدة وtypecheck وlint (وtest:db لو PostgreSQL 16 متثبّت)، واكتب صريح إن e2e ما اتشغّلش.
 - **e2e (Playwright):**
