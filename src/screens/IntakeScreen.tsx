@@ -899,7 +899,7 @@ export function IntakeScreen() {
         open={!!saved}
         onOpenChange={(v) => !v && reset()}
         title={t('intake.saved')}
-        description={t('intake.savedText')}
+        description={t(saved?.partial || saved?.firstKept ? 'intake.savedCheck' : 'intake.savedText')}
         footer={
           <>
             <Button variant="ghost" onClick={reset}>
