@@ -134,8 +134,8 @@ test('الإعدادات ← المظهر: سبب الوقوف بوضوح وخط
   await expect(red).toContainText('الويندوز 10');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect(red).toHaveCount(0);
-  // جوه البرنامج: الخلفية ثابتة بالتصميم، والإعدادات بتقول كده صريح، وزرار "تشخيص الحركة" بيفتح الشاشة من غير اختصار
-  await expect(page.getByTestId('motion-inside-note')).toContainText('ثابتة بالتصميم');
+  // جوه البرنامج: مفيش خلفية متحركة بالتصميم، والإعدادات بتقول كده صريح، وزرار "تشخيص الحركة" بيفتح الشاشة من غير اختصار
+  await expect(page.getByTestId('motion-inside-note')).toContainText('مفيش خلفية متحركة بالتصميم');
   await page.getByTestId('open-motion-diag').click();
   await expect(page.getByTestId('motion-diag')).toBeVisible();
   await expect(page.getByTestId('diag-reason')).toContainText('اتثبتت عشان البطء');
