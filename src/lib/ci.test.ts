@@ -22,6 +22,7 @@ describe('quality.yml', () => {
   it('checks فيها البناء، وdb فيها القاعدة والترقية', () => {
     for (const c of ['npm run typecheck', 'npm run lint', 'npm test', 'npm run audit:prod', 'npm run build']) expect(job('checks')).toContain(`- run: ${c}\n`);
     for (const c of ['npm run test:db', 'npm run test:upgrade']) expect(job('db')).toContain(`- run: ${c}\n`);
+    for (const c of ['npm run --silent push:keys', 'npm run --silent db:setup-file']) expect(job('windows')).toContain(c);
   });
   it('بتشتغل على كل PR وعلى next بعد الدمج، وتشغيل دمج ما بيلغيش اللي قبله', () => {
     expect(yml).toMatch(/^ {2}push:\n {4}branches: \[next\]$/m);
@@ -32,8 +33,8 @@ describe('quality.yml', () => {
     expect(job('e2e').match(/^ {4}if: .*$/gm)).toEqual(["    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}"]);
     expect(job('changes')).toContain('docs_only="$(git diff --no-renames --name-only HEAD^1 HEAD | node scripts/docs-only.mjs)"');
   });
-  it('مفيش خطوة فشلها بيتبلع، وchecks وdb ما بيتخطوش غير في التشغيل اليدوي لملفات معيّنة', () => {
+  it('مفيش خطوة فشلها بيتبلع، وchecks وdb وwindows ما بيتخطوش غير في التشغيل اليدوي لملفات معيّنة', () => {
     expect(yml).not.toContain('continue-on-error');
-    for (const j of ['checks', 'db']) expect(job(j).match(/^ {4}if: .*$/gm), j).toEqual(['    if: ${{ !inputs.specs }}']);
+    for (const j of ['checks', 'db', 'windows']) expect(job(j).match(/^ {4}if: .*$/gm), j).toEqual(['    if: ${{ !inputs.specs }}']);
   });
 });

@@ -1,5 +1,5 @@
 # بوابة الجودة:
-# - على كل PR (فتح أو push جديد): checks (typecheck وlint والوحدة وaudit:prod والبناء)، وdb (PostgreSQL 16 مؤقت، واختبار الترقية)،
+# - على كل PR (فتح أو push جديد): checks (typecheck وlint والوحدة وaudit:prod والبناء)، وwindows (أوامر صاحب المشروع)، وdb (PostgreSQL 16 مؤقت، واختبار الترقية)،
 #   وe2e (Playwright على الأربع مشاريع، Supabase محلي). استثناء واحد: PR كل ملفاته توثيق (job اسمه changes) بيتخطى e2e بس.
 # - على next بعد كل دمج: التلاتة كاملين من غير أي استثناء، وتشغيل دمج جديد ما بيلغيش اللي قبله.
 # - اختبارات معيّنة بس وإنت شغال (من غير checks وdb):
@@ -92,6 +92,32 @@ jobs:
           /usr/lib/postgresql/16/bin/postgres --version
       - run: npm run test:db
       - run: npm run test:upgrade
+
+  # الأوامر اللي صاحب المشروع بيشغّلها على جهازه (ويندوز). القيم اللي بتطلع أسرار، فما بتتطبعش في اللوج
+  windows:
+    if: ${{ !inputs.specs }}
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: npm run push:keys
+        shell: pwsh
+        run: |
+          $names = npm run --silent push:keys | Select-String '^([A-Z_]+)=[A-Za-z0-9_-]{32,}$' | ForEach-Object { $_.Matches[0].Groups[1].Value }
+          if (($names -join ',') -ne 'VAPID_PUBLIC_KEY,VAPID_PRIVATE_KEY,PUSH_CRON_SECRET') { throw "push:keys: $($names -join ',')" }
+          Write-Host "OK: $($names -join ', ')"
+      - name: npm run db:setup-file بيطلع نفس الملفات
+        shell: pwsh
+        run: |
+          Remove-Item supabase/setup_all.sql, supabase/upgrade_existing.sql, supabase/functions/push/texts.ts
+          npm run --silent db:setup-file
+          if ($LASTEXITCODE -ne 0) { throw 'db:setup-file' }
+          node scripts/build-push-texts.mjs
+          git diff --exit-code --stat
+          if ($LASTEXITCODE -ne 0) { throw 'files differ' }
 
   e2e:
     needs: changes

@@ -2,6 +2,7 @@
 // بيتولد مع npm run db:setup-file، وفيه اختبار بيفشل لو مش محدّث (src/lib/pushText.test.ts).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 export function buildPushTexts(root = process.cwd()) {
   const out = {};
@@ -17,7 +18,7 @@ export function buildPushTexts(root = process.cwd()) {
   ].join('\n');
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   writeFileSync(join(process.cwd(), 'supabase', 'functions', 'push', 'texts.ts'), buildPushTexts());
   console.log('supabase/functions/push/texts.ts');
 }
