@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { OpKind } from './outbox';
 
 // إثبات العميل مع الاستلام اللي اتسجل من غير نت: بيوصل زي ما هو، وبيتشال بس لو القاعدة لسه ما تعرفش أعمدته (قبل 0106)
 type Err = { code?: string; message: string } | null;
@@ -7,17 +8,34 @@ const inserts: { table: string; row: Record<string, unknown> }[] = [];
 let answer: (table: string, row: Record<string, unknown>) => Err = () => null;
 const rpcs: Record<string, unknown>[] = [];
 let rpcAnswer: (args: Record<string, unknown>) => Err = () => null;
+const tokens: (string | undefined)[] = [];
+/** طلب PostgREST: بيسجّل الـ Authorization بتاعه وقت التنفيذ */
+function request<T extends object>(value: () => T) {
+  let auth: string | undefined;
+  const q: Record<string, unknown> = {
+    setHeader: (k: string, v: string) => ((auth = k === 'Authorization' ? v : auth), q),
+    then: (ok: (v: T) => unknown, no: (e: unknown) => unknown) => (tokens.push(auth), Promise.resolve(value()).then(ok, no)),
+  };
+  for (const k of ['eq', 'is', 'select', 'maybeSingle']) q[k] = () => q;
+  return q;
+}
 vi.mock('../lib/supabase', () => ({
+  PHOTO_BUCKET: 'photos',
   supabase: {
-    rpc: (_name: string, args: Record<string, unknown>) => {
-      rpcs.push(args);
-      return Promise.resolve({ error: rpcAnswer(args) });
-    },
+    rpc: (_name: string, args: Record<string, unknown>) =>
+      request(() => {
+        rpcs.push(args);
+        return { error: rpcAnswer(args) };
+      }),
     from: (table: string) => ({
-      insert: (row: Record<string, unknown>) => {
-        inserts.push({ table, row });
-        return Promise.resolve({ error: answer(table, row) });
-      },
+      insert: (row: Record<string, unknown>) =>
+        request(() => {
+          inserts.push({ table, row });
+          return { error: answer(table, row) };
+        }),
+      update: () => request(() => ({ error: null })),
+      upsert: () => request(() => ({ error: null })),
+      select: () => request(() => ({ data: null, count: 0, error: null })),
     }),
   },
 }));
@@ -123,5 +141,32 @@ describe('كل عملية بدخول صاحبها', () => {
     expect(await db.outbox.get('b')).toMatchObject({ status: 'pending', lastError: 'E_SESSION_CHANGED' });
     // خرج خالص
     expect(await flush(db, ME, sendAs(ME, async () => null, async () => ({ ok: true })))).toMatchObject({ sent: 0, stopped: true });
+  });
+});
+
+describe('دخول صاحب العملية على كل خطوة', () => {
+  const D = 'dev';
+  it.each<[OpKind, Record<string, unknown>, number]>([
+    ['intake', { customer: { id: 'c', phone: '010' }, device: { id: D }, cost: { id: 'k' }, check: { id: 'h' }, route: 'r', lock: { p_kind: 'pin', p_value: '1' } }, 7],
+    ['status', { device: D, status: 'ready' }, 1],
+    ['payment', { p_id: 'p' }, 1],
+    ['cost', { id: 'k', device_id: D }, 2],
+    ['note', { id: 'n' }, 1],
+    ['check', { id: 'h' }, 1],
+    ['sale', { p_id: 's' }, 1],
+    ['list', { op: 'add', row: { id: 'l', list: 'brands' }, seed: [{ id: 'x' }] }, 3],
+    ['list', { op: 'remove', list: 'brands', value: 'v', seed: [{ id: 'x' }] }, 3],
+  ])('%s', async (kind, payload, n) => {
+    tokens.length = 0;
+    expect(await runItem({ id: 'i', seq: 1, kind, payload, createdAt: 0, tries: 0, status: 'pending', owner: ME }, 'TOK')).toEqual({ ok: true });
+    expect(tokens).toEqual(Array(n).fill('Bearer TOK'));
+  });
+
+  it('الدخول خلص وقته في النص: مستنية مش مرفوضة، والمحاولة الجاية بتكمّل', async () => {
+    await enqueue(db, ME, 'payment', 'p', { p_id: 'p' });
+    rpcAnswer = () => ({ code: 'PGRST303', message: 'JWT expired' });
+    expect(await flush(db, ME, (i) => runItem(i, 'OLD'))).toEqual({ sent: 0, failed: 0, stopped: true });
+    rpcAnswer = () => null;
+    expect(await flush(db, ME, (i) => runItem(i, 'NEW'))).toMatchObject({ sent: 1 });
   });
 });

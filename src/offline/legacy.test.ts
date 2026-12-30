@@ -29,7 +29,8 @@ describe('طابور النسخة القديمة', () => {
     const f = (await legacyFile(t))!;
     const raw = new TextDecoder().decode(f.data);
     expect(f.n).toBe(4);
-    for (const s of ['operations.xlsx', 'operations.json', 'photos/d1/ph1.jpg', 'JPEGDATA', 'عميل قديم', '123.45', 'sync.legacy.failed', '"p1"', '2580']) expect(raw, s).toContain(s);
+    for (const s of ['operations.xlsx', 'operations.json', 'photos/d1/ph1.jpg', 'JPEGDATA', 'عميل قديم', '123.45', 'sync.legacy.failed', '"p1"']) expect(raw, s).toContain(s);
+    expect(raw).not.toContain('2580');
     expect(await db.cache.count()).toBe(0);
     expect(await db.outbox.count()).toBe(4);
     expect(await db.blobs.count()).toBe(1);

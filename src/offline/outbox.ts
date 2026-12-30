@@ -84,7 +84,8 @@ export const failedItems = (db: LocalDB, me: Owner) => mineBy(db, me, 'failed');
 
 /** شغل على الجهاز مش تبع اللي داخل: زمايله في نفس المحل (بالاسم)، ومحلات تانية (العدد بس) */
 export interface HeldWork {
-  staff: { userId: string; name: string; n: number }[];
+  /** failed من n: السيرفر رفضها، وصاحبها لازم يبعتها تاني بنفسه */
+  staff: { userId: string; name: string; n: number; failed: number }[];
   others: number;
 }
 export async function heldWork(db: LocalDB, me: Owner): Promise<HeldWork> {
@@ -93,9 +94,10 @@ export async function heldWork(db: LocalDB, me: Owner): Promise<HeldWork> {
     if (isMine(x, me)) return;
     const o = x.owner;
     if (!o || o.ref !== me.ref || o.shopId !== me.shopId) return void out.others++;
-    const s = out.staff.find((y) => y.userId === o.userId);
-    if (s) s.n++;
-    else out.staff.push({ userId: o.userId, name: o.name ?? '', n: 1 });
+    let s = out.staff.find((y) => y.userId === o.userId);
+    if (!s) out.staff.push((s = { userId: o.userId, name: o.name ?? '', n: 0, failed: 0 }));
+    s.n++;
+    if (x.status === 'failed') s.failed++;
   });
   return out;
 }

@@ -91,7 +91,7 @@ export function ConnectionBadge({ live }: { live: boolean }) {
           <p className="text-fg-2">{t('sync.pendingLine', { n: pending })}</p>
           {held.staff.map((x) => (
             <p key={x.userId} className="text-fg-2" data-testid="sync-held">
-              {t('sync.heldStaff', { n: x.n, name: x.name })}
+              {t('sync.heldStaff', { n: x.n, name: x.name })} {x.failed > 0 && t('sync.heldFailed', { n: x.failed })}
             </p>
           ))}
           {held.others > 0 && (

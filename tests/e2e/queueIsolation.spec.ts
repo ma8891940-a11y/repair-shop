@@ -73,21 +73,23 @@ test('محلين على نفس الجهاز: شغل الأول الأوفلاي�
   await page.getByRole('button', { name: 'Xiaomi', exact: true }).click();
   await page.getByLabel('الموديل').fill('OFFLINE-A');
   await page.getByLabel('العطل زي ما العميل وصفه').fill('شاشة');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  await page.locator('input[type=file][accept^="image/"]').first().setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: png });
   await sign(page);
   await page.getByRole('button', { name: 'حفظ الاستلام' }).click();
   await expect(page.getByText('رقم مؤقت')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.goto('/#/settings');
-  await expect(badge(page)).toContainText('2');
+  await expect(badge(page)).toContainText('3');
   const work = await queued(page, DEVICE_DB);
-  expect(work).toHaveLength(2);
+  expect(work).toHaveLength(3);
   await signOut(page);
   await context.setOffline(false);
 
   // المحل التاني على نفس الجهاز
   await registerShop(page, b, 'محل تاني');
   await badge(page).click();
-  await expect(page.getByTestId('sync-others')).toContainText('2');
+  await expect(page.getByTestId('sync-others')).toContainText('3');
   await expect(page.getByRole('dialog')).not.toContainText('عميل');
   await shot(page, 'queue-others', info.project.name);
   const now = page.getByRole('button', { name: 'زامن دلوقتي' });
@@ -105,6 +107,7 @@ test('محلين على نفس الجهاز: شغل الأول الأوفلاي�
   await expect.poll(() => queued(page, DEVICE_DB)).toEqual([]);
   expect(await models(a)).toEqual(['A35', 'OFFLINE-A']);
   expect(await query(`select p.amount::int a from payments p join profiles u on u.shop_id = p.shop_id where u.email = $1`, [a])).toEqual([{ a: 10_000 }]);
+  expect(await query(`select count(*)::int n from device_photos x join profiles u on u.shop_id = x.shop_id and x.uploaded_by = u.id where u.email = $1`, [a])).toEqual([{ n: 1 }]);
   expect(await models(b)).toEqual([]);
 });
 

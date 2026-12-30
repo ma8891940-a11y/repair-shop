@@ -39,10 +39,11 @@ function row(x: OutboxItem, t: TFunction): Cell[] {
   return [new Date(x.createdAt).toISOString(), t(`sync.kinds.${x.kind}`), t(`sync.legacy.${x.status === 'failed' ? 'failed' : 'pending'}`), text(cust.name), text(cust.phone), details, money(amount), device];
 }
 
-/** ملف zip: جدول Excel يتقري، وكل البيانات زي ما هي (json)، والصور اللي ما اترفعتش. القراءة بس: مفيش حاجة بتتشال من الجهاز */
+/** ملف zip: جدول Excel يتقري، وكل البيانات (json، من غير كلمات سر الأجهزة)، والصور اللي ما اترفعتش. القراءة بس: مفيش حاجة بتتشال من الجهاز */
 export const legacyFile = (t: TFunction): Promise<{ n: number; data: Uint8Array } | null> =>
   withLegacy(null, async (db) => {
-    const items = await db.outbox.orderBy('seq').toArray();
+    // كلمة سر جهاز العميل ما بتطلعش في ملف مكشوف (بتفضل على الجهاز)
+    const items = (await db.outbox.orderBy('seq').toArray()).map((x) => (x.payload.lock ? { ...x, payload: { ...x.payload, lock: { ...(x.payload.lock as object), p_value: '***' } } } : x));
     const blobs = await db.blobs.toArray();
     const cols = ['at', 'kind', 'state', 'customer', 'phone', 'details', 'amount', 'device'] as const;
     const table = {

@@ -162,7 +162,7 @@ describe('طابور العمليات بدون نت (outbox)', () => {
     expect(sent).toEqual(['mine']);
     expect(await db.outbox.toArray()).toEqual(before);
     // اللي على الجهاز لغيره: زميله بالاسم، والباقي عدد بس
-    expect(await heldWork(db, ME)).toEqual({ staff: [{ userId: 'u2', name: 'سامي', n: 2 }], others: 5 });
+    expect(await heldWork(db, ME)).toEqual({ staff: [{ userId: 'u2', name: 'سامي', n: 2, failed: 1 }], others: 5 });
     // ولما صاحبه يدخل: بيتبعت مرة واحدة
     expect(await flush(db, other.mate, run)).toMatchObject({ sent: 1 });
     expect(await flush(db, other.mate, run)).toMatchObject({ sent: 0 });

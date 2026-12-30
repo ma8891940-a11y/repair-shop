@@ -45,7 +45,9 @@ type Headed = { setHeader: (name: string, value: string) => unknown };
 const withHeader = <Q extends Headed>(q: Q, name: string, value?: string | null): Q => (value ? (q.setHeader(name, value) as Q) : q);
 type Wrap = <Q extends Headed>(q: Q) => Q;
 
-const res = (error: unknown): RunResult => (isNetworkError(error) ? { ok: false, network: true, error: String((error as Error)?.message ?? error) } : { ok: false, network: false, error: String((error as { message?: string })?.message ?? error) });
+/** الدخول خلص وقته في نص عملية طويلة: مش رفض من القاعدة، والمحاولة الجاية بتوكن جديد */
+const expired = (e: unknown) => /JWT expired|"exp" claim/i.test(String((e as { message?: string } | null)?.message ?? ''));
+const res = (error: unknown): RunResult => (isNetworkError(error) || expired(error) ? { ok: false, network: true, error: String((error as Error)?.message ?? error) } : { ok: false, network: false, error: String((error as { message?: string })?.message ?? error) });
 /** إضافة صف ممكن تكون وصلت في محاولة قبل كده: التكرار = تمت */
 async function insertOnce(table: string, row: Record<string, unknown>, H: Wrap) {
   const { error } = await H(supabase.from(table).insert(row));
@@ -118,7 +120,7 @@ export async function runItem(item: OutboxItem, token?: string): Promise<RunResu
     if (item.kind === 'photo') {
       const blob = await localDb().blobs.get(item.id);
       if (!blob) return { ok: true };
-      await uploadDevicePhoto(blob.shopId, blob.deviceId, new File([blob.blob], 'photo.jpg', { type: blob.blob.type || 'image/jpeg' }));
+      await uploadDevicePhoto(blob.shopId, blob.deviceId, new File([blob.blob], 'photo.jpg', { type: blob.blob.type || 'image/jpeg' }), token);
       await localDb().blobs.delete(item.id);
       return { ok: true };
     }
@@ -190,8 +192,9 @@ const liveSession = async () => {
 
 /** ختم اللي داخل دلوقتي. null = مفيش حد داخل، فمفيش إرسال */
 export function useOwner(): Owner | null {
-  const { profile } = useAuth();
-  const { id, shop_id, full_name, deleted_at } = profile ?? {};
+  const { profile, session } = useAuth();
+  // بيانات الموظف لازم تكون بتاعة الجلسة نفسها (وقت ما حد يخرج وحد يدخل ممكن يختلفوا لحظة)
+  const { id, shop_id, full_name, deleted_at } = (profile?.id === session?.user.id ? profile : null) ?? {};
   return useMemo(() => (id && shop_id && !deleted_at ? { ref: PROJECT_REF, shopId: shop_id, userId: id, name: full_name ?? '' } : null), [id, shop_id, full_name, deleted_at]);
 }
 
