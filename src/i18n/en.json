@@ -3035,6 +3035,7 @@
       "delivered": "Delivered"
     },
     "sep": ", ",
+    "loadFailed": "Branches did not load, so work is on hold to avoid recording it on the wrong branch.",
     "mainName": "Main branch"
   },
   "rows": {

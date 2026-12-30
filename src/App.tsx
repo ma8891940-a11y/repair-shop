@@ -173,7 +173,7 @@ function Gate() {
   if (!profile || profile.deleted_at || !shop) return <JoinScreen blocked={Boolean(profile?.deleted_at)} />;
   if (profile.role === 'marketing') return <MarketingRoutes />;
   return (
-    <BranchProvider>
+    <BranchProvider key={profile.id}>
       <PermsProvider>
         <AppRoutes role={profile.role} admin={isAdmin} />
       </PermsProvider>

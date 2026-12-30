@@ -4,7 +4,7 @@ import { errorMessage } from '../../lib/errors';
 import { formatPounds, parsePounds } from '../../lib/money';
 import { supabase } from '../../lib/supabase';
 import { useFormat } from '../../i18n/format';
-import { loadCashboxes, opId, rpc, useAccountName, type Cashbox } from '../ledgerApi';
+import { cashboxesFor, loadAllCashboxes, opId, rpc, useAccountName, type Cashbox } from '../ledgerApi';
 import { useLoad } from '../useLoad';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
@@ -51,7 +51,9 @@ export function EditEntryDialog({ entry, onOpenChange, onDone }: { entry: { entr
   const { data, error } = useLoad(async () => {
     if (!entry) return null;
     const args = await rpc<EntryArgs>('entry_args', { p_entry: entry.entry_id });
-    const cbs: Cashbox[] = args.cashbox !== undefined || args.from ? await loadCashboxes() : [];
+    const every: Cashbox[] = args.cashbox !== undefined || args.from ? await loadAllCashboxes() : [];
+    // العملية بتفضل في فرعها: خزن فرع الخزنة الأصلية بس (التحويل بين الفروع عادي)
+    const cbs = args.from ? every : cashboxesFor(every, every.find((c) => c.id === args.cashbox)?.branch_id);
     const ids = (args.lines ?? []).map((l) => l.item);
     const names = new Map<string, string>();
     if (ids.length) {

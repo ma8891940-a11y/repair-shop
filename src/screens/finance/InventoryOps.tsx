@@ -5,7 +5,7 @@ import { ItemPicker } from '../../app/ItemPicker';
 import { useMe } from '../../app/auth';
 import { usePerms } from '../../app/perms';
 import { NewItemInline } from '../../app/NewItemInline';
-import { loadCashboxes, opId, rpc, useAccountName, type StockRow } from '../../app/ledgerApi';
+import { loadCashboxes, opId, pickBox, rpc, useAccountName, type StockRow } from '../../app/ledgerApi';
 import { useLoad } from '../../app/useLoad';
 import { supabase } from '../../lib/supabase';
 import { parsePounds } from '../../lib/money';
@@ -80,7 +80,7 @@ export function InvOpDialog({ op, items, suppliers, presetItem, onOpenChange, on
   const [money, setMoney] = useState('');
   const [supplier, setSupplier] = useState('');
   const [way, setWay] = useState<'account' | 'cash'>('account');
-  const [cashbox, setCashbox] = useState('');
+  const [chosen, setCashbox] = useState('');
   const [phone, setPhone] = useState('');
   const [restock, setRestock] = useState(true);
   const [reason, setReason] = useState('');
@@ -104,9 +104,7 @@ export function InvOpDialog({ op, items, suppliers, presetItem, onOpenChange, on
     setErr(null);
     setMode(presetItem && owner ? 'noInvoice' : 'byInvoice');
   }, [op, presetItem, owner]);
-  useEffect(() => {
-    if (!cashbox && cbs.data?.length) setCashbox(cbs.data[0].id);
-  }, [cbs.data, cashbox]);
+  const cashbox = pickBox(cbs.data, chosen);
   const it = items.find((i) => i.id === item);
 
   async function submit() {

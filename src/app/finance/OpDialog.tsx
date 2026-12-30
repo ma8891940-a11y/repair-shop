@@ -7,8 +7,8 @@ import { errorMessage, overpayCap } from '../../lib/errors';
 import { useFormat } from '../../i18n/format';
 import { useMe } from '../auth';
 import { useLoad } from '../useLoad';
-import { cashboxesFor, loadCashboxes, opId, rpc, useAccountName, type Account, type Cashbox } from '../ledgerApi';
-import { getBranchHeader } from '../../lib/branchHeader';
+import { cashboxesFor, loadAllCashboxes, opId, pickBox, rpc, useAccountName, type Account, type Cashbox } from '../ledgerApi';
+import { useBranch } from '../branch';
 import { ChipAdd, ChipRemove } from '../ChipEdit';
 import { Button } from '../../ui/Button';
 import { Dialog } from '../../ui/Dialog';
@@ -51,7 +51,7 @@ export interface OpFixed {
 async function loadOpLists(op: Op, fixed: OpFixed) {
   const needs = NEEDS[op];
   const [cbs, exp, sup, emp] = await Promise.all([
-    needs.includes('cashbox') || needs.includes('to') ? loadCashboxes() : Promise.resolve([] as Cashbox[]),
+    needs.includes('cashbox') || needs.includes('to') ? loadAllCashboxes() : Promise.resolve([] as Cashbox[]),
     needs.includes('expense') ? supabase.from('accounts').select('id, code, name, type, kind, method, holder_id, active').eq('kind', 'expense').eq('active', true).order('created_at') : Promise.resolve({ data: [] }),
     needs.includes('supplier') && !fixed.supplier ? supabase.from('suppliers').select('id, name').is('deleted_at', null).order('name') : Promise.resolve({ data: [] }),
     needs.includes('employee') && !fixed.employee ? supabase.from('profiles').select('id, full_name').is('deleted_at', null).order('full_name') : Promise.resolve({ data: [] }),
@@ -75,7 +75,7 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
   const accName = useAccountName();
   const needs = NEEDS[op];
   const [amount, setAmount] = useState('');
-  const [cashbox, setCashbox] = useState(fixed.cashbox ?? '');
+  const [chosen, setCashbox] = useState(fixed.cashbox ?? '');
   const [to, setTo] = useState('');
   const [party, setParty] = useState('');
   const [expense, setExpense] = useState('');
@@ -112,14 +112,16 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, op]);
   // B: خزن فرع الجهاز (أو الفرع الشغال). التحويل بين الخزن: "إلى" ممكن تكون في أي فرع
-  const opBranch = fixed.device?.branch ?? getBranchHeader();
+  const br = useBranch();
+  const opBranch = fixed.device?.branch ?? (br.multi ? br.working?.id : null);
   const myCbs = useMemo(() => cashboxesFor(lists.data?.cbs ?? [], opBranch), [lists.data, opBranch]);
   useEffect(() => {
     const l = lists.data;
     if (!l) return;
-    if (!cashbox && myCbs.length) setCashbox(fixed.cashbox ?? myCbs[0].id);
     if (!expense && l.exp.length) setExpense(l.exp[0].id);
-  }, [lists.data, myCbs, cashbox, expense, fixed.cashbox]);
+  }, [lists.data, expense]);
+  // من القايمة المعروضة دايمًا، مش من اختيار متخزن من فتحة فاتت على فرع تاني
+  const cashbox = fixed.cashbox ?? pickBox(myCbs, chosen);
 
   const amountMinor = useMemo(() => parsePounds(amount), [amount]);
   const partyId = fixed.customer?.id ?? fixed.supplier?.id ?? fixed.employee?.id ?? party;

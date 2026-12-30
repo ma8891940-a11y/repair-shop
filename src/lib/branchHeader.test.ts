@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { branchFetch, setBranchHeader } from './branchHeader';
+import { branchFetch, branchOfOp, rememberCashboxes, setBranchHeader } from './branchHeader';
 
 describe('هيدر الفرع الشغال', () => {
   afterEach(() => setBranchHeader(null));
@@ -26,5 +26,13 @@ describe('هيدر الفرع الشغال', () => {
     setBranchHeader('b-2');
     await f('https://x/rest/v1/rpc/record_sale', { headers: { 'x-branch-id': 'b-1' } });
     expect(seen.map((s) => s.h)).toEqual([null, 'b-1']);
+  });
+  it('عملية على خزنة بتتسجل في فرع الخزنة، ومن غير خزنة في الفرع الشغال، ومحل بفرع واحد من غير فرع', () => {
+    rememberCashboxes([{ id: 'c-1', branch_id: 'b-1' }, { id: 'c-0', branch_id: null }]);
+    expect(branchOfOp({ p_cashbox: 'c-1' })).toBeNull();
+    setBranchHeader('b-2');
+    expect(branchOfOp({ p_cashbox: 'c-1' })).toBe('b-1');
+    expect(branchOfOp({ p_cashbox: 'c-0' })).toBe('b-2');
+    expect(branchOfOp({ p_device: 'd' })).toBe('b-2');
   });
 });

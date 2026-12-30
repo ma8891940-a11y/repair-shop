@@ -7,8 +7,7 @@ import { ReverseDialog } from './ReverseDialog';
 import { EditEntryDialog } from './EditEntryDialog';
 import { useLoad } from '../useLoad';
 import { useMe } from '../auth';
-import { cashboxesFor, loadCashboxes, opId, rpc, useAccountName, type DeviceMoney, type StockRow } from '../ledgerApi';
-import { getBranchHeader } from '../../lib/branchHeader';
+import { loadCashboxes, opId, pickBox, rpc, useAccountName, type DeviceMoney, type StockRow } from '../ledgerApi';
 import { ListCombo } from '../ListCombo';
 import { readExtras } from '../../lib/extras';
 import { OpDialog, warmOpLists } from './OpDialog';
@@ -335,9 +334,9 @@ function PricingCalculator({ deviceId, partsCost, labor: laborDefault, margin: m
 }
 
 /** القطع اللي اتركبت في الجهاز (صاحب المحل والفني). الفني بيسجل من غير ما يشوف السعر */
-export function PartsPanel({ deviceId, status, onChanged }: { deviceId: string; status: DeviceStatus; onChanged: () => void }) {
+export function PartsPanel({ deviceId, branchId, status, onChanged }: { deviceId: string; branchId?: string; status: DeviceStatus; onChanged: () => void }) {
   const { shop } = useMe();
-  if (!readExtras(shop.extras).link_inventory) return <ManualPartPanel deviceId={deviceId} status={status} onChanged={onChanged} />;
+  if (!readExtras(shop.extras).link_inventory) return <ManualPartPanel deviceId={deviceId} branchId={branchId} status={status} onChanged={onChanged} />;
   return <StockPartPanel deviceId={deviceId} status={status} onChanged={onChanged} />;
 }
 
@@ -345,7 +344,7 @@ export function PartsPanel({ deviceId, status, onChanged }: { deviceId: string; 
  * "ربط المخزون بالصيانة" مقفول: القطعة بتتكتب على الجهاز يدوي (الاسم والتكلفة واتدفعت منين)، من غير ما المخزون يتأثر.
  * التكلفة بتدخل في تكلفة قطع الجهاز، فالربح بيطلع صح. الفني ما بيشوفش فلوس، فالاستقبال أو صاحب المحل بيسجلوها.
  */
-function ManualPartPanel({ deviceId, status, onChanged }: { deviceId: string; status: DeviceStatus; onChanged: () => void }) {
+function ManualPartPanel({ deviceId, branchId, status, onChanged }: { deviceId: string; branchId?: string; status: DeviceStatus; onChanged: () => void }) {
   const { t } = useTranslation();
   const accName = useAccountName();
   const f = useFormat();
@@ -353,14 +352,12 @@ function ManualPartPanel({ deviceId, status, onChanged }: { deviceId: string; st
   const toast = useToast();
   const [name, setName] = useState('');
   const [cost, setCost] = useState('');
-  const [cashbox, setCashbox] = useState('');
+  const [chosen, setCashbox] = useState('');
   const [busy, setBusy] = useState(false);
   const [id, setId] = useState(opId);
-  // B: خزن الفرع الشغال
-  const cbs = useLoad(async () => (profile.role === 'technician' ? [] : cashboxesFor(await loadCashboxes(), getBranchHeader())), [profile.role]);
-  useEffect(() => {
-    if (!cashbox && cbs.data?.length) setCashbox(cbs.data[0].id);
-  }, [cbs.data, cashbox]);
+  // B: خزن فرع الجهاز (الفلوس والتكلفة على نفس الفرع حتى لو المعروض فرع تاني)
+  const cbs = useLoad(async () => (profile.role === 'technician' ? [] : await loadCashboxes(branchId)), [profile.role, branchId]);
+  const cashbox = pickBox(cbs.data, chosen);
   if (status === 'delivered') return null;
   if (profile.role === 'technician') {
     return (

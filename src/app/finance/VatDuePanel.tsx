@@ -60,7 +60,7 @@ function PayVatDialog({ due, onClose, onDone }: { due: number; onClose: () => vo
   const f = useFormat();
   const toast = useToast();
   const accName = useAccountName();
-  const boxes = useLoad(loadCashboxes, []);
+  const boxes = useLoad(() => loadCashboxes(), []);
   const [cb, setCb] = useState('');
   const [amount, setAmount] = useState(plainPounds(due));
   const [note, setNote] = useState('');

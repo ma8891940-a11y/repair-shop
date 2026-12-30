@@ -10,7 +10,7 @@ import { toLatinDigits } from '../lib/digits';
 import { useMe } from '../app/auth';
 import { useLoad } from '../app/useLoad';
 import { useBranch } from '../app/branch';
-import { cashboxesFor, loadCashboxes, opId, rpc, useAccountName } from '../app/ledgerApi';
+import { loadCashboxes, opId, rpc, useAccountName } from '../app/ledgerApi';
 import { useFormat } from '../i18n/format';
 import { Panel, PanelHeader } from '../ui/Panel';
 import { Field, Input, Select, Textarea } from '../ui/Field';
@@ -195,7 +195,7 @@ export function UsedDevicesScreen() {
 
 /** خزن الفرع: الشرا في فرع الشغل الحالي، والبيع في فرع الجهاز نفسه */
 function useCashboxOptions(branch?: string | null) {
-  const r = useLoad(async () => ({ branch, list: cashboxesFor(await loadCashboxes(), branch) }), [branch]);
+  const r = useLoad(async () => ({ branch, list: await loadCashboxes(branch) }), [branch]);
   // خزن الفرع اللي قبله ما تتعرضش لحد ما خزن الفرع ده توصل، والحفظ مقفول لحد ساعتها
   const data = r.data && r.data.branch === branch ? r.data.list : undefined;
   return { data, loading: !data && !r.error };
