@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { prefs, quickIntake, registerShop, uniq } from './helpers';
+import { noHorizontalScroll, prefs, quickIntake, registerShop, uniq } from './helpers';
 
 // نظام «كارت الجهاز» (docs/DESIGN.md): مقاس اللمس، وحدود الخانات، والحواف، وعلامة الحالة، والأوضاع الأربعة.
 
@@ -110,8 +110,9 @@ test('الإعدادات ← المظهر: الأربع أشكال بتتختا�
       r.selectNodeContents(g.previousElementSibling!);
       const hit = [...r.getClientRects()].some((x) => x.left < seg.right && x.right > seg.left && x.top < seg.bottom && x.bottom > seg.top);
       const wrapped = [...g.querySelectorAll('[role=radio]')].filter((b) => b.scrollWidth > b.clientWidth + 1 || (b.lastElementChild as HTMLElement).offsetHeight > 26).map((b) => b.textContent);
-      return { hit, wrapped, out: seg.left < 0 || seg.right > innerWidth };
+      return { hit, wrapped, out: seg.left < 0 || seg.right > 360 };
     });
     expect(bad, lang).toEqual({ hit: false, wrapped: [], out: false });
+    await noHorizontalScroll(page);
   }
 });
