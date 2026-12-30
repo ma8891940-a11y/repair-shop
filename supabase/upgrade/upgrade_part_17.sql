@@ -1,9 +1,9 @@
--- جوالك / Gawalak: ترقية مشروع Supabase لآخر نسخة، الجزء 17 من 17 (الملفات 0110_payment_collected_at.sql لـ 0110_payment_collected_at.sql).
+-- جوالك / Gawalak: ترقية مشروع Supabase لآخر نسخة، الجزء 17 من 17 (الملفات 0110_payment_collected_at.sql لـ 0111_op_fingerprint.sql).
 -- بيتولد تلقائيًا: npm run db:setup-file. ما تعدّلوش بإيدك.
 -- شغّل الأجزاء بالترتيب في SQL Editor (كل جزء لوحده: New query ← الصق ← Run): upgrade_part_1.sql ثم upgrade_part_2.sql ثم upgrade_part_3.sql ثم upgrade_part_4.sql ثم upgrade_part_5.sql ثم upgrade_part_6.sql ثم upgrade_part_7.sql ثم upgrade_part_8.sql ثم upgrade_part_9.sql ثم upgrade_part_10.sql ثم upgrade_part_11.sql ثم upgrade_part_12.sql ثم upgrade_part_13.sql ثم upgrade_part_14.sql ثم upgrade_part_15.sql ثم upgrade_part_16.sql ثم upgrade_part_17.sql.
 -- آمن تشغّل أي جزء أكتر من مرة: اللي اتطبق قبل كده بيتخطى. ولو ملف فشل، اللي قبله بيفضل، وصلّح السبب وشغّل نفس الجزء تاني.
 -- لو لقى ملف أحدث موجود وأقدم منه ناقص بيقف (E_UPGRADE_GAP). ولو جزء قبله لسه ما اتطبقش بيقف (E_UPGRADE_ORDER). الاتنين من غير تغيير.
--- ملفات الجزء ده: 0110_payment_collected_at.sql
+-- ملفات الجزء ده: 0110_payment_collected_at.sql, 0111_op_fingerprint.sql
 
 -- سجل الترقية (للنظام بس، من غير أي بيانات محلات)
 create table if not exists public.app_migrations (version text primary key, applied_at timestamptz not null default now(), how text not null);
@@ -337,9 +337,12 @@ begin
   if not exists (select 1 from public.app_migrations where version = '0110_payment_collected_at.sql') and (to_regclass('public.shift_late') is not null) then
     insert into public.app_migrations(version, how) values ('0110_payment_collected_at.sql', 'found: table shift_late');
   end if;
+  if not exists (select 1 from public.app_migrations where version = '0111_op_fingerprint.sql') and (to_regclass('public.op_prints') is not null) then
+    insert into public.app_migrations(version, how) values ('0111_op_fingerprint.sql', 'found: table op_prints');
+  end if;
   insert into public.app_migrations(version, how) select v, 'inferred' from unnest(array['0013_tracking_ambiguous.sql', '0022_security_review.sql', '0096_bank_overdraft.sql']::text[]) v
     where v < (select max(version) from public.app_migrations) on conflict (version) do nothing;
-  select min(v) into first_missing from unnest(array['0001_phase1.sql', '0002_storage.sql', '0003_shop_profile_realtime.sql', '0004_error_codes.sql', '0005_device_passcode.sql', '0006_invite_name.sql', '0007_phase2_customer.sql', '0008_ledger.sql', '0009_tracking_guess_limit.sql', '0010_default_cashboxes.sql', '0011_finance_drilldown.sql', '0012_spec_completion.sql', '0013_tracking_ambiguous.sql', '0014_technicians.sql', '0015_offline_backup.sql', '0016_shop_identity.sql', '0017_growth.sql', '0018_account_state.sql', '0019_extras.sql', '0020_admin_paging.sql', '0021_spec_rules.sql', '0022_security_review.sql', '0023_restore.sql', '0024_signout.sql', '0025_integrity.sql', '0026_edit_delete.sql', '0027_inventory.sql', '0028_opening.sql', '0029_partners.sql', '0030_party_links.sql', '0031_partner_capital.sql', '0032_lists.sql', '0033_assistant.sql', '0034_branches.sql', '0035_lists_everywhere.sql', '0036_roles.sql', '0037_item_details.sql', '0038_roles_grant.sql', '0039_payment_plans.sql', '0040_branch_books.sql', '0041_analytics.sql', '0042_app_brand.sql', '0043_printing.sql', '0044_capture.sql', '0045_checklists.sql', '0046_master.sql', '0047_mfa.sql', '0048_used.sql', '0049_commissions.sql', '0050_insights.sql', '0051_demo.sql', '0052_catalog.sql', '0053_portal.sql', '0054_telegram.sql', '0055_eta_placeholder.sql', '0056_branch_features.sql', '0057_categories.sql', '0058_web_push.sql', '0059_counters_branch.sql', '0060_sale_lines.sql', '0061_attendance.sql', '0062_vat.sql', '0063_cheques.sql', '0064_day_report.sql', '0065_cheque_pending.sql', '0066_commission_net.sql', '0067_idem_lock.sql', '0068_stock_adjust.sql', '0069_sale_errors.sql', '0070_perm_matrix.sql', '0071_device_children.sql', '0072_sale_line_return.sql', '0073_shop_extras.sql', '0074_idem_cheque_plan.sql', '0075_delete_by_section.sql', '0076_debt_aging.sql', '0077_period_lock.sql', '0078_accountant_export.sql', '0079_purchase_orders.sql', '0080_stock_count.sql', '0081_repair_invoice.sql', '0082_order_prefix.sql', '0083_print_perm.sql', '0084_party_branch.sql', '0085_finance_branch.sql', '0086_finance_cards.sql', '0087_private_finance.sql', '0088_print_layout.sql', '0089_print_background.sql', '0090_print_versions.sql', '0091_print_sticker.sql', '0092_customer_debt.sql', '0093_customer_money.sql', '0094_pickup_date.sql', '0095_drawer_nonnegative.sql', '0096_bank_overdraft.sql', '0097_allow_negative.sql', '0098_print_full_design.sql', '0099_equity_scope.sql', '0100_tech_report_branch.sql', '0101_branch_net_worth.sql', '0102_drop_unused_modules.sql', '0103_marketing_role.sql', '0104_cash_shifts.sql', '0105_tracking_token_only.sql', '0106_proof_routes.sql', '0107_delivery_transaction.sql', '0108_close_video_upload.sql', '0109_cheque_unclear_overpay.sql', '0110_payment_collected_at.sql']) v where v not in (select version from public.app_migrations);
+  select min(v) into first_missing from unnest(array['0001_phase1.sql', '0002_storage.sql', '0003_shop_profile_realtime.sql', '0004_error_codes.sql', '0005_device_passcode.sql', '0006_invite_name.sql', '0007_phase2_customer.sql', '0008_ledger.sql', '0009_tracking_guess_limit.sql', '0010_default_cashboxes.sql', '0011_finance_drilldown.sql', '0012_spec_completion.sql', '0013_tracking_ambiguous.sql', '0014_technicians.sql', '0015_offline_backup.sql', '0016_shop_identity.sql', '0017_growth.sql', '0018_account_state.sql', '0019_extras.sql', '0020_admin_paging.sql', '0021_spec_rules.sql', '0022_security_review.sql', '0023_restore.sql', '0024_signout.sql', '0025_integrity.sql', '0026_edit_delete.sql', '0027_inventory.sql', '0028_opening.sql', '0029_partners.sql', '0030_party_links.sql', '0031_partner_capital.sql', '0032_lists.sql', '0033_assistant.sql', '0034_branches.sql', '0035_lists_everywhere.sql', '0036_roles.sql', '0037_item_details.sql', '0038_roles_grant.sql', '0039_payment_plans.sql', '0040_branch_books.sql', '0041_analytics.sql', '0042_app_brand.sql', '0043_printing.sql', '0044_capture.sql', '0045_checklists.sql', '0046_master.sql', '0047_mfa.sql', '0048_used.sql', '0049_commissions.sql', '0050_insights.sql', '0051_demo.sql', '0052_catalog.sql', '0053_portal.sql', '0054_telegram.sql', '0055_eta_placeholder.sql', '0056_branch_features.sql', '0057_categories.sql', '0058_web_push.sql', '0059_counters_branch.sql', '0060_sale_lines.sql', '0061_attendance.sql', '0062_vat.sql', '0063_cheques.sql', '0064_day_report.sql', '0065_cheque_pending.sql', '0066_commission_net.sql', '0067_idem_lock.sql', '0068_stock_adjust.sql', '0069_sale_errors.sql', '0070_perm_matrix.sql', '0071_device_children.sql', '0072_sale_line_return.sql', '0073_shop_extras.sql', '0074_idem_cheque_plan.sql', '0075_delete_by_section.sql', '0076_debt_aging.sql', '0077_period_lock.sql', '0078_accountant_export.sql', '0079_purchase_orders.sql', '0080_stock_count.sql', '0081_repair_invoice.sql', '0082_order_prefix.sql', '0083_print_perm.sql', '0084_party_branch.sql', '0085_finance_branch.sql', '0086_finance_cards.sql', '0087_private_finance.sql', '0088_print_layout.sql', '0089_print_background.sql', '0090_print_versions.sql', '0091_print_sticker.sql', '0092_customer_debt.sql', '0093_customer_money.sql', '0094_pickup_date.sql', '0095_drawer_nonnegative.sql', '0096_bank_overdraft.sql', '0097_allow_negative.sql', '0098_print_full_design.sql', '0099_equity_scope.sql', '0100_tech_report_branch.sql', '0101_branch_net_worth.sql', '0102_drop_unused_modules.sql', '0103_marketing_role.sql', '0104_cash_shifts.sql', '0105_tracking_token_only.sql', '0106_proof_routes.sql', '0107_delivery_transaction.sql', '0108_close_video_upload.sql', '0109_cheque_unclear_overpay.sql', '0110_payment_collected_at.sql', '0111_op_fingerprint.sql']) v where v not in (select version from public.app_migrations);
   select max(version) into later_present from public.app_migrations where first_missing is not null and version > first_missing;
   if later_present is not null then raise exception 'E_UPGRADE_GAP: % موجود، بس % ناقص قبله. ابعت الرسالة دي للمطوّر.', later_present, first_missing; end if;
 end $chk$;
@@ -347,8 +350,8 @@ end $chk$;
 -- 2) الأجزاء اللي قبل الجزء ده لازم تكون اتطبقت
 do $ord$
 declare
-  files text[] := array['0001_phase1.sql', '0002_storage.sql', '0003_shop_profile_realtime.sql', '0004_error_codes.sql', '0005_device_passcode.sql', '0006_invite_name.sql', '0007_phase2_customer.sql', '0008_ledger.sql', '0009_tracking_guess_limit.sql', '0010_default_cashboxes.sql', '0011_finance_drilldown.sql', '0012_spec_completion.sql', '0013_tracking_ambiguous.sql', '0014_technicians.sql', '0015_offline_backup.sql', '0016_shop_identity.sql', '0017_growth.sql', '0018_account_state.sql', '0019_extras.sql', '0020_admin_paging.sql', '0021_spec_rules.sql', '0022_security_review.sql', '0023_restore.sql', '0024_signout.sql', '0025_integrity.sql', '0026_edit_delete.sql', '0027_inventory.sql', '0028_opening.sql', '0029_partners.sql', '0030_party_links.sql', '0031_partner_capital.sql', '0032_lists.sql', '0033_assistant.sql', '0034_branches.sql', '0035_lists_everywhere.sql', '0036_roles.sql', '0037_item_details.sql', '0038_roles_grant.sql', '0039_payment_plans.sql', '0040_branch_books.sql', '0041_analytics.sql', '0042_app_brand.sql', '0043_printing.sql', '0044_capture.sql', '0045_checklists.sql', '0046_master.sql', '0047_mfa.sql', '0048_used.sql', '0049_commissions.sql', '0050_insights.sql', '0051_demo.sql', '0052_catalog.sql', '0053_portal.sql', '0054_telegram.sql', '0055_eta_placeholder.sql', '0056_branch_features.sql', '0057_categories.sql', '0058_web_push.sql', '0059_counters_branch.sql', '0060_sale_lines.sql', '0061_attendance.sql', '0062_vat.sql', '0063_cheques.sql', '0064_day_report.sql', '0065_cheque_pending.sql', '0066_commission_net.sql', '0067_idem_lock.sql', '0068_stock_adjust.sql', '0069_sale_errors.sql', '0070_perm_matrix.sql', '0071_device_children.sql', '0072_sale_line_return.sql', '0073_shop_extras.sql', '0074_idem_cheque_plan.sql', '0075_delete_by_section.sql', '0076_debt_aging.sql', '0077_period_lock.sql', '0078_accountant_export.sql', '0079_purchase_orders.sql', '0080_stock_count.sql', '0081_repair_invoice.sql', '0082_order_prefix.sql', '0083_print_perm.sql', '0084_party_branch.sql', '0085_finance_branch.sql', '0086_finance_cards.sql', '0087_private_finance.sql', '0088_print_layout.sql', '0089_print_background.sql', '0090_print_versions.sql', '0091_print_sticker.sql', '0092_customer_debt.sql', '0093_customer_money.sql', '0094_pickup_date.sql', '0095_drawer_nonnegative.sql', '0096_bank_overdraft.sql', '0097_allow_negative.sql', '0098_print_full_design.sql', '0099_equity_scope.sql', '0100_tech_report_branch.sql', '0101_branch_net_worth.sql', '0102_drop_unused_modules.sql', '0103_marketing_role.sql', '0104_cash_shifts.sql', '0105_tracking_token_only.sql', '0106_proof_routes.sql', '0107_delivery_transaction.sql', '0108_close_video_upload.sql', '0109_cheque_unclear_overpay.sql', '0110_payment_collected_at.sql'];
-  parts int[] := array[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 9, 10, 10, 11, 12, 13, 14, 15, 16, 17];
+  files text[] := array['0001_phase1.sql', '0002_storage.sql', '0003_shop_profile_realtime.sql', '0004_error_codes.sql', '0005_device_passcode.sql', '0006_invite_name.sql', '0007_phase2_customer.sql', '0008_ledger.sql', '0009_tracking_guess_limit.sql', '0010_default_cashboxes.sql', '0011_finance_drilldown.sql', '0012_spec_completion.sql', '0013_tracking_ambiguous.sql', '0014_technicians.sql', '0015_offline_backup.sql', '0016_shop_identity.sql', '0017_growth.sql', '0018_account_state.sql', '0019_extras.sql', '0020_admin_paging.sql', '0021_spec_rules.sql', '0022_security_review.sql', '0023_restore.sql', '0024_signout.sql', '0025_integrity.sql', '0026_edit_delete.sql', '0027_inventory.sql', '0028_opening.sql', '0029_partners.sql', '0030_party_links.sql', '0031_partner_capital.sql', '0032_lists.sql', '0033_assistant.sql', '0034_branches.sql', '0035_lists_everywhere.sql', '0036_roles.sql', '0037_item_details.sql', '0038_roles_grant.sql', '0039_payment_plans.sql', '0040_branch_books.sql', '0041_analytics.sql', '0042_app_brand.sql', '0043_printing.sql', '0044_capture.sql', '0045_checklists.sql', '0046_master.sql', '0047_mfa.sql', '0048_used.sql', '0049_commissions.sql', '0050_insights.sql', '0051_demo.sql', '0052_catalog.sql', '0053_portal.sql', '0054_telegram.sql', '0055_eta_placeholder.sql', '0056_branch_features.sql', '0057_categories.sql', '0058_web_push.sql', '0059_counters_branch.sql', '0060_sale_lines.sql', '0061_attendance.sql', '0062_vat.sql', '0063_cheques.sql', '0064_day_report.sql', '0065_cheque_pending.sql', '0066_commission_net.sql', '0067_idem_lock.sql', '0068_stock_adjust.sql', '0069_sale_errors.sql', '0070_perm_matrix.sql', '0071_device_children.sql', '0072_sale_line_return.sql', '0073_shop_extras.sql', '0074_idem_cheque_plan.sql', '0075_delete_by_section.sql', '0076_debt_aging.sql', '0077_period_lock.sql', '0078_accountant_export.sql', '0079_purchase_orders.sql', '0080_stock_count.sql', '0081_repair_invoice.sql', '0082_order_prefix.sql', '0083_print_perm.sql', '0084_party_branch.sql', '0085_finance_branch.sql', '0086_finance_cards.sql', '0087_private_finance.sql', '0088_print_layout.sql', '0089_print_background.sql', '0090_print_versions.sql', '0091_print_sticker.sql', '0092_customer_debt.sql', '0093_customer_money.sql', '0094_pickup_date.sql', '0095_drawer_nonnegative.sql', '0096_bank_overdraft.sql', '0097_allow_negative.sql', '0098_print_full_design.sql', '0099_equity_scope.sql', '0100_tech_report_branch.sql', '0101_branch_net_worth.sql', '0102_drop_unused_modules.sql', '0103_marketing_role.sql', '0104_cash_shifts.sql', '0105_tracking_token_only.sql', '0106_proof_routes.sql', '0107_delivery_transaction.sql', '0108_close_video_upload.sql', '0109_cheque_unclear_overpay.sql', '0110_payment_collected_at.sql', '0111_op_fingerprint.sql'];
+  parts int[] := array[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8, 9, 10, 10, 11, 12, 13, 14, 15, 16, 17, 17];
   miss text;
 begin
   select min(v) into miss from unnest(files) v where v < '0110_payment_collected_at.sql' and v not in (select version from public.app_migrations);
@@ -990,8 +993,184 @@ $m0110$;
 end $run$;
 commit;
 
+-- ============================== 0111_op_fingerprint.sql ==============================
+begin;
+do $run$ begin
+  if exists (select 1 from public.app_migrations where version = '0111_op_fingerprint.sql') then return; end if;
+  execute $m0111$
+-- ============================================================
+-- 0111: رد السيرفر ضاع، والمستخدم غيّر البيانات وداس تاني بنفس رقم العملية (K4 في docs/DEFECTS.md)
+-- - قبل كده: ledger_idem بترجّع القيد القديم، فالشاشة بتقول «اتسجلت 20» والمتسجل 10.
+-- - دلوقتي: التطبيق بيبعت بصمة لبيانات العملية في الهيدر x-op-print. نفس الرقم ببصمة تانية = E_OP_CHANGED ومفيش أي تسجيل.
+-- - من غير هيدر (نسخة أقدم، أو طابور الأوفلاين): زي الأول بالظبط.
+-- ============================================================
+create table if not exists public.op_prints (
+  id uuid primary key,                       -- رقم العملية (p_id)
+  shop_id uuid not null references public.shops(id),
+  print text not null check (length(print) between 1 and 64),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  deleted_at timestamptz
+);
+create index if not exists op_prints_shop on public.op_prints(shop_id);
+alter table public.op_prints enable row level security;
+-- ledger_idem بس اللي بتلمسه
+revoke all on public.op_prints from public, anon, authenticated;
+
+drop trigger if exists block_delete on public.op_prints;
+create trigger block_delete before delete on public.op_prints for each row execute function public.tg_block_delete();
+
+-- ledger_idem: (src: 0067_idem_lock.sql) + البصمة
+create or replace function public.ledger_idem(p uuid) returns uuid
+language plpgsql volatile security definer set search_path = public as $$
+declare r uuid; s uuid := public.current_shop_id(); h text; old text;
+begin
+  if p is null then return null; end if;
+  perform pg_advisory_xact_lock(hashtextextended(p::text, 0));
+  begin
+    h := left(nullif(nullif(current_setting('request.headers', true), '')::json ->> 'x-op-print', ''), 64);
+  exception when others then h := null;
+  end;
+  if h is not null and s is not null then
+    select print into old from public.op_prints where id = p and shop_id = s;
+    if old is null then
+      insert into public.op_prints(id, shop_id, print) values (p, s, h) on conflict (id) do nothing;
+    elsif old <> h then
+      raise exception 'E_OP_CHANGED';
+    end if;
+  end if;
+  select id into r from public.journal_entries where idem_key = p and shop_id = s;
+  return r;
+end $$;
+revoke execute on function public.ledger_idem(uuid) from public, anon, authenticated;
+
+-- الدوال اللي كانت بترجّع القديم من غير ما تعدّي على ledger_idem: نفس النص + البصمة قبل الرجوع المبكر
+-- (src: 0068_stock_adjust.sql)
+CREATE OR REPLACE FUNCTION public.create_item(p_id uuid, p_kind text, p_name text, p_item_type text DEFAULT NULL::text, p_brand text DEFAULT NULL::text, p_model text DEFAULT NULL::text, p_quality text DEFAULT NULL::text, p_color text DEFAULT NULL::text, p_sale_price integer DEFAULT NULL::integer, p_qty integer DEFAULT NULL::integer, p_unit_cost bigint DEFAULT NULL::bigint, p_stock_id uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare s uuid := public.current_shop_id(); nm text := trim(coalesce(p_name, ''));
+begin
+  perform public.ledger_require(array['owner', 'reception']::public.app_role[]);
+  perform public.perm_require('item_create', 'add');
+  perform public.ledger_idem(p_id);  -- 0111: نفس الرقم ببيانات تانية = E_OP_CHANGED
+  if exists (select 1 from public.items where id = p_id and shop_id = s) then return p_id; end if;
+  if p_kind not in ('part', 'accessory', 'service') or nm = '' or length(nm) > 160 then raise exception 'E_BAD_INPUT'; end if;
+  if p_sale_price is not null and (p_sale_price < 0 or p_sale_price > 2000000000) then raise exception 'E_BAD_AMOUNT'; end if;
+  insert into public.items(id, shop_id, kind, name, item_type, brand, model, quality, color, sale_price)
+  values (p_id, s, p_kind, nm, nullif(trim(p_item_type), ''), nullif(trim(p_brand), ''), nullif(trim(p_model), ''), nullif(trim(p_quality), ''), nullif(trim(p_color), ''), p_sale_price);
+  if coalesce(p_qty, 0) > 0 then
+    if p_unit_cost is null or p_unit_cost <= 0 then raise exception 'E_BAD_AMOUNT'; end if;
+    perform public.perm_require('inventory', 'add');
+    perform public._stock_in(coalesce(p_stock_id, gen_random_uuid()), p_id, p_qty, p_unit_cost, 'stock');
+  end if;
+  return p_id;
+end $function$;
+-- (src: 0104_cash_shifts.sql)
+CREATE OR REPLACE FUNCTION public.open_shift(p_id uuid, p_cashbox uuid, p_opening_count bigint)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare cb public.accounts;
+begin
+  perform public.ledger_require(array['owner', 'reception']::public.app_role[]);
+  perform public.ledger_idem(p_id);  -- 0111: نفس الرقم ببيانات تانية = E_OP_CHANGED
+  if exists (select 1 from public.shifts where id = p_id and shop_id = public.current_shop_id()) then return p_id; end if;
+  cb := public.ledger_cashbox(p_cashbox);
+  if public.current_app_role() <> 'owner' and cb.holder_id is distinct from auth.uid() then raise exception 'E_FORBIDDEN'; end if;
+  if p_opening_count is null or p_opening_count < 0 or p_opening_count > 100000000000 then raise exception 'E_BAD_AMOUNT'; end if;
+  perform 1 from public.accounts where id = cb.id for update;  -- فتحين في نفس اللحظة: التاني بيستنى ويترفض
+  if exists (select 1 from public.shifts where id = p_id and shop_id = cb.shop_id) then return p_id; end if;
+  if exists (select 1 from public.shifts where cashbox_id = cb.id and status = 'open' and deleted_at is null) then raise exception 'E_SHIFT_OPEN'; end if;
+  -- المعدود غير الدفتر: الفرق حصل قبل الوردية، فبيتسجل قبلها (غير كده كان هيتحسب على اللي فتح)
+  if p_opening_count <> public.ledger_balance(cb.id) then
+    perform public.close_drawer(gen_random_uuid(), cb.id, p_opening_count, 'فرق بداية الوردية');
+  end if;
+  insert into public.shifts(id, shop_id, branch_id, cashbox_id, opened_by, opened_at, opening_count)
+  values (p_id, cb.shop_id, cb.branch_id, cb.id, auth.uid(), clock_timestamp(), p_opening_count);
+  return p_id;
+end $function$;
+-- (src: 0097_allow_negative.sql)
+CREATE OR REPLACE FUNCTION public.close_drawer(p_id uuid, p_cashbox uuid, p_counted bigint, p_note text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  cb public.accounts;
+  exp bigint;
+  d bigint;
+  e uuid;
+  r public.drawer_closings;
+begin
+  perform public.ledger_require(array['owner', 'reception']::public.app_role[]);
+  perform public.ledger_idem(p_id);  -- 0111: نفس الرقم ببيانات تانية = E_OP_CHANGED
+  select * into r from public.drawer_closings where id = p_id and shop_id = public.current_shop_id();
+  if found then return jsonb_build_object('expected', r.expected, 'counted', r.counted, 'diff', r.diff); end if;
+  cb := public.ledger_cashbox(p_cashbox);
+  if public.current_app_role() <> 'owner' and cb.holder_id is distinct from auth.uid() then raise exception 'E_FORBIDDEN'; end if;
+  if p_counted is null or p_counted < 0 or p_counted > 100000000000 then raise exception 'E_BAD_AMOUNT'; end if;
+  perform 1 from public.accounts where id = cb.id for update;  -- ما يحصلش تقفيلين في نفس اللحظة
+  exp := public.ledger_balance(cb.id);
+  -- 0095: رصيد محسوب بالسالب = قيود غلط؛ لازم تتصلح قبل التقفيل
+  if exp < 0 and not cb.allow_negative then  -- 0097: الخزنة المسموح لها بالسالب بتتقفل عادي
+    raise exception 'E_DRAWER_CLOSE_NEGATIVE:%:%:%:%', exp, coalesce(cb.code, ''), coalesce(cb.method, ''), coalesce(cb.name, '');
+  end if;
+  d := p_counted - exp;
+  if d < 0 then
+    e := public.ledger_post('drawer_close', p_id, p_note, jsonb_build_array(public.ledger_line(public.ledger_acc('shortage'), -d, 0), public.ledger_line(cb.id, 0, -d)), null, p_id);
+  elsif d > 0 then
+    e := public.ledger_post('drawer_close', p_id, p_note, jsonb_build_array(public.ledger_line(cb.id, d, 0), public.ledger_line(public.ledger_acc('overage'), 0, d)), null, p_id);
+  end if;
+  insert into public.drawer_closings(id, shop_id, cashbox_id, expected, counted, diff, entry_id, note, closed_by)
+  values (p_id, cb.shop_id, cb.id, exp, p_counted, d, e, nullif(trim(p_note), ''), auth.uid());
+  return jsonb_build_object('expected', exp, 'counted', p_counted, 'diff', d);
+end $function$;
+-- (src: 0008_ledger.sql)
+CREATE OR REPLACE FUNCTION public.add_account(p_id uuid, p_kind text, p_name text, p_method text DEFAULT NULL::text, p_holder uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+begin
+  perform public.ledger_require(array['owner']::public.app_role[]);
+  if p_kind not in ('cash', 'expense') or nullif(trim(p_name), '') is null or length(p_name) > 80 then raise exception 'E_BAD_INPUT'; end if;
+  if p_kind = 'cash' and (p_method is null or not public.valid_payment_methods(array[p_method])) then raise exception 'E_BAD_INPUT'; end if;
+  if p_holder is not null and not exists (select 1 from public.profiles where id = p_holder and shop_id = public.current_shop_id() and deleted_at is null) then raise exception 'E_NOT_FOUND'; end if;
+  perform public.ledger_idem(p_id);  -- 0111: نفس الرقم ببيانات تانية = E_OP_CHANGED
+  if exists (select 1 from public.accounts where id = p_id and shop_id = public.current_shop_id()) then return p_id; end if;
+  insert into public.accounts(id, shop_id, name, type, kind, method, holder_id)
+  values (p_id, public.current_shop_id(), trim(p_name), case when p_kind = 'cash' then 'asset' else 'expense' end::public.account_type, p_kind,
+          case when p_kind = 'cash' then p_method end, case when p_kind = 'cash' then p_holder end);
+  return p_id;
+end $function$;
+-- (src: 0035_lists_everywhere.sql)
+create or replace function public.add_expense_type(p_id uuid, p_name text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare s uuid := public.current_shop_id(); nm text := trim(coalesce(p_name, ''));
+begin
+  if s is null or not public.can_edit_lists() then raise exception 'E_FORBIDDEN'; end if;
+  if nm = '' or length(nm) > 80 then raise exception 'E_BAD_INPUT'; end if;
+  perform public.ledger_idem(p_id);  -- 0111: نفس الرقم ببيانات تانية = E_OP_CHANGED
+  if exists (select 1 from public.accounts where id = p_id) then return p_id; end if;
+  insert into public.accounts(id, shop_id, name, type, kind) values (p_id, s, nm, 'expense', 'expense');
+  return p_id;
+end $$;
+$m0111$;
+  insert into public.app_migrations(version, how) values ('0111_op_fingerprint.sql', 'applied');
+  raise notice 'applied %', '0111_op_fingerprint.sql';
+end $run$;
+commit;
+
 select 17 as part, 17 as parts, count(*) as applied_files, max(version) as latest,
-  case when '0110_payment_collected_at.sql' in (select version from public.app_migrations) then
+  case when '0111_op_fingerprint.sql' in (select version from public.app_migrations) then
     'خلص: المشروع على آخر نسخة'
   else 'فيه ملف ما اتطبقش' end as status
 from public.app_migrations;

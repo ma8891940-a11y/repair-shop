@@ -59,6 +59,7 @@ const write = (k: string, v: string) => {
 
 /** نت بطيء: بعد المدة دي النسخة المحفوظة بتظهر، والجديد بيتبدّل مكانها لما يوصل */
 const SLOW_MS = 3000;
+const CACHE_MS = 2000;
 const RETRY_MS = [1000, 2000, 4000, 8000, 15_000];
 
 /**
@@ -81,6 +82,9 @@ export function BranchProvider({ children }: { children: ReactNode }) {
 
   const [failed, setFailed] = useState<string | null>(null);
   const known = useRef(false);
+  // رقم كل تحميل: رد أقدم ووصل متأخر ما بيتكتبش فوق الأجدد منه
+  const seq = useRef(0);
+  const applied = useRef(0);
   const fetchNow = useCallback(async (): Promise<boolean> => {
     if (!uid) return false;
     const apply = (list: Branch[], ids: string[]) => {
@@ -90,9 +94,14 @@ export function BranchProvider({ children }: { children: ReactNode }) {
       setFailed(null);
       setReady(true);
     };
+    const n = ++seq.current;
     let done = false;
     const saved = async () => {
-      const c = await cacheGet<{ list: Branch[]; ids: string[] }>(localDb(), `branches:${uid}`).catch(() => null);
+      const c = await Promise.race([
+        cacheGet<{ list: Branch[]; ids: string[] }>(localDb(), `branches:${uid}`).catch(() => null),
+        // تخزين الجهاز معلّق: ما يوقفش التحميل من السيرفر ولا رسالة الخطأ
+        new Promise<null>((r) => setTimeout(() => r(null), CACHE_MS)),
+      ]);
       if (c && !done && !known.current) apply(c.value.list, c.value.ids);
     };
     // من غير نت: النسخة المحفوظة على طول. والنت البطيء ما بيقفلش البرنامج
@@ -106,6 +115,8 @@ export function BranchProvider({ children }: { children: ReactNode }) {
       if (b.error) throw b.error;
       if (m.error) throw m.error;
       done = true;
+      if (n < applied.current) return true;
+      applied.current = n;
       const list = (b.data ?? []) as Branch[];
       const ids = ((m.data ?? []) as string[]).filter((x) => list.some((y) => y.id === x));
       apply(list, ids);

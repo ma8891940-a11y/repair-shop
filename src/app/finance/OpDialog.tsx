@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { supabase } from '../../lib/supabase';
 import { cacheSet, localDb } from '../../offline/outbox';
 import { parsePounds } from '../../lib/money';
-import { errorMessage, overpayCap } from '../../lib/errors';
+import { errorMessage, isOpChanged, overpayCap } from '../../lib/errors';
 import { useFormat } from '../../i18n/format';
 import { useMe } from '../auth';
 import { useLoad } from '../useLoad';
@@ -92,6 +92,8 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
   const lists = useLoad(async () => (open ? loadOpLists(op, fixed) : null), [open, op], { cacheKey: open ? opListsKey(op, profile.id) : undefined });
 
   // كل مرة الفورم يتفتح: عملية جديدة برقم جديد.
+  // بند مصروف جديد: رقم ثابت لحد ما الإضافة تتأكد
+  const [typeId, setTypeId] = useState(opId);
   // useLayoutEffect: القيم الأولية بتتحط قبل ما النافذة تترسم، فاللي المستخدم بيكتبه بسرعة ما يتمسحش (كان بيحصل على جهاز بطيء)
   // واللي المستخدم كتبه في المبلغ ما بيتكتبش فوقه أبدًا وهي مفتوحة (حتى لو التهيئة اتعادت لأي سبب)
   const typedAmount = useRef(false);
@@ -194,6 +196,8 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
         const over = overpayCap(e);
         if (over != null) setCap(over);
         setErr(errorMessage(e));
+        // المتسجل من المرة الأولى يبان ورا النافذة
+        if (isOpChanged(e)) onDone?.();
       }
     } finally {
       setBusy(false);
@@ -286,13 +290,18 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
             <div className="flex flex-wrap items-center gap-1.5" data-testid="expense-types-edit">
               <ChipAdd
                 onAdd={async (v) => {
-                  const nid = opId();
+                  const nid = typeId;
                   try {
                     await rpc('add_expense_type', { p_id: nid, p_name: v });
                   } catch (e) {
                     toast({ tone: 'danger', title: errorMessage(e) });
+                    if (isOpChanged(e)) {
+                      setTypeId(opId());
+                      void lists.reload();
+                    }
                     return false;
                   }
+                  setTypeId(opId());
                   await lists.reload();
                   setExpense(nid);
                   return true;

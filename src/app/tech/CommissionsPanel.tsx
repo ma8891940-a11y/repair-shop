@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Gift, Minus, Plus, X } from 'lucide-react';
@@ -151,6 +151,8 @@ function BonusDialog({ op, onClose, onDone }: { op: { row: Row; kind: 'bonus' | 
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // رقم ثابت لكل فتحة: لو الرد ضاع، الضغطة التانية ما بتتسجلش مرتين
+  const id = useMemo(() => (op ? opId() : ''), [op]);
   async function save() {
     if (!op) return;
     setErr(null);
@@ -159,7 +161,7 @@ function BonusDialog({ op, onClose, onDone }: { op: { row: Row; kind: 'bonus' | 
     if (op.kind === 'penalty' && !note.trim()) return setErr(t('comm.needReason'));
     setBusy(true);
     try {
-      await rpc(op.kind === 'bonus' ? 'staff_bonus' : 'staff_penalty', { p_id: opId(), p_employee: op.row.technician_id, p_amount: a, p_note: note.trim() || null });
+      await rpc(op.kind === 'bonus' ? 'staff_bonus' : 'staff_penalty', { p_id: id, p_employee: op.row.technician_id, p_amount: a, p_note: note.trim() || null });
       toast({ tone: 'ok', title: op.kind === 'bonus' ? t('comm.bonusDone') : t('comm.penaltyDone') });
       setAmount('');
       setNote('');

@@ -216,6 +216,8 @@ function BuyDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange
   const [err, setErr] = useState<string | null>(null);
   const set = (k: keyof typeof blank) => (e: { target: { value: string } }) => setV((x) => ({ ...x, [k]: e.target.value }));
   const imei = normalizeImei(toLatinDigits(v.imei));
+  // رقم ثابت لكل فتحة: لو الرد ضاع أو الصورة فشلت، الضغطة التانية بتكمّل نفس الشراء
+  const id = useMemo(() => (open ? opId() : ''), [open]);
   // اختيار من فرع أو جهاز قبله ما يفضلش: الخزنة لازم تكون من القايمة المعروضة
   const box = (cbs.data?.find((c) => c.id === cashbox) ?? cbs.data?.[0])?.id ?? '';
 
@@ -232,7 +234,6 @@ function BuyDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange
     if (nid && nid.length !== 14) return setErr(t('used.badNid'));
     if (!box) return setErr(t('fin.errCashbox'));
     setBusy(true);
-    const id = opId();
     try {
       await rpc('buy_used_device', {
         p_id: id,
@@ -356,6 +357,8 @@ function SellDialog({ row, onClose, onDone }: { row: UsedRow | null; onClose: ()
   // اختيار من فرع أو جهاز قبله ما يفضلش: الخزنة لازم تكون من القايمة المعروضة
   const box = (cbs.data?.find((c) => c.id === cashbox) ?? cbs.data?.[0])?.id ?? '';
   const open = !!row;
+  // رقم ثابت لكل فتحة: لو الرد ضاع، الضغطة التانية هي نفس العملية
+  const id = useMemo(() => (row ? opId() : ''), [row]);
   const initial = row?.sale_price != null ? String(Number(row.sale_price) / 100) : '';
   async function save() {
     if (!row) return;
@@ -365,7 +368,7 @@ function SellDialog({ row, onClose, onDone }: { row: UsedRow | null; onClose: ()
     if (!box) return setErr(t('fin.errCashbox'));
     setBusy(true);
     try {
-      await rpc('sell_used_device', { p_id: opId(), p_used: row.id, p_price: p, p_cashbox: box }, { branch: row.branch_id });
+      await rpc('sell_used_device', { p_id: id, p_used: row.id, p_price: p, p_cashbox: box }, { branch: row.branch_id });
       toast({ tone: 'ok', title: t('used.soldOk') });
       setPrice('');
       onClose();

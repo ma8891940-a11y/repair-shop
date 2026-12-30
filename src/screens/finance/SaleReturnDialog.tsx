@@ -4,7 +4,7 @@ import { loadAllCashboxes, opId, rpc, useAccountName } from '../../app/ledgerApi
 import { useLoad } from '../../app/useLoad';
 import { useFormat } from '../../i18n/format';
 import { toLatinDigits } from '../../lib/digits';
-import { errorMessage } from '../../lib/errors';
+import { errorMessage, isOpChanged } from '../../lib/errors';
 import { Button } from '../../ui/Button';
 import { Checkbox } from '../../ui/Checkbox';
 import { cn } from '../../ui/cn';
@@ -95,6 +95,7 @@ export function SaleReturnDialog({ modes, onOpenChange, onDone }: { modes: React
       onDone();
     } catch (e) {
       setErr(errorMessage(e));
+      if (isOpChanged(e)) setId(opId());
       // الفاضل ممكن اتغيّر (مرتجع تاني، أو الطلب وصل والرد ضاع)
       const fresh = await rpc<SaleForReturn>('sale_for_return', { p_no: sale.entry_no }).catch(() => null);
       if (fresh) setSale(fresh);
@@ -155,7 +156,6 @@ export function SaleReturnDialog({ modes, onOpenChange, onDone }: { modes: React
                   onClick={() => {
                     setLine(x.id);
                     setQty('1');
-                    setId(opId());
                   }}
                   data-testid="ret-line"
                   className={cn('flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-start text-sm disabled:opacity-50', line === x.id ? 'border-accent bg-raised text-fg' : 'border-glass-border text-fg-2')}
@@ -172,7 +172,6 @@ export function SaleReturnDialog({ modes, onOpenChange, onDone }: { modes: React
                 <Field label={t('inv.cols.qty')} required>
                   <Input mono inputMode="numeric" value={qty} onChange={(e) => {
                       setQty(e.target.value);
-                      setId(opId());
                     }} data-testid="ret-qty" />
                 </Field>
                 <div className="flex flex-col gap-1 text-sm">
