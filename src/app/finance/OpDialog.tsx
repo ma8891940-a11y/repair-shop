@@ -92,6 +92,8 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
   const lists = useLoad(async () => (open ? loadOpLists(op, fixed) : null), [open, op], { cacheKey: open ? opListsKey(op, profile.id) : undefined });
 
   // كل مرة الفورم يتفتح: عملية جديدة برقم جديد.
+  // بند مصروف جديد: رقم ثابت لحد ما الإضافة تتأكد
+  const [typeId, setTypeId] = useState(opId);
   // useLayoutEffect: القيم الأولية بتتحط قبل ما النافذة تترسم، فاللي المستخدم بيكتبه بسرعة ما يتمسحش (كان بيحصل على جهاز بطيء)
   // واللي المستخدم كتبه في المبلغ ما بيتكتبش فوقه أبدًا وهي مفتوحة (حتى لو التهيئة اتعادت لأي سبب)
   const typedAmount = useRef(false);
@@ -288,13 +290,18 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
             <div className="flex flex-wrap items-center gap-1.5" data-testid="expense-types-edit">
               <ChipAdd
                 onAdd={async (v) => {
-                  const nid = opId();
+                  const nid = typeId;
                   try {
                     await rpc('add_expense_type', { p_id: nid, p_name: v });
                   } catch (e) {
                     toast({ tone: 'danger', title: errorMessage(e) });
+                    if (isOpChanged(e)) {
+                      setTypeId(opId());
+                      void lists.reload();
+                    }
                     return false;
                   }
+                  setTypeId(opId());
                   await lists.reload();
                   setExpense(nid);
                   return true;

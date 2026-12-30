@@ -133,15 +133,18 @@ export function RolesTab() {
       if (!next.length) delete out[s];
       return out;
     });
+  // رقم ثابت لحد ما الدور الجديد يتأكد: لو الرد ضاع، الحفظ تاني هو نفس الدور
+  const [newId, setNewId] = useState(opId);
   async function save() {
     setErr(null);
     setBusy(true);
     try {
-      const rid = cur?.id ?? opId();
+      const rid = cur?.id ?? newId;
       await rpc('save_role', { p_id: rid, p_name: name, p_base: base, p_perms: perms });
       toast({ tone: 'ok', title: t('perm.saved') });
       await reload();
       setSel(rid);
+      setNewId(opId());
       window.dispatchEvent(new Event(PERMS_CHANGED));
     } catch (e) {
       setErr(errorMessage(e));

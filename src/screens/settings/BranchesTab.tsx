@@ -151,7 +151,10 @@ function BranchDialog({ branch, onOpenChange, onDone }: { branch: Branch | 'new'
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const existing = branch && branch !== 'new' ? branch : null;
+  // رقم ثابت لكل فتحة: لو الرد ضاع، الحفظ تاني هو نفس الفرع
+  const [newId, setNewId] = useState(opId);
   useLayoutEffect(() => {
+    setNewId(opId());
     setName(existing?.name ?? '');
     setPrefix(existing?.prefix ?? '');
     setPhone(existing?.phone ?? '');
@@ -164,7 +167,7 @@ function BranchDialog({ branch, onOpenChange, onDone }: { branch: Branch | 'new'
     setErr(null);
     setBusy(true);
     try {
-      await rpc('save_branch', { p_id: existing?.id ?? opId(), p_name: name, p_prefix: pre, p_phone: phone || null, p_address: address || null });
+      await rpc('save_branch', { p_id: existing?.id ?? newId, p_name: name, p_prefix: pre, p_phone: phone || null, p_address: address || null });
       toast({ tone: 'ok', title: t('branch.saved') });
       onOpenChange(false);
       onDone();

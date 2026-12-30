@@ -24490,3 +24490,15 @@ begin
           case when p_kind = 'cash' then p_method end, case when p_kind = 'cash' then p_holder end);
   return p_id;
 end $function$;
+-- (src: 0035_lists_everywhere.sql)
+create or replace function public.add_expense_type(p_id uuid, p_name text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare s uuid := public.current_shop_id(); nm text := trim(coalesce(p_name, ''));
+begin
+  if s is null or not public.can_edit_lists() then raise exception 'E_FORBIDDEN'; end if;
+  if nm = '' or length(nm) > 80 then raise exception 'E_BAD_INPUT'; end if;
+  perform public.ledger_idem(p_id);  -- 0111: نفس الرقم ببيانات تانية = E_OP_CHANGED
+  if exists (select 1 from public.accounts where id = p_id) then return p_id; end if;
+  insert into public.accounts(id, shop_id, name, type, kind) values (p_id, s, nm, 'expense', 'expense');
+  return p_id;
+end $$;
