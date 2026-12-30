@@ -64,8 +64,10 @@ test('تقرير اليوم: الإيرادات والمصروفات للفرع 
   const S = await activateInvite(browser, info, staff);
   await db.query(`insert into staff_overrides(shop_id, profile_id, section, op, allow) select $1, id, 'finance', 'view', true from profiles where email = $2`, [shop, staff]);
   await S.page.addInitScript(catchPrint);
-  await S.page.goto(`/#/print/day/${cairoDay(PAST)}`);
+  // التحميل الأول عشان الصلاحية الجديدة توصل (LESSONS 19)
   await S.page.reload();
+  await afterSplash(S.page);
+  await S.page.goto(`/#/print/day/${cairoDay(PAST)}`);
   await S.page.waitForFunction(() => !!(window as unknown as { printed?: string }).printed);
   const mine = plain(await S.page.evaluate(() => (window as unknown as { printed: string }).printed));
   expect.soft(mine).toContain(`تقرير اليوم · ${MAADI}`);
