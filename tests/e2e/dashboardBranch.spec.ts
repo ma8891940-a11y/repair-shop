@@ -102,14 +102,13 @@ test('لوحة التحكم: كروت الأجهزة والقايمتين ولو
   await afterSplash(p);
   // علامة على الصفحة: لو اتحمّلت من جديد بتضيع
   await p.evaluate(() => ((window as unknown as { __same: boolean }).__same = true));
-  // من غير نت: التبديل لفرع ما اتفتحش قبل كده بيعرض أرقامه، مش رسالة خطأ
+  // من غير نت: فرع ما اتفتحش على الجهاز ده بيقول مفيش نسخة (قرار صاحب المشروع 2026-12-27)، مش أرقام فرع تاني ولا رسالة خطأ
   await expect.poll(async () => (await read(p)).cards.some(Number.isNaN), { timeout: 15_000 }).toBe(false);
   await p.waitForTimeout(1000);
   await ctx.setOffline(true);
   await p.getByTestId('branch-switcher').selectOption({ label: MAADI });
-  // مكتبة Supabase بتعيد الطلب 3 مرات (7 ثواني) قبل ما تقول فشل، وساعتها بس كانت رسالة الخطأ بتظهر
-  await p.waitForTimeout(9000);
-  await expect.soft.poll(() => read(p), { message: 'من غير نت', timeout: 10_000 }).toEqual(WANT[MAADI]);
+  // مكتبة Supabase بتعيد الطلب 3 مرات (7 ثواني) قبل ما تقول فشل
+  await expect(p.getByTestId('no-saved')).toContainText(MAADI, { timeout: 20_000 });
   await ctx.setOffline(false);
   await p.goto('/#/devices');
   await p.goto('/#/');
@@ -136,6 +135,14 @@ test('لوحة التحكم: كروت الأجهزة والقايمتين ولو
   for (const m of ['متحوّل', 'منقول']) await db.query('select receive_device($1)', [dev[m]]);
   await db.end();
   await check('بعد الاستلام');
+  // كل الفروع اتفتحت والنت شغال: من غير نت كل فرع بنسخته هو
+  await ctx.setOffline(true);
+  for (const branch of [MAADI, MAIN, ALL] as const) {
+    await p.getByTestId('branch-switcher').selectOption({ label: branch });
+    // لوحة المتابعة لسه مالهاش نسخة محفوظة، فمش جزء من المقارنة هنا
+    const { cards, late, ready } = WANT[branch];
+    await expect.soft.poll(() => read(p), { message: `من غير نت: ${branch}`, timeout: 20_000 }).toMatchObject({ cards, late, ready });
+  }
   expect(await p.evaluate(() => (window as unknown as { __same?: boolean }).__same)).toBe(true);
   await ctx.close();
 });

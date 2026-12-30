@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { disablePush } from '../lib/push';
 import { SHOP_COLUMNS, type Profile, type Shop } from '../lib/types';
-import { isNetworkError, localDb } from '../offline/outbox';
+import { cacheWipe, isNetworkError, localDb } from '../offline/outbox';
 import { mayHaveSessionNow } from '../lib/authFast';
 
 interface AuthState {
@@ -173,6 +173,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       // كلمة السر اتغيّرت (حتى من تبويب تاني) أو خروج
       if (event === 'USER_UPDATED' || event === 'SIGNED_OUT') endRecovery();
+      // خروج من تبويب تاني، أو الجلسة انتهت لوحدها: النسخ المحفوظة بتتمسح من هنا كمان
+      if (event === 'SIGNED_OUT') void cacheWipe(localDb()).catch(() => undefined);
       if (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED' || event === 'MFA_CHALLENGE_VERIFIED') {
         // خارج callback المصادقة عشان ما يحصلش قفل
         setTimeout(() => void load(s), 0);
@@ -193,11 +195,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // الخروج بيمسح البيانات المحفوظة على الجهاز (عشان خصوصية العملاء لو الجهاز مشترك). العمليات اللي لسه ما اتبعتتش بتفضل
     try {
       localStorage.removeItem(ME_KEY);
-      await localDb().cache.clear();
+      await cacheWipe(localDb());
     } catch {
       /* التخزين ممكن يكون مقفول */
     }
     await endSession();
+    // الشاشة كانت لسه مفتوحة والخروج شغال: أي رد وصل في النص اتكتب تاني
+    await cacheWipe(localDb()).catch(() => undefined);
   }, []);
 
   return <Ctx.Provider value={{ loading, session, profile, shop, error, isAdmin, suspended, mfaNeeded, recovery, endRecovery, refresh, signOut }}>{children}</Ctx.Provider>;

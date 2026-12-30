@@ -20,6 +20,7 @@ State on 29 Dec 2026 (main e5fe09c). The items that are not started are schedule
 11. Warranty: search, duration, alert, repeat faults.
 12. Finance and shifts, phase one only. Done in #142 (af8b41b), SQL 0104.
     - Financial screen labels: done in #150 (eb0989e), no SQL. The equation terms are named net assets and net liabilities and marked as shop-wide when a branch is selected; the net worth card is named after the branch; no amounts changed.
+    - Dashboard revenue and profit offline (offline brief 0.2): done in #151, no SQL. Each branch keeps its own saved copy (dash-profit:<uid>:<branch|all>); with no copy the card shows a dash, never another branch's money. The dashboard copy is per branch too (dashboard:v3:<uid>:<branch|all>, owner decision 27 Dec 2026); v2 copies are never read, and a branch never opened on the device shows a "no saved data" state.
 13. The public tracking page: a random token only, and only this ticket's own money. Done in #145 (687c857), SQL 0105.
     - What changed: order number + last 4 phone digits opens nothing any more; the page shows the status with its dates, the model, and this ticket's total / paid / remaining, never the customer's name, phone, other tickets or overall debt.
 14. Forgotten devices at 30 days, and the roles gap. Forgotten devices: not started. Roles gap: done in #149 (0c0b0a9), no SQL.

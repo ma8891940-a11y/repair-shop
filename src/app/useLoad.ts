@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type DependencyList } from 'react';
 import { errorMessage } from '../lib/errors';
-import { cacheGet, cacheSet, isNetworkError, localDb } from '../offline/outbox';
+import { cacheEpoch, cacheGet, cacheSetSince, isNetworkError, localDb } from '../offline/outbox';
 
 export interface Loaded<T> {
   data: T | undefined;
@@ -9,6 +9,8 @@ export interface Loaded<T> {
   reload: () => void;
   /** وقت النسخة المحفوظة على الجهاز لو البيانات المعروضة منها (بدون نت) */
   stale: number | null;
+  /** الشبكة فشلت ومفيش نسخة محفوظة للمفتاح الحالي */
+  noCache: boolean;
 }
 
 /**
@@ -20,10 +22,12 @@ export function useLoad<T>(fn: () => Promise<T>, deps: DependencyList, opts: { p
   const [stale, setStale] = useState<number | null>(null);
   const keyRef = useRef(opts.cacheKey);
   keyRef.current = opts.cacheKey;
+  const [missing, setMissing] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [tick, setTick] = useState(0);
   const seq = useRef(0);
+  const lastKey = useRef(opts.cacheKey);
   // محاولات تانية بعد فشل شبكة والنت شغال (طلب واحد ممكن يفشل والسيرفر مشغول)
   const retries = useRef(0);
   const fnRef = useRef(fn);
@@ -32,16 +36,35 @@ export function useLoad<T>(fn: () => Promise<T>, deps: DependencyList, opts: { p
   useEffect(() => {
     const my = ++seq.current;
     setLoading(true);
+    // خطأ مفتاح قديم (فرع تاني مثلًا) ما يظهرش على الجديد وهو لسه بيحمّل
+    if (lastKey.current !== keyRef.current) setError(null);
+    lastKey.current = keyRef.current;
+    const since = cacheEpoch();
+    // من غير نت: النسخة المحفوظة تظهر على طول، من غير ما نستنى محاولات الشبكة تخلص
+    let done = false;
+    const key = keyRef.current;
+    if (key && typeof navigator !== 'undefined' && !navigator.onLine)
+      void cacheGet<T>(localDb(), key)
+        .catch(() => null)
+        .then((c) => {
+          if (my !== seq.current || done) return;
+          if (!c) return setMissing(key);
+          setData(c.value);
+          setStale(c.updatedAt);
+          setLoading(false);
+        });
     fnRef
       .current()
       .then((d) => {
         if (my !== seq.current) return;
+        done = true;
         retries.current = 0;
         setData(d);
         setError(null);
         setStale(null);
+        setMissing(null);
         // نسخة على الجهاز عشان تتفتح بدون نت
-        if (keyRef.current) void cacheSet(localDb(), keyRef.current, d).catch(() => undefined);
+        if (keyRef.current) void cacheSetSince(localDb(), since, keyRef.current, d).catch(() => undefined);
       })
       .catch(async (e: unknown) => {
         if (my !== seq.current) return;
@@ -60,9 +83,11 @@ export function useLoad<T>(fn: () => Promise<T>, deps: DependencyList, opts: { p
             setData(c.value);
             setStale(c.updatedAt);
             setError(null);
+            setMissing(null);
             return;
           }
-        }
+          setMissing(keyRef.current);
+        } else setMissing(null);
         setError(errorMessage(e));
       })
       .finally(() => {
@@ -89,7 +114,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: DependencyList, opts: { p
     retries.current = 0;
     setTick((x) => x + 1);
   }, []);
-  return { data, error, loading: loading && data === undefined, reload, stale };
+  return { data, error, loading: loading && data === undefined, reload, stale, noCache: missing != null && missing === opts.cacheKey };
 }
 
 /** يرمي الخطأ لو رد Supabase فيه خطأ، ويرجّع البيانات */

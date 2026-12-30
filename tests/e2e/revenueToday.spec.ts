@@ -95,11 +95,11 @@ test('إيراد اليوم من الدفتر: الجهاز المسلّم وا�
   await expect(revenue).toContainText('1,550.75');
   await expect(profit).toContainText('1,460.75');
 
-  // لو الدفتر ما ردّش: الكارت يفضل فاضي، ومفيش رقم من الأجهزة بداله
+  // لو الدفتر ما ردّش: الكارت فيه شرطة، ومفيش رقم من الأجهزة بداله
   await page.route('**/rpc/financial_position', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"x"}' }));
   await page.reload();
   await afterSplash(page);
   await expect(card(page, 'متأخرة').locator('.num').first()).toHaveText('0');
-  await expect(revenue).toHaveText('');
-  await expect(profit).toHaveText('');
+  await expect(revenue).toHaveText('—');
+  await expect(profit).toHaveText('—');
 });

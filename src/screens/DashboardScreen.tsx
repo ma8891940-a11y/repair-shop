@@ -1,12 +1,13 @@
 import { Link, useLocation, useNavigate } from 'react-router';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { AlarmClock, ArrowRight, CheckCheck, Inbox, PackagePlus, TrendingUp, Wallet, Wrench, type LucideIcon } from 'lucide-react';
+import { AlarmClock, ArrowRight, CheckCheck, CloudOff, Inbox, PackagePlus, TrendingUp, Wallet, Wrench, type LucideIcon } from 'lucide-react';
 import { useMe } from '../app/auth';
 import { useBranch } from '../app/branch';
 import { usePerms } from '../app/perms';
 import { branchHas } from '../app/navGroups';
 import { StaleNote } from '../ui/StaleNote';
+import { useOnline } from '../ui/useOnline';
 import { useLoad, must } from '../app/useLoad';
 import { PageHeader, useLiveRefresh } from '../app/AppShell';
 import { DaySummaryButton } from '../app/DaySummaryButton';
@@ -47,14 +48,24 @@ export function DashboardScreen() {
   const showDevices = may('devices') && branchHas(kind, 'devices');
 
   // إيراد وربح اليوم (صاحب المحل بس): الاتنين من نفس طلب الدفتر. الربح = إيرادات اليوم − مصروفاته (ومنها تكلفة القطع)
-  const profit = useLoad(async () => {
-    if (profile.role !== 'owner') return null;
-    const day = cairoDay(new Date());
-    return rpc<Position>('financial_position', { p_from: cairoDayStart(day).toISOString(), p_to: cairoDayEnd(day).toISOString(), p_branch: br.filter });
-  }, [profile.role, br.filter]);
+  const today = cairoDay(new Date());
+  const online = useOnline(); // النت رجع: بيتحمّل تاني حتى لو مكانش فيه نسخة
+  const profit = useLoad(
+    async () => {
+      if (!owner) return null;
+      const pos = await rpc<Position>('financial_position', { p_from: cairoDayStart(today).toISOString(), p_to: cairoDayEnd(today).toISOString(), p_branch: br.filter });
+      return { branch: br.filter, day: today, pos };
+    },
+    [owner, br.filter, today, online],
+    { pollMs: 120_000, cacheKey: owner ? `dash-profit:${profile.id}:${br.filter ?? 'all'}` : undefined },
+  );
+  // useLoad بيسيب آخر بيانات لحد ما الجديدة توصل (أو لو فشلت): رقم فرع تاني أو يوم فات ما يظهرش كأنه إيراد النهارده
+  const money = br.ready && profit.data?.branch === br.filter && profit.data.day === today ? profit.data.pos : undefined;
+  // شرطة: التحميل فشل، أو نسخة الفرع ده من يوم فات. غير كده لسه بيحمّل
+  const moneyLoading = !money && !profit.error && !(profit.stale != null && profit.data?.branch === br.filter);
   // فرع الأجهزة: زي br.filter، وكمان للموظف اللي ليه فرع واحد في محل بفروع (الجهاز اللي اتبعت لفرع تاني يختفي من عنده)
   const branch = br.all.length > 1 && br.view !== 'all' ? br.view : null;
-  const { data, error, loading: fetching, reload, stale } = useLoad(
+  const { data: loaded, error, reload, stale, noCache } = useLoad(
     async () => {
       const since = new Date(Date.now() - 14 * 86_400_000).toISOString();
       const [rows, events] = await Promise.all([
@@ -67,14 +78,21 @@ export function DashboardScreen() {
           .limit(5000),
         supabase.from('status_log').select('device_id, new_status, created_at').eq('new_status', 'ready').gte('created_at', since).limit(5000),
       ]);
-      return { rows: must(rows) as Row[], events: must(events) as (StatusEvent & { device_id: string })[] };
+      return { branch, rows: must(rows) as Row[], events: must(events) as (StatusEvent & { device_id: string })[] };
     },
-    [branch],
-    // نسخة واحدة لكل الفروع (التصفية تحت)، عشان تبديل الفرع يشتغل من غير نت. v2: النسخ القديمة مفيهاش الفرع
-    { pollMs: 120_000, cacheKey: `dashboard:v2:${profile.id}` },
+    [branch, online],
+    // نسخة لكل فرع (قرار صاحب المشروع 2026-12-27): فرع ما اتفتحش على الجهاز بيقول مفيش نسخة. نسخ v2 من غير فرع وما بتتقريش
+    { pollMs: 120_000, cacheKey: `dashboard:v3:${profile.id}:${branch ?? 'all'}` },
   );
+  // من غير نت: نسخة الفرع نفسه بس، مش اللي لسه في الذاكرة من الفرع اللي قبله
+  const data = online || loaded?.branch === branch ? loaded : undefined;
   // لحد ما الفروع تتعرف: من غير ما أرقام المحل كله تظهر لحظة مكان أرقام الفرع
-  const loading = fetching || !br.ready;
+  const loading = !data || !br.ready;
+  const noSaved = noCache && br.ready && (showDevices || owner);
+  const retry = () => {
+    reload();
+    profit.reload();
+  };
 
   // تحديث لحظي: أي تغيير في الأجهزة أو الأسعار أو الحالات بيحدّث اللوحة
   useLiveRefresh(reload);
@@ -107,11 +125,26 @@ export function DashboardScreen() {
           )
         }
       />
-      <StaleNote at={stale} />
+      {/* الأقدم من النسختين: الفلوس ممكن تكون محفوظة قبل الأجهزة */}
+      {!noSaved && data && <StaleNote at={money && profit.stale != null ? Math.min(profit.stale, stale ?? profit.stale) : stale} />}
 
-      {error ? (
+      {noSaved ? (
+        <Panel data-testid="no-saved">
+          <EmptyState
+            icon={<CloudOff className="size-5" />}
+            title={branch ? t('offline.noSavedBranch', { name: br.name(branch) }) : t('offline.noSavedTitle')}
+            action={
+              <Button size="sm" variant="outline" onClick={retry}>
+                {t('common.retry')}
+              </Button>
+            }
+          >
+            {t('offline.noSaved')}
+          </EmptyState>
+        </Panel>
+      ) : error && online ? (
         <Panel>
-          <ErrorState message={error} onRetry={reload} />
+          <ErrorState message={error} onRetry={retry} />
         </Panel>
       ) : (
         <>
@@ -134,8 +167,8 @@ export function DashboardScreen() {
                 label={t('dashboard.revenue')}
                 caption={t('dashboard.revenueCap')}
                 icon={Wallet}
-                value={profit.data?.revenue}
-                loading={profit.loading}
+                value={money?.revenue}
+                loading={moneyLoading}
                 tone="accent"
                 format={(n) => f.money(n)}
                 unit={f.currency(shop.currency)}
@@ -147,9 +180,9 @@ export function DashboardScreen() {
                 label={t('dashboard.profit')}
                 caption={t('dashboard.profitCap')}
                 icon={TrendingUp}
-                value={profit.data?.profit}
-                loading={profit.loading}
-                tone={profit.data && profit.data.profit < 0 ? 'danger' : 'ok'}
+                value={money?.profit}
+                loading={moneyLoading}
+                tone={money && money.profit < 0 ? 'danger' : 'ok'}
                 format={(n) => f.money(n)}
                 unit={f.currency(shop.currency)}
                 to="/finance"
@@ -283,8 +316,10 @@ function Kpi({
         </span>
       </div>
       <div className={cn('num @container mt-2 text-2xl font-medium', toneText, tone === 'accent' && 'text-glow')}>
-        {loading || value === undefined ? (
+        {loading ? (
           <Skeleton className="h-9 w-16" />
+        ) : value === undefined ? (
+          '—'
         ) : (
           <>
             <FitNumber value={value} format={format ?? ((n) => f.number(n))} />
@@ -300,7 +335,7 @@ function Kpi({
     </motion.div>
   );
   return to ? (
-    <Link to={to} className={cn('block rounded-lg', className)} aria-label={`${label}: ${value ?? ''}`}>
+    <Link to={to} className={cn('block rounded-lg', className)} aria-label={`${label}: ${value ?? (loading ? '' : '—')}`}>
       {body}
     </Link>
   ) : (
