@@ -1,7 +1,7 @@
 import { THEME_BG, THEMES, type Theme } from './themes';
 
 /**
- * U4: لون الإبراز اللي صاحب المحل بيختاره، بتباين مضمون في الوضعين (WCAG AA):
+ * U4: لون الإبراز اللي صاحب المحل بيختاره، بتباين مضمون في الأوضاع الأربعة (WCAG AA):
  * - الوضع الداكن: اللون لازم يبان على الخلفية الداكنة (3:1 على الأقل للحاجات والحدود، و4.5:1 للكلام الملون).
  * - الوضع الفاتح: نفس الشرط على الخلفية الفاتحة.
  * لو اللون اللي اتختار مش كفاية، بيتفتّح أو بيتغمّق شوية لحد ما يعدّي، من غير ما يتغير "لونه" نفسه (hue).
@@ -40,8 +40,9 @@ export function fitContrast(c: Rgb, bg: Rgb, min: number): Rgb {
   if (contrast(c, bg) >= min) return c;
   const lighter = lum(bg) < 0.5;
   for (let i = 1; i <= 40; i++) {
-    const x = mix(c, (lighter ? 1 : -1) * (i / 40));
-    if (contrast(x, bg) >= min) return x.map(Math.round) as Rgb;
+    // التقريب قبل القياس: اللي بيتقاس هو اللي بيظهر
+    const x = mix(c, (lighter ? 1 : -1) * (i / 40)).map(Math.round) as Rgb;
+    if (contrast(x, bg) >= min) return x;
   }
   return lighter ? [255, 255, 255] : [0, 0, 0];
 }
