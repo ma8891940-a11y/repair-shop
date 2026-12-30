@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { opPrint } from './opPrint';
+import { mayBeRecorded, opPrint } from './opPrint';
 
 describe('بصمة العملية', () => {
   const a = { p_id: 'x', p_amount: 1000, p_note: null };
@@ -11,6 +11,11 @@ describe('بصمة العملية', () => {
   });
   it('الموافقة على الزيادة مش بتغيّر البصمة', () => {
     expect(opPrint('record_payment', { ...a, p_allow_overpay: true })).toBe(opPrint('record_payment', a));
+  });
+  it('القراءة بـ p_id مش «ممكن تكون اتسجلت»', () => {
+    expect(mayBeRecorded('statement', a)).toBe(false);
+    expect(mayBeRecorded('use_part', a)).toBe(true);
+    expect(mayBeRecorded('items_stock', {})).toBe(false);
   });
   it('تعديل قيد وعملية الشيك ليهم بصمة، والقراءة من غيرها', () => {
     expect(opPrint('edit_entry', { p_entry: 'e', p_new: { id: 'n', amount: 1 } })).not.toBeNull();

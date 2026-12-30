@@ -77,6 +77,25 @@ d('0111: بصمة العملية', () => {
     expect(await stock()).toBe(4);
   });
 
+  it('الدوال اللي بترجع بدري (صنف، وردية، تقفيل، خزنة جديدة): نفس البيانات مرة واحدة، وبيانات تانية بتترفض', async () => {
+    const cases: [string, Record<string, unknown>, Record<string, unknown>][] = [
+      ['create_item', { p_id: id(), p_kind: 'part', p_name: 'بطارية', p_sale_price: 1000, p_qty: 1, p_unit_cost: 500, p_stock_id: id() }, { p_qty: 9 }],
+      ['add_account', { p_id: id(), p_kind: 'cash', p_name: 'خزنة جديدة', p_method: 'cash' }, { p_name: 'خزنة تانية' }],
+      ['close_drawer', { p_id: id(), p_cashbox: cash, p_counted: 500_000 }, { p_counted: 400_000 }],
+      ['open_shift', { p_id: id(), p_cashbox: cash, p_opening_count: 500_000 }, { p_opening_count: 400_000 }],
+    ];
+    for (const [fn, a, other] of cases) {
+      const [x] = await call(fn, a);
+      const [y] = await call(fn, a);
+      expect(y.r, fn).toEqual(x.r);
+      await expect(call(fn, { ...a, ...other }), fn).rejects.toThrow('E_OP_CHANGED');
+    }
+    const [n] = await admin(`select (select count(*)::int from accounts where shop_id = $1 and name like 'خزنة %') boxes, (select sum(qty)::int from stock_moves where item_id = $2) qty, (select opening_count::int from shifts where shop_id = $1) opened`, [shop, cases[0][1].p_id]);
+    expect(n).toEqual({ boxes: 1, qty: 1, opened: 500_000 });
+    await call('close_shift', { p_shift: cases[3][1].p_id, p_closing_count: 500_000, p_notes: null });
+    expect(await unbalanced()).toBe(0);
+  });
+
   it('العملية اللي اترفضت ما بتسيبش بصمة: التصليح بنفس الرقم بيتسجل', async () => {
     const p = id();
     const before = await spent();

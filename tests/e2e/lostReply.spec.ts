@@ -74,6 +74,17 @@ test('رد السيرفر ضاع: القطعة بتتخصم مرة واحدة، 
     await expect(dlg).toHaveCount(0);
     expect(sent()).toBe(3);
     expect(await expenses()).toEqual([1000]);
+    // 3) خزنة جديدة من الإعدادات (كانت برقم جديد كل ضغطة)
+    await page.goto('/#/settings');
+    await page.getByRole('tab', { name: 'الخزن والمصروفات' }).click();
+    await loseReply(page, 'add_account');
+    const add = page.getByRole('button', { name: 'إضافة', exact: true }).last();
+    await page.getByLabel('الصنف', { exact: true }).fill('درج تاني');
+    await add.click();
+    await expect(page.getByText('النت قطع قبل ما نتأكد').last()).toBeVisible();
+    await add.click();
+    await expect(page.getByText('اتحفظ').first()).toBeVisible();
+    expect(await rows(`select count(*)::int n from accounts where shop_id = $1 and name = 'درج تاني'`, [shop])).toEqual([{ n: 1 }]);
     const bad = await rows('select entry_id from journal_lines where shop_id = $1 group by 1 having sum(debit) <> sum(credit)', [shop]);
     expect(bad).toEqual([]);
   } finally {

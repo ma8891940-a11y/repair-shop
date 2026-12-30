@@ -12,6 +12,11 @@ export function opPrint(fn: string, args: Record<string, unknown>): string | nul
 /** عملية ليها رقم ثابت (p_id أو p_op، أو رقم القيد الجديد في التعديل) */
 export const isOp = (args: Record<string, unknown>) => Boolean(args.p_id || args.p_op || (args.p_new as { id?: unknown } | undefined)?.id);
 
+/** قراءات بتاخد p_id بتاع سجل موجود: مفيش حاجة بتتسجل، فقطع النت فيها رسالته العادية */
+const READS = new Set(['statement', 'party_link_info', 'get_backup', 'signature_request_state']);
+/** كتابة ليها رقم: لو الرد ضاع ممكن تكون اتسجلت */
+export const mayBeRecorded = (fn: string, args: Record<string, unknown>) => isOp(args) && !READS.has(fn);
+
 function cyrb53(str: string, seed: number): string {
   let a = 0xdeadbeef ^ seed;
   let b = 0x41c6ce57 ^ seed;

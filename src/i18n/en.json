@@ -461,7 +461,7 @@
     "weakPassword": "Password must be at least 8 characters",
     "dupPhone": "A customer with this number already exists",
     "network": "No internet connection or the server is unavailable",
-    "networkOp": "The connection dropped before we could confirm this was recorded. Save again from here without closing: if it was recorded, it won’t repeat",
+    "networkOp": "The connection dropped before we could confirm this was recorded. Try again from here without closing: if it was recorded, it won’t repeat",
     "forbidden": "You're not allowed to do this",
     "rateLimit": "Too many attempts. Wait a bit and try again",
     "imageFail": "Couldn't process the image",

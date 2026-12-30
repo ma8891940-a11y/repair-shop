@@ -5,7 +5,7 @@ import { useLoad, must } from '../../app/useLoad';
 import { opId, rpc, useAccountName, type Account } from '../../app/ledgerApi';
 import { supabase } from '../../lib/supabase';
 import { PAYMENT_METHODS } from '../../lib/regions';
-import { errorMessage } from '../../lib/errors';
+import { errorMessage, isOpChanged } from '../../lib/errors';
 import { Panel, PanelHeader } from '../../ui/Panel';
 import { Button } from '../../ui/Button';
 import { Field, Input, Select } from '../../ui/Field';
@@ -31,19 +31,33 @@ export function LedgerTab() {
   const [method, setMethod] = useState<string>('cash');
   const [err, setErr] = useState<string | null>(null);
 
+  // رقم ثابت لحد ما الإضافة تتأكد، والزرار مقفول وهي شغالة: الضغطتين والرد الضايع ما بيعملوش خزنتين
+  const [newId, setNewId] = useState(opId);
+  const [adding, setAdding] = useState(false);
   async function run(fn: () => Promise<unknown>) {
     setErr(null);
     try {
       await fn();
       toast({ tone: 'ok', title: t('settings.saved') });
       reload();
+      return true;
     } catch (e) {
       setErr(errorMessage(e));
+      if (isOpChanged(e)) {
+        setNewId(opId());
+        reload();
+      }
+      return false;
     }
   }
   async function add() {
     if (!name.trim()) return setErr(t('inv.errName'));
-    await run(() => rpc('add_account', { p_id: opId(), p_kind: kind, p_name: name.trim(), p_method: kind === 'cash' ? method : null }));
+    if (adding) return;
+    setAdding(true);
+    const ok = await run(() => rpc('add_account', { p_id: newId, p_kind: kind, p_name: name.trim(), p_method: kind === 'cash' ? method : null }));
+    setAdding(false);
+    if (!ok) return;
+    setNewId(opId());
     setName('');
   }
   if (loading || !data) return <Skeleton className="h-40 w-full" />;
@@ -125,7 +139,7 @@ export function LedgerTab() {
           ) : (
             <span />
           )}
-          <Button variant="primary" needsNet icon={<Plus className="size-4" />} onClick={() => void add()}>
+          <Button variant="primary" needsNet loading={adding} icon={<Plus className="size-4" />} onClick={() => void add()}>
             {t('ledgerSettings.add')}
           </Button>
         </div>
