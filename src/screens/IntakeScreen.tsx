@@ -127,7 +127,7 @@ export function IntakeScreen() {
   const [presets, setPresets] = useState<Preset[]>([]);
   // البند 9: المسودة بتتحفظ على الجهاز وانت بتكتب، وفيه تنبيه قبل الخروج من غير حفظ.
   // كلمة سر الجهاز والصور والتوقيع ما بيتحفظوش في المسودة أبدًا.
-  const draftValue = { phone, custName, custArea, brand, model, color, imei, lockType, accessories, issue, condition, estimate, pickup, check, routing };
+  const draftValue = { phone, custName, custArea, brand, model, color, imei, lockType, accessories, issue, condition, estimate, pickup, check, routing, plannedId };
   // اللي المستخدم كتبه فعلًا (من غير القيم الافتراضية: "من غير قفل"، والأولوية "عادية")
   const typed = { phone, custName, custArea, brand, model, color, imei, accessories, issue, condition, estimate, pickup, check, route: routing.routeId ?? '', lock: lockType === 'none' ? '' : lockType, lockValue, photos: photos.length ? 'x' : '' };
   const draft = useDraft(`intake:${profile.id}`, draftValue, !saved, hasContent({ ...typed, lockValue: '', photos: '' }));
@@ -150,6 +150,8 @@ export function IntakeScreen() {
     setPickup(d.pickup ?? '');
     setCheck(d.check ?? {});
     if (d.routing) setRouting(d.routing);
+    // نفس رقم الجهاز: لو كان اتسجل قبل ما الصفحة تتقفل، الحفظ بيكمّله بدل تذكرة تانية
+    if (d.plannedId) setPlannedId(d.plannedId);
   }
   useEffect(() => {
     if (!extras.quick_issues) return;
@@ -309,10 +311,21 @@ export function IntakeScreen() {
         .insert({ ...payload.device, id, customer_id: customerId })
         .select('order_no')
         .single();
-      // الجهاز اتسجل في محاولة قبل كده والرد كان خطأ: نفس التذكرة، مش واحدة تانية
-      if (d.error && isDuplicate(d.error)) {
-        const ex = await supabase.from('devices').select('order_no').eq('id', id).maybeSingle();
-        order = (ex.data?.order_no as string | undefined) ?? null;
+      // الجهاز اتسجل في محاولة قبل كده والرد كان خطأ: نفس التذكرة، باللي مكتوب دلوقتي (ممكن الموظف صلّح حاجة بين المحاولتين).
+      // أي رفض مش التكرار بس: حد الباقة مثلًا بيتفحص قبله
+      if (d.error && !shouldQueue(d.error)) {
+        const ex = await supabase.from('devices').select('id').eq('id', id).maybeSingle();
+        if (ex.data) {
+          const { brand: b, model: m, imei: im, color: co, device_type, accessories: acc, issue: iss, cosmetic_condition, priority, est_minutes, pickup_on } = payload.device;
+          const up = await supabase
+            .from('devices')
+            .update({ customer_id: customerId, brand: b, model: m, imei: im, color: co, device_type, accessories: acc, issue: iss, cosmetic_condition, priority, est_minutes, pickup_on })
+            .eq('id', id)
+            .select('order_no')
+            .single();
+          if (up.error) throw up.error;
+          order = up.data.order_no as string;
+        }
       }
       if (d.error && !order) throw d.error;
       order ??= d.data!.order_no as string;
@@ -340,11 +353,15 @@ export function IntakeScreen() {
       // الفورم ورا النافذة يتفضّى على طول، عشان لو الاستقبال خرج من غير "سجّل جهاز تاني"
       clearFields();
       // "طباعة وإرسال" بيظهر في نفس الشاشة، واللي متعلّم تلقائي في الإعدادات ← الطباعة بيتعمل لوحده
-    } catch (e) {
+    } catch (caught) {
+      let e: unknown = caught;
       if (shouldQueue(e) || order) {
         // النت قطع في النص، أو الجهاز اتسجل وخطوة بعده فشلت: الباقي بيتسجل على الجهاز ويكمّل لوحده من غير تذكرة تانية
-        await saveOffline();
-        return;
+        try {
+          return await saveOffline();
+        } catch (x) {
+          e = x; // تخزين الجهاز مليان أو مقفول: لازم يعرف
+        }
       }
       setAttempt((a) => a + 1);
       setFormError(errorMessage(e));

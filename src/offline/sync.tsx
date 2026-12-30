@@ -83,26 +83,36 @@ export async function runItem(item: OutboxItem, token?: string): Promise<RunResu
     }
     if (item.kind === 'intake') {
       const device = { ...(p.device as Record<string, unknown>) };
-      if (p.customer) {
-        const c = p.customer as { id: string; phone: string };
-        const { error } = await H(supabase.from('customers').insert(c));
-        if (error && isDuplicate(error)) {
-          // الرقم متسجل قبل كده (اتضاف من جهاز تاني وانت بدون نت): الجهاز بيتربط بالعميل الموجود
-          const { data: ex } = await A(supabase.from('customers').select('id')).eq('phone', c.phone).is('deleted_at', null).maybeSingle();
-          if (ex && ex.id !== c.id) device.customer_id = ex.id;
-        } else if (error) throw error;
-      }
-      try {
-        await insertOnce('devices', device, H);
-      } catch (e) {
-        if (!noProofColumn(e)) throw e;
-        delete device.intake_attestation;
-        delete device.intake_attestation_name;
-        await insertOnce('devices', device, H);
+      // الجهاز اتسجل في محاولة قبل كده: الباقي بس. إعادة إضافته ممكن تترفض بحاجة تانية (حد الباقة بيتحسب قبل فحص التكرار)
+      const had = await A(supabase.from('devices').select('id')).eq('id', device.id as string).maybeSingle();
+      if (had.error) throw had.error;
+      if (!had.data) {
+        if (p.customer) {
+          const c = p.customer as { id: string; phone: string };
+          const { error } = await H(supabase.from('customers').insert(c));
+          if (error && isDuplicate(error)) {
+            // الرقم متسجل قبل كده (اتضاف من جهاز تاني وانت بدون نت): الجهاز بيتربط بالعميل الموجود
+            const { data: ex } = await A(supabase.from('customers').select('id')).eq('phone', c.phone).is('deleted_at', null).maybeSingle();
+            if (ex && ex.id !== c.id) device.customer_id = ex.id;
+          } else if (error) throw error;
+        }
+        try {
+          await insertOnce('devices', device, H);
+        } catch (e) {
+          if (!noProofColumn(e)) throw e;
+          delete device.intake_attestation;
+          delete device.intake_attestation_name;
+          await insertOnce('devices', device, H);
+        }
       }
       await insertOnce('device_costs', p.cost as Record<string, unknown>, H);
       if (p.check) await insertOnce('device_checks', p.check as Record<string, unknown>, H);
       const dev = p.device as { id: string };
+      // كلمة السر قبل المسار: لو المسار اترفض، ما تفضلش واقفة على الجهاز
+      if (p.lock) {
+        const { error } = await H(supabase.rpc('set_device_passcode', { p_device_id: dev.id, ...(p.lock as object) }));
+        if (error) throw error;
+      }
       if (p.route) {
         // المسار مرة واحدة بس (لو الجهاز ملوش خطوات)
         const { count } = await A(supabase.from('repair_steps').select('id', { count: 'exact', head: true })).eq('device_id', dev.id);
@@ -110,10 +120,6 @@ export async function runItem(item: OutboxItem, token?: string): Promise<RunResu
           const { error } = await H(supabase.rpc('set_route', { p_device: dev.id, p_route: p.route }));
           if (error) throw error;
         }
-      }
-      if (p.lock) {
-        const { error } = await H(supabase.rpc('set_device_passcode', { p_device_id: dev.id, ...(p.lock as object) }));
-        if (error) throw error;
       }
       return { ok: true };
     }

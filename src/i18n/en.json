@@ -427,7 +427,7 @@
     "fix": "{{n}} field(s) need attention.",
     "wait": "One moment while we check the customer",
     "customerExists": "This number was just registered as “{{name}}”. If it’s the same customer, save again",
-    "partial": "The device is registered. The rest (such as cost or photos) is still saving on its own. Check it on the device page before printing the receipt",
+    "partial": "The device is registered. The rest (such as cost or photos) isn’t saved yet and is being sent now. Check it on the device page before printing. If the connection sign turns red, open it and send the rejected work again",
     "save": "Save check-in",
     "saved": "Device checked in",
     "savedText": "Print the receipt and hand it to the customer.",

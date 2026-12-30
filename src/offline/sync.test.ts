@@ -6,6 +6,7 @@ import type { OpKind } from './outbox';
 type Err = { code?: string; message: string } | null;
 const inserts: { table: string; row: Record<string, unknown> }[] = [];
 let answer: (table: string, row: Record<string, unknown>) => Err = () => null;
+let existing: { id: string } | null = null;
 const rpcs: Record<string, unknown>[] = [];
 let rpcAnswer: (args: Record<string, unknown>) => Err = () => null;
 const tokens: (string | undefined)[] = [];
@@ -35,7 +36,7 @@ vi.mock('../lib/supabase', () => ({
         }),
       update: () => request(() => ({ error: null })),
       upsert: () => request(() => ({ error: null })),
-      select: () => request(() => ({ data: null, count: 0, error: null })),
+      select: () => request(() => ({ data: table === 'devices' ? existing : null, count: 0, error: null })),
     }),
   },
 }));
@@ -55,6 +56,7 @@ let db: InstanceType<typeof LocalDB>;
 beforeEach(async () => {
   inserts.length = 0;
   answer = () => null;
+  existing = null;
   rpcs.length = 0;
   rpcAnswer = () => null;
   db = new LocalDB(`sync-${++n}`);
@@ -144,10 +146,22 @@ describe('كل عملية بدخول صاحبها', () => {
   });
 });
 
+describe('الجهاز اتسجل خلاص والباقي في الطابور (K6)', () => {
+  it('ما بيتضافش تاني (حد الباقة كان هيرفضه)، والتكلفة وكلمة السر بيوصلوا حتى لو المسار اترفض', async () => {
+    existing = { id: 'd1' };
+    answer = (table) => (table === 'devices' || table === 'customers' ? { message: 'E_PLAN_LIMIT' } : null);
+    rpcAnswer = (a) => ('p_route' in a ? { message: 'E_FORBIDDEN' } : null);
+    const payload = { customer: { id: 'c', phone: '010' }, device: { id: 'd1' }, cost: { id: 'k' }, check: null, route: 'r', lock: { p_kind: 'pin', p_value: '1' } };
+    expect(await runItem({ id: 'd1', seq: 1, kind: 'intake', payload, createdAt: 0, tries: 0, status: 'pending', owner: ME })).toMatchObject({ ok: false, network: false, error: 'E_FORBIDDEN' });
+    expect(inserts.map((x) => x.table)).toEqual(['device_costs']);
+    expect(rpcs[0]).toMatchObject({ p_device_id: 'd1', p_kind: 'pin' });
+  });
+});
+
 describe('دخول صاحب العملية على كل خطوة', () => {
   const D = 'dev';
   it.each<[OpKind, Record<string, unknown>, number]>([
-    ['intake', { customer: { id: 'c', phone: '010' }, device: { id: D }, cost: { id: 'k' }, check: { id: 'h' }, route: 'r', lock: { p_kind: 'pin', p_value: '1' } }, 7],
+    ['intake', { customer: { id: 'c', phone: '010' }, device: { id: D }, cost: { id: 'k' }, check: { id: 'h' }, route: 'r', lock: { p_kind: 'pin', p_value: '1' } }, 8],
     ['status', { device: D, status: 'ready' }, 1],
     ['payment', { p_id: 'p' }, 1],
     ['cost', { id: 'k', device_id: D }, 2],
