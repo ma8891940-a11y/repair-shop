@@ -6,6 +6,8 @@ export interface Loaded<T> {
   data: T | undefined;
   error: string | null;
   loading: boolean;
+  /** فيه تحميل شغال دلوقتي، حتى لو فيه بيانات قديمة معروضة */
+  busy: boolean;
   reload: () => void;
   /** وقت النسخة المحفوظة على الجهاز لو البيانات المعروضة منها (بدون نت) */
   stale: number | null;
@@ -114,7 +116,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: DependencyList, opts: { p
     retries.current = 0;
     setTick((x) => x + 1);
   }, []);
-  return { data, error, loading: loading && data === undefined, reload, stale, noCache: missing != null && missing === opts.cacheKey };
+  return { data, error, loading: loading && data === undefined, busy: loading, reload, stale, noCache: missing != null && missing === opts.cacheKey };
 }
 
 /** يرمي الخطأ لو رد Supabase فيه خطأ، ويرجّع البيانات */

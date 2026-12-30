@@ -102,7 +102,7 @@ export function InventoryScreen() {
   const [onlyShort, setOnlyShort] = useState(false);
   const [detail, setDetail] = useState<StockRow | null>(null);
   const br = useBranch();
-  const { data, error, loading, reload } = useLoad(async () => {
+  const { data, error, loading, busy: refreshing, reload } = useLoad(async () => {
     // B: الفرع الشغال، أو كل الفروع لو العرض "كل الفروع"
     const items = await rpc<StockRow[]>('items_stock', br.view === 'all' && br.multi ? { p_all: true } : {});
     const suppliers = canSup ? (await allRows<Supplier>((a, z) => supabase.from('suppliers').select('id, name, phone', { count: 'exact' }).is('deleted_at', null).order('name').order('id').range(a, z), (r) => r.id)).rows : [];
@@ -476,6 +476,7 @@ export function InventoryScreen() {
           }}
           items={data.items}
           suppliers={data.suppliers}
+          loadingSuppliers={refreshing}
           onDone={reload}
         />
       )}
@@ -689,7 +690,7 @@ interface Line {
 }
 
 /** شراء من مورد (نقدي أو آجل) أو بيع على الكاونتر: سطر لكل صنف */
-function LinesDialog({ mode, open, onOpenChange, items, suppliers, onDone, preset }: { mode: 'purchase' | 'sale'; open: boolean; onOpenChange: (v: boolean) => void; items: StockRow[]; suppliers: Supplier[]; onDone: () => void; preset?: { supplier: string; lines: { item: string; qty: number }[] } | null }) {
+function LinesDialog({ mode, open, onOpenChange, items, suppliers, loadingSuppliers = false, onDone, preset }: { mode: 'purchase' | 'sale'; open: boolean; onOpenChange: (v: boolean) => void; items: StockRow[]; suppliers: Supplier[]; loadingSuppliers?: boolean; onDone: () => void; preset?: { supplier: string; lines: { item: string; qty: number }[] } | null }) {
   const { t } = useTranslation();
   const f = useFormat();
   const { shop } = useMe();
@@ -767,7 +768,7 @@ function LinesDialog({ mode, open, onOpenChange, items, suppliers, onDone, prese
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, mode]);
   // قايمة الموردين ممكن توصل بعد ما الفورم يتفتح (زي بعد إضافة مورد على طول): أول مورد يتختار،
-  // عشان اللي ظاهر في الخانة هو نفسه اللي هيتسجل
+  // عشان اللي ظاهر في الخانة هو نفسه اللي هيتسجل. و«سجّل» بيستناها، بدل ما يقول «اختار الطرف» والمورد لسه بيحمّل
   useEffect(() => {
     if (open && !supplier && suppliers.length) setSupplier(suppliers[0].id);
   }, [open, supplier, suppliers]);
@@ -881,7 +882,7 @@ function LinesDialog({ mode, open, onOpenChange, items, suppliers, onDone, prese
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t('common.cancel')}
           </Button>
-          <Button variant="primary" loading={busy || !cbsReady} onClick={() => void save()} needsNet={mode === 'purchase'} data-testid="lines-save">
+          <Button variant="primary" loading={busy || !cbsReady || (mode === 'purchase' && !supplier && loadingSuppliers)} onClick={() => void save()} needsNet={mode === 'purchase'} data-testid="lines-save">
             {t('fin.record')}
           </Button>
         </>
