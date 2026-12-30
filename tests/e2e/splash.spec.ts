@@ -56,7 +56,7 @@ test(`الافتتاحية: اللوجو ثابت من أول لحظة ← في 
   await expect(boot).toBeVisible();
   expect(await boot.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
   const bg = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
-  expect(bg).toBe((info.project.metadata as { theme?: string }).theme === 'light' ? 'rgb(238, 243, 249)' : 'rgb(11, 15, 18)');
+  expect(bg).toBe((info.project.metadata as { theme?: string }).theme === 'light' ? 'rgb(220, 232, 234)' : 'rgb(15, 29, 33)');
   release();
 
   await expect(page.getByRole('heading', { name: 'تسجيل الدخول' })).toBeVisible();
