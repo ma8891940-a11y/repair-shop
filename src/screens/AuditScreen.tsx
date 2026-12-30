@@ -37,7 +37,7 @@ export function AuditScreen() {
   const [limit, setLimit] = useState(300);
   const key = [actor, entity, from, to].join('|');
   useEffect(() => setLimit(300), [key]);
-  const { data: loaded, error, loading, reload } = useLoad(async () => {
+  const { data: loaded, error, reload } = useLoad(async () => {
     const { rows, total } = await allRows<AuditRow>(
       (a, b) => {
         let q = supabase.from('audit_log').select('id, actor_id, action, entity, entity_id, before, after, created_at', { count: 'exact' });
@@ -50,7 +50,7 @@ export function AuditScreen() {
       (r) => String(r.id),
       limit,
     );
-    return { key, rows, total };
+    return { key, limit, rows, total };
   }, [key, limit]);
   const data = loaded?.key === key ? loaded.rows : undefined;
 
@@ -148,7 +148,7 @@ export function AuditScreen() {
               );
             })}
           </ol>
-          <MoreRows shown={data.length} total={loaded!.total} busy={loading} onMore={() => setLimit((n) => n + 300)} />
+          <MoreRows shown={data.length} total={loaded!.total} busy={loaded!.limit < limit} onMore={() => setLimit((n) => n + 300)} />
         </Panel>
       )}
     </div>

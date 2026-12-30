@@ -107,9 +107,9 @@ export function CustomersScreen() {
         )
       ).rows,
     );
-    return { q: deb, customers: c.rows, total: c.total, stats: statsOf(devices) };
+    return { q: deb, limit: max, customers: c.rows, total: c.total, stats: statsOf(devices) };
   };
-  const { data: loaded, error, loading, reload } = useLoad(() => fetchCustomers(limit), [deb, limit]);
+  const { data: loaded, error, reload } = useLoad(() => fetchCustomers(limit), [deb, limit]);
   const data = loaded?.q === deb ? loaded : undefined;
   // الدين الفعلي من الدفتر (customers_owed، نفس حساب تنبيه "عليه فلوس")، مرة واحدة للقايمة كلها. لو فشل: "—" مش صفر
   const { data: owed, reload: reloadOwed } = useLoad(async () => (seesOwed ? new Map((await rpc<{ customer_id: string; debt: number }[]>('customers_owed')).map((m) => [m.customer_id, Number(m.debt)])) : null), [seesOwed]);
@@ -220,7 +220,7 @@ export function CustomersScreen() {
               );
             })}
           </ul>
-          <MoreRows shown={data.customers.length} total={data.total} busy={loading} onMore={() => setLimit((n) => n + PAGE)} />
+          <MoreRows shown={data.customers.length} total={data.total} busy={data.limit < limit} onMore={() => setLimit((n) => n + PAGE)} />
         </Panel>
       )}
     </div>

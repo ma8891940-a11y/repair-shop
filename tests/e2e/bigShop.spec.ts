@@ -48,6 +48,23 @@ test('محل فيه 1300 جهاز وعميل و1100 صنف: الأرقام كل�
   await page.screenshot({ path: `test-results/screens/${info.project.name}-big-devices.png`, animations: 'disabled' });
   await page.getByTestId('more-rows').scrollIntoViewIfNeeded();
   await page.screenshot({ path: `test-results/screens/${info.project.name}-big-more.png`, animations: 'disabled' });
+  // Enter على «عرض المزيد» بيزوّد، مش بيفتح جهاز
+  await page.getByTestId('more-rows').getByRole('button').press('Enter');
+  await expect(page.getByTestId('more-rows')).toContainText('معروض 400 من');
+  await expect(page).toHaveURL(/#\/devices$/);
+  // بحث والسيرفر بطيء: تحميل، مش «مفيش نتايج»
+  let slow = true;
+  await page.route('**/rest/v1/devices_list*', async (r) => {
+    if (slow) await new Promise((ok) => setTimeout(ok, 1500));
+    await r.continue();
+  });
+  await page.getByPlaceholder(/ابحث برقم الطلب/).fill('BIG-1299');
+  await expect(page.getByTestId('devices-loading')).toBeVisible();
+  await expect(page.getByText('مفيش أجهزة')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /BIG-1299/ }).filter({ visible: true })).toBeVisible();
+  slow = false;
+  await page.getByPlaceholder(/ابحث برقم الطلب/).fill('');
+  await expect(page.getByRole('tab', { name: /الكل/ })).toContainText('1,300');
   // التصدير: كله، مش اللي على الشاشة بس
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByTestId('devices-export').click().then(() => page.getByTestId('devices-export-csv').click())]);
   expect(readFileSync((await file.path())!, 'utf8').match(/BIG-\d{4}/g)).toHaveLength(1300);

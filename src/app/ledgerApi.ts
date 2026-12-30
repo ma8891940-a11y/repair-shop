@@ -129,12 +129,19 @@ export interface DeviceMoney {
 }
 export type StatementKind = 'cashbox' | 'customer' | 'supplier' | 'employee' | 'partner' | 'linked';
 
-/** دوال قراءة بترجّع صف لكل صنف أو عميل، والترتيب اللي بيثبّت الدفعات (آخره مفتاح مش بيتكرر) */
+/** دوال قراءة بتكبر مع المحل، والترتيب اللي بيثبّت الدفعات (آخره مفتاح مش بيتكرر، و- في الأول = تنازلي، والفاضي الأول) */
 const LISTS: Record<string, string[] | undefined> = {
   items_stock: ['kind', 'name', 'id'],
   customers_owed: ['customer_id'],
   customer_money: ['customer_id'],
   party_balances: ['party_type', 'account', 'party_id'],
+  cheques_list: ['-settled_at', 'due_date', 'created_at', 'id'], // المنتظر الأول (مالوش تاريخ صرف)
+  plans_overview: ['next_due', 'created_at', 'plan_id'],
+  used_devices_list: ['-bought_at', 'id'],
+  attendance_report: ['-clock_in', 'id'],
+  cashbox_daily: ['day', 'cashbox'],
+  items_sold30: ['item_id'],
+  items_usage30: ['item_id'],
 };
 
 /**
@@ -158,7 +165,7 @@ export async function rpc<T>(fn: string, args: Record<string, unknown> = {}, o: 
     const { data, error, count } = await q;
     // القايمة أطول من حد السيرفر: كلها على دفعات بترتيب ثابت
     if (keys && !error && Array.isArray(data) && (count ?? 0) > data.length) {
-      const all = await allRows<Record<string, unknown>>((from, to) => keys.reduce((s, k) => s.order(k), send()).range(from, to), (r) => keys.map((k) => r[k]).join('|'));
+      const all = await allRows<Record<string, unknown>>((from, to) => keys.reduce((s, k) => (k[0] === '-' ? s.order(k.slice(1), { ascending: false, nullsFirst: true }) : s.order(k)), send()).range(from, to), (r) => keys.map((k) => r[k.replace('-', '')]).join('|'));
       return all.rows as T;
     }
     // الرد ضاع: العملية ممكن تكون اتسجلت، والرسالة بتقول كده (نفس الرقم ما بيتكررش)

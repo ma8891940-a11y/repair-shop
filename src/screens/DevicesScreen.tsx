@@ -73,9 +73,9 @@ export function DevicesScreen() {
       );
     };
     const [inShop, out] = await Promise.all([part(false), part(true)]);
-    return { branch, q: debounced, rows: [...inShop.rows, ...out.rows].sort((a, b) => b.received_at.localeCompare(a.received_at)), delivered: out.total };
+    return { branch, q: debounced, limit: max, rows: [...inShop.rows, ...out.rows].sort((a, b) => b.received_at.localeCompare(a.received_at)), delivered: out.total };
   };
-  const { data: loaded, error, loading, reload, stale } = useLoad(() => fetchDevices(limit), [debounced, front, branch, limit], { cacheKey: debounced ? undefined : `devices:v2:${profile.id}:${branch ?? 'all'}` });
+  const { data: loaded, error, reload, stale } = useLoad(() => fetchDevices(limit), [debounced, front, branch, limit], { cacheKey: debounced ? undefined : `devices:v2:${profile.id}:${branch ?? 'all'}` });
   useLiveRefresh(reload);
   // نتيجة بحث أو فرع فات ما تظهرش كأنها الجديدة
   const data = loaded?.branch === branch && loaded.q === debounced ? loaded : undefined;
@@ -115,7 +115,8 @@ export function DevicesScreen() {
   const open = (id: string) => navigate(`/devices/${id}`, { state: { bg: location } });
 
   const onKey = (e: React.KeyboardEvent) => {
-    if (!rows.length) return;
+    // Enter على زرار أو لينك بيشغّله هو، مش بيفتح الجهاز المتعلّم
+    if (!rows.length || (e.key === 'Enter' && (e.target as HTMLElement).closest('button, a'))) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setActive((a) => Math.min(rows.length - 1, a + 1));
@@ -237,8 +238,8 @@ export function DevicesScreen() {
         <Panel>
           <ErrorState message={error} onRetry={reload} />
         </Panel>
-      ) : loading && !data ? (
-        <Panel className="flex flex-col gap-2 p-3">
+      ) : !data ? (
+        <Panel className="flex flex-col gap-2 p-3" data-testid="devices-loading">
           {[0, 1, 2, 3, 4, 5].map((k) => (
             <Skeleton key={k} className="h-11 w-full rounded-md" />
           ))}
@@ -358,7 +359,7 @@ export function DevicesScreen() {
               </li>
             ))}
           </ul>
-          <MoreRows shown={rows.length} total={total} busy={loading} onMore={() => setLimit((n) => n + PAGE)} />
+          <MoreRows shown={rows.length} total={total} busy={data.limit < limit} onMore={() => setLimit((n) => n + PAGE)} />
         </>
       )}
     </div>
