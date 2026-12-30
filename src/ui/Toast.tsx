@@ -61,13 +61,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                       x.action!.onClick();
                       dismiss(x.id);
                     }}
-                    className="mt-2 inline-flex h-9 items-center rounded-control max-sm:h-11 border border-[rgb(var(--accent-rgb)/0.4)] bg-accent-soft px-2.5 text-xs font-semibold text-accent transition-colors hover:bg-[rgb(var(--accent-rgb)/0.2)]"
+                    className="mt-2 inline-flex h-9 items-center rounded-control max-sm:h-11 pointer-coarse:h-11 border border-[rgb(var(--accent-rgb)/0.4)] bg-accent-soft px-2.5 text-xs font-semibold text-accent transition-colors hover:bg-[rgb(var(--accent-rgb)/0.2)]"
                   >
                     {x.action.label}
                   </button>
                 )}
               </div>
-              <button type="button" onClick={() => dismiss(x.id)} className="-m-2 grid size-9 shrink-0 place-items-center rounded-control text-fg-2 hover:text-fg max-sm:size-11" aria-label={t('common.close')}>
+              <button type="button" onClick={() => dismiss(x.id)} className="-m-2 grid size-9 shrink-0 place-items-center rounded-control text-fg-2 hover:text-fg max-sm:size-11 pointer-coarse:size-11" aria-label={t('common.close')}>
                 <X className="size-4" />
               </button>
             </motion.div>

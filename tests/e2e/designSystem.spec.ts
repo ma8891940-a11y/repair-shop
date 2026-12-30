@@ -36,6 +36,11 @@ test('المكونات: اللمس 44 على الموبايل، وحد الخا�
   const accent = await css('--accent');
   await page.getByLabel('الموديل').focus();
   await expect.poll(() => page.getByLabel('الموديل').evaluate((e) => getComputedStyle(e).boxShadow)).toContain(`${accent} 0px 0px 0px 2px`);
+  // والخانة الغلط لما يقف عليها: الحلقة بتقوى بلون الخطأ (مش نفس شكلها من غير تركيز)
+  const danger = await css('--danger');
+  await page.getByLabel('الموديل').evaluate((e) => e.setAttribute('aria-invalid', 'true'));
+  await expect.poll(() => page.getByLabel('الموديل').evaluate((e) => getComputedStyle(e).boxShadow)).toContain(`${danger} 0px 0px 0px 2px`);
+  await page.getByLabel('الموديل').evaluate((e) => e.removeAttribute('aria-invalid'));
   // شرايح الاختيار
   const chip = await page.getByRole('button', { name: 'Samsung', exact: true }).boundingBox();
   expect(chip!.height).toBeGreaterThanOrEqual(mobile ? 44 : 36);

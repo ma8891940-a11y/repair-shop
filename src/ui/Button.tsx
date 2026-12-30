@@ -19,7 +19,7 @@ const variants: Record<Variant, string> = {
 
 // اللمس 44 على الأقل على الموبايل. lg (56) للزرار الأساسي بتاع الشاشة
 const sizes: Record<Size, string> = {
-  sm: 'h-9 px-3 text-sm gap-1.5 rounded-control max-sm:h-11',
+  sm: 'h-9 px-3 text-sm gap-1.5 rounded-control max-sm:h-11 pointer-coarse:h-11',
   md: 'h-11 px-4 text-base gap-2 rounded-control',
   lg: 'h-14 px-6 text-md gap-2 rounded-control',
   icon: 'h-11 w-11 justify-center rounded-control',

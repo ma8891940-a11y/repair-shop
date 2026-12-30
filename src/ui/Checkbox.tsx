@@ -32,7 +32,7 @@ export function ChipToggle({ pressed, onChange, children }: { pressed: boolean; 
       aria-pressed={pressed}
       onClick={() => onChange(!pressed)}
       className={cn(
-        'inline-flex h-9 items-center gap-1.5 rounded-control border px-3 max-sm:h-11 text-sm transition-[background-color,border-color,color] duration-150',
+        'inline-flex h-9 items-center gap-1.5 rounded-control border px-3 max-sm:h-11 pointer-coarse:h-11 text-sm transition-[background-color,border-color,color] duration-150',
         pressed
           ? 'border-accent bg-accent-soft text-fg'
           : 'border-line-strong bg-surface text-fg-2 hover:border-fg-2 hover:text-fg',

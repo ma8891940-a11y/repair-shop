@@ -152,7 +152,7 @@ export const SelectMenu = forwardRef<HTMLSelectElement, SelectMenuProps>(functio
               }}
               placeholder={t('nav.search')}
               aria-label={t('nav.search')}
-              className="mb-1 h-11 w-full rounded-sm border border-line bg-sunken px-2.5 text-base text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none sm:h-9"
+              className="mb-1 h-11 w-full rounded-control border border-line-strong bg-surface px-3 text-base text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none focus:shadow-[0_0_0_2px_var(--accent)]"
             />
           )}
           <Menu.RadioGroup value={sel.current?.value ?? ''} onValueChange={pick}>
