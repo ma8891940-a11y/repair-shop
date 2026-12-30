@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { afterSplash, noHorizontalScroll, prefs, registerShop, saveWaitsForBoxes, uniq } from './helpers';
+import { DEVICE_DB, afterSplash, noHorizontalScroll, prefs, registerShop, saveWaitsForBoxes, uniq } from './helpers';
 
 // البند 4: جرد المحل أول مرة: جدول زي Excel (ولصق منه)، وخزن، وديون عملاء وموردين، وملخص متوازن، ومؤشر تقدم في لوحة التحكم
 test('جرد المحل أول مرة: لصق من Excel ← خزن ← ديون ← ملخص ← رأس المال = الأصول − الالتزامات', async ({ page }, info) => {
@@ -75,7 +75,7 @@ test('جرد المحل أول مرة: لصق من Excel ← خزن ← ديون
 
   // قايمة الخزن ما وصلتش: الحفظ بيقول الخطأ وما بيعدّيش الخطوة
   const cash = (u: URL) => u.pathname.endsWith('/rest/v1/accounts') && u.searchParams.get('kind') === 'eq.cash';
-  await page.evaluate(() => new Promise<void>((ok) => { const o = indexedDB.open('warsha'); o.onsuccess = () => { const tx = o.result.transaction('cache', 'readwrite'); tx.objectStore('cache').delete('cashboxes'); tx.oncomplete = () => { o.result.close(); ok(); }; }; }));
+  await page.evaluate((name) => new Promise<void>((ok) => { const o = indexedDB.open(name); o.onsuccess = () => { const tx = o.result.transaction('cache', 'readwrite'); tx.objectStore('cache').delete('cashboxes'); tx.oncomplete = () => { o.result.close(); ok(); }; }; }), DEVICE_DB);
   await page.route(cash, (r) => r.fulfill({ status: 500, json: { message: 'x' } }));
   await page.reload();
   await afterSplash(page);

@@ -1911,10 +1911,11 @@
     "failed": "{{n}} rejected",
     "title": "Sync",
     "desc": {
-      "online": "Everything is on the server.",
+      "online": "All your work is on the server.",
       "offline": "No internet. Work is saved on this device and sent in order when the connection returns.",
       "pending": "Some operations saved on this device are being sent now.",
-      "failed": "The server rejected some operations. Check the reason, fix it, and send them again."
+      "failed": "The server rejected some operations. Check the reason, fix it, and send them again.",
+      "held": "Some work on this device has not been sent yet, and it is not from your account."
     },
     "pendingLine": "Waiting: {{n}}",
     "now": "Sync now",
@@ -1931,12 +1932,40 @@
       "intake": "Device intake",
       "status": "Status change",
       "payment": "Payment",
-      "photo": "Photo"
+      "photo": "Photo",
+      "cost": "Cost",
+      "note": "Note",
+      "check": "Check",
+      "sale": "Sale",
+      "list": "List change"
     },
     "queued": "Saved on this device; it will be sent when the connection returns",
     "tempOrder": "Temporary no.",
     "tempOrderHint": "The real order number is assigned after sync.",
-    "cached": "Saved data from {{t}} (offline)"
+    "cached": "Saved data from {{t}} (offline)",
+    "held": "Waiting for its owner ({{n}})",
+    "heldStaff": "{{name}}'s work ({{n}} operations) waits for that account to sign in on this device.",
+    "heldFailed": "{{n}} of them were rejected and must be resent from that account.",
+    "heldOthers": "This device holds work from another shop ({{n}} operations). It is not sent from your account.",
+    "legacy": {
+      "title": "Unsent work from the old version ({{n}} operations)",
+      "body": "This work was recorded before the app moved to a new database, so it will not be sent automatically. Download it as a file and review it; it also stays on this device.",
+      "private": "The file contains customer names and numbers: keep it somewhere safe. Device passcodes are not included.",
+      "download": "Download the work",
+      "sheet": "Old version work",
+      "failed": "Rejected",
+      "pending": "Waiting",
+      "cols": {
+        "at": "Time",
+        "kind": "Operation",
+        "state": "Status",
+        "customer": "Customer",
+        "phone": "Phone",
+        "details": "Details",
+        "amount": "Amount",
+        "device": "Device code"
+      }
+    }
   },
   "backup": {
     "export": "Export a backup to this device",

@@ -1,5 +1,5 @@
 import { expect, test, type Route } from '@playwright/test';
-import { afterSplash, prefs, registerShop, uniq } from './helpers';
+import { DEVICE_DB, afterSplash, prefs, registerShop, uniq } from './helpers';
 
 // لوحة التحكم من غير نت: كل فرع بنسخته، وفرع ما اتفتحش على الجهاز بيقول مفيش نسخة، مش أرقام فرع تاني ولا أصفار.
 // رد financial_position متحدد هنا (111 و222)، لأن الموضوع هو النسخة المحفوظة مش الحساب نفسه.
@@ -52,9 +52,9 @@ test('لوحة التحكم من غير نت: إيراد وربح الفرع ا�
 
   // فلوس من يوم فات ما تظهرش على إنها إيراد النهارده، ونسخة v2 القديمة (من غير فرع) ما بتتعرضش لأي فرع
   await page.evaluate(
-    () =>
+    (name) =>
       new Promise<void>((ok, no) => {
-        const open = indexedDB.open('warsha');
+        const open = indexedDB.open(name);
         open.onerror = () => no(open.error);
         open.onsuccess = () => {
           const tx = open.result.transaction('cache', 'readwrite');
@@ -72,6 +72,7 @@ test('لوحة التحكم من غير نت: إيراد وربح الفرع ا�
           };
         };
       }),
+    DEVICE_DB,
   );
   await shows(MAIN, '—', '—');
   await expect(page.locator('a[aria-label="أجهزة اليوم: 0"]')).toBeVisible({ timeout: 15_000 });
@@ -112,9 +113,9 @@ test('الخروج ورد الفلوس لسه في الطريق: مفيش إير
   });
   const keys = () =>
     page.evaluate(
-      () =>
+      (name) =>
         new Promise<string[]>((ok, no) => {
-          const open = indexedDB.open('warsha');
+          const open = indexedDB.open(name);
           open.onerror = () => no(open.error);
           open.onsuccess = () => {
             const all = open.result.transaction('cache').objectStore('cache').getAllKeys();
@@ -124,6 +125,7 @@ test('الخروج ورد الفلوس لسه في الطريق: مفيش إير
             };
           };
         }),
+      DEVICE_DB,
     );
   await page.reload();
   await afterSplash(page);

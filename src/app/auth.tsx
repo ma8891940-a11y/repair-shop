@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
 import { disablePush } from '../lib/push';
@@ -90,7 +90,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setRecovery(false);
   }, []);
 
+  // رد متأخر لتحميل قديم (حد خرج وحد تاني دخل في النص): بيتساب، عشان بيانات الأول ما تتعرضش بجلسة التاني
+  const loads = useRef(0);
   const load = useCallback(async (s: Session | null) => {
+    const mine = ++loads.current;
+    const stale = () => mine !== loads.current;
     setError(null);
     if (!s) {
       setProfile(null);
@@ -103,6 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     // C3: 2FA: لو الحساب عليه تطبيق تحقق والجلسة لسه aal1، الخطوة التانية الأول (قاعدة البيانات نفسها مش هتفتح البيانات من غيرها)
     const aal = await supabase.auth.mfa.getAuthenticatorAssuranceLevel().catch(() => null);
+    if (stale()) return;
     const needs = aal?.data?.nextLevel === 'aal2' && aal.data.currentLevel !== 'aal2';
     setMfaNeeded(needs);
     if (needs) {
@@ -118,6 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let { data: p, error: pe } = await one('id, shop_id, full_name, email, role, deleted_at, can_correct');
     // قاعدة بيانات لسه ما اتحدّثتش بملف 0026 (من غير عمود الإذن): الدخول يشتغل عادي، والإذن بيبقى مقفول
     if (pe && /can_correct/.test(pe.message)) ({ data: p, error: pe } = await one('id, shop_id, full_name, email, role, deleted_at'));
+    if (stale()) return;
     // بدون نت: البرنامج بيفتح بآخر بيانات محفوظة للمستخدم ده على الجهاز
     if (pe && isNetworkError(pe)) {
       const cached = readMe(s.user.id);
@@ -141,6 +147,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // حالة الحساب: مدير التسويق والمحل الموقوف ملهمش محل في الصلاحيات العادية، فبنعرف دورهم ومحلهم من my_account
     let prof = (p as Profile | null) ?? null;
     const acc = pe ? null : ((await supabase.rpc('my_account')).data as Account | null);
+    if (stale()) return;
     setIsAdmin(Boolean(acc?.is_admin));
     setSuspended(Boolean(acc?.shop?.suspended));
     // بس للتسويق أو المحل الموقوف (مش وقت التسجيل، عشان الحساب ممكن يكون لسه بيتعمل)
