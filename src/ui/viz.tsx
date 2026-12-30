@@ -88,7 +88,6 @@ export function Sparkline({ data, color = 'var(--accent)', className, height = 3
         initial={calm ? false : { pathLength: 0 }}
         animate={{ pathLength: 1 }}
         transition={{ duration: 0.9, ease: [0.65, 0, 0.35, 1] }}
-        style={{ filter: `drop-shadow(0 0 4px ${color})` }}
       />
     </svg>
   );
@@ -101,7 +100,7 @@ export interface RingSegment {
   label: string;
 }
 
-/** حلقة متحركة لتوزيع الحالات. الأجزاء بتترسم بالترتيب، والجزء اللي عليه الماوس بيتوهج */
+/** حلقة متحركة لتوزيع الحالات. الأجزاء بتترسم بالترتيب، والجزء اللي عليه الماوس بيتخن */
 export function Ring({ segments, size = 180, thickness = 14, center, label }: { segments: RingSegment[]; size?: number; thickness?: number; center?: (active: RingSegment | null) => ReactNode; label: string }) {
   const { calm } = usePrefs();
   const [active, setActive] = useState<string | null>(null);
@@ -134,7 +133,7 @@ export function Ring({ segments, size = 180, thickness = 14, center, label }: { 
               initial={calm ? false : { strokeDasharray: `0 ${c}` }}
               animate={{ strokeDasharray: `${dash} ${c - dash}` }}
               transition={{ duration: 0.7, delay: 0.08 * i, ease: [0.2, 0.8, 0.2, 1] }}
-              style={{ filter: active === s.key ? `drop-shadow(0 0 6px ${s.color})` : undefined, cursor: 'pointer', transition: 'stroke-width 150ms' }}
+              style={{ cursor: 'pointer', transition: 'stroke-width 150ms' }}
               onPointerEnter={() => setActive(s.key)}
               onPointerLeave={() => setActive(null)}
             />

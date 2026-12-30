@@ -27,7 +27,7 @@ export function MotionStatus() {
           {stopped ? <PauseCircle className="size-4 text-warn" aria-hidden /> : <CheckCircle2 className="size-4 text-ok" aria-hidden />}
           <span className={stopped ? 'text-warn' : 'text-ok'}>{stopped ? t('motion.stopped') : t('motion.running')}</span>
         </div>
-        {/* جوه البرنامج الخلفية ثابتة بالتصميم: ده مش عطل، فلازم يتقال صريح */}
+        {/* جوه البرنامج مفيش خلفية متحركة بالتصميم: ده مش عطل، فلازم يتقال صريح */}
         <p className="flex gap-2 rounded-md border border-glass-border bg-sunken/40 p-3 text-xs text-fg-2" data-testid="motion-inside-note">
           <Info className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
           <span>{t('motion.insideNote')}</span>
