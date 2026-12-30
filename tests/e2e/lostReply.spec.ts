@@ -17,7 +17,7 @@ async function loseReply(page: Page, fn: string) {
 
 // الجرد K3 وK4 (2026-12-30): الشاشة قالت «مفيش اتصال» والعملية اتسجلت، فالضغطة التانية خصمت القطعة مرتين، أو قالت مبلغ والدفتر فيه غيره
 test('رد السيرفر ضاع: القطعة بتتخصم مرة واحدة، والمبلغ المعروض هو المتسجل، والمستخدم بيعرف اللي حصل', async ({ page }, info) => {
-  test.setTimeout(240_000);
+  test.setTimeout(150_000);
   await prefs(page, info);
   const email = uniq('lost');
   await registerShop(page, email);
@@ -37,7 +37,6 @@ test('رد السيرفر ضاع: القطعة بتتخصم مرة واحدة، 
 
     // 1) القطعة على الجهاز
     await quickIntake(page, '01155557777');
-    await page.getByRole('button', { name: 'فتح الجهاز' }).click();
     const used = await loseReply(page, 'use_part');
     await pickItem(page, null, { label: 'القطعة' });
     const fit = page.getByRole('button', { name: 'ركّبت' });
