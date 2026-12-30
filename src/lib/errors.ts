@@ -10,11 +10,15 @@ export function overpayCap(e: unknown): number | null {
   return m ? Number(m[1]) : null;
 }
 
+/** 0111: نفس العملية اتسجلت قبل كده ببيانات تانية (الرد كان ضاع). مفيش حاجة اتسجلت دلوقتي */
+export const isOpChanged = (e: unknown) => /\bE_OP_CHANGED\b/.test(String((e as { message?: unknown } | null)?.message ?? ''));
+
 /** يحوّل أي خطأ (Supabase/شبكة/قاعدة بيانات) لرسالة مفهومة باللغة الحالية */
 export function errorMessage(e: unknown): string {
   const t = i18n.t.bind(i18n);
   const msg =
     typeof e === 'string' ? e : e && typeof e === 'object' && 'message' in e ? String((e as { message: unknown }).message) : '';
+  if ((e as { unsure?: boolean } | null)?.unsure) return t('errors.networkOp');
   // الخطوة 4 (0095): الخزنة هتبقى بالسالب: اسم الخزنة والمتاح من رسالة القاعدة نفسها. ونفس الشكل للوردية المطلوبة والحد (0104)
   const cash = /\b(E_DRAWER(?:_CLOSE)?_NEGATIVE|E_SHIFT_REQUIRED|E_CASH_LIMIT):(-?\d+):([^:]*):([^:]*):([\s\S]*)$/.exec(msg);
   if (cash) {

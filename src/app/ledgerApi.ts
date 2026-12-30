@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { cacheGet, cacheSet, localDb } from '../offline/outbox';
+import { cacheGet, cacheSet, isNetworkError, localDb } from '../offline/outbox';
 import { supabase } from '../lib/supabase';
 import { BRANCH_HEADER, branchOfOp, getBranchHeader, rememberCashboxes } from '../lib/branchHeader';
+import { OP_PRINT_HEADER, opPrint } from '../lib/opPrint';
 import type { SourceType } from '../lib/ledger';
 import { useBranch } from './branch';
 import { withMaster } from './masterAsk';
@@ -139,8 +140,11 @@ export async function rpc<T>(fn: string, args: Record<string, unknown> = {}, o: 
   return withMaster(async () => {
     let q = supabase.rpc(fn, args);
     if (b && getBranchHeader()) q = q.setHeader(BRANCH_HEADER, b);
+    const print = opPrint(fn, args);
+    if (print) q = q.setHeader(OP_PRINT_HEADER, print);
     const { data, error } = await q;
-    if (error) throw error;
+    // الرد ضاع: العملية ممكن تكون اتسجلت، والرسالة بتقول كده (نفس الرقم ما بيتكررش)
+    if (error) throw print && isNetworkError(error) ? Object.assign(error, { unsure: true }) : error;
     return data as T;
   });
 }

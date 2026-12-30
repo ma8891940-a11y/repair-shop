@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { supabase } from '../../lib/supabase';
 import { cacheSet, localDb } from '../../offline/outbox';
 import { parsePounds } from '../../lib/money';
-import { errorMessage, overpayCap } from '../../lib/errors';
+import { errorMessage, isOpChanged, overpayCap } from '../../lib/errors';
 import { useFormat } from '../../i18n/format';
 import { useMe } from '../auth';
 import { useLoad } from '../useLoad';
@@ -194,6 +194,8 @@ export function OpDialog({ op, open, onOpenChange, fixed = {}, onDone }: { op: O
         const over = overpayCap(e);
         if (over != null) setCap(over);
         setErr(errorMessage(e));
+        // المتسجل من المرة الأولى يبان ورا النافذة
+        if (isOpChanged(e)) onDone?.();
       }
     } finally {
       setBusy(false);

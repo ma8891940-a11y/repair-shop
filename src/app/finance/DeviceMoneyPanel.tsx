@@ -15,7 +15,7 @@ import { supabase } from '../../lib/supabase';
 import { parsePounds, ticketMoney } from '../../lib/money';
 import { suggestPrice } from '../../lib/ledger';
 import { toLatinDigits } from '../../lib/digits';
-import { errorMessage } from '../../lib/errors';
+import { errorMessage, isOpChanged } from '../../lib/errors';
 import type { DeviceStatus } from '../../lib/status';
 import { useFormat } from '../../i18n/format';
 import { Panel, PanelHeader } from '../../ui/Panel';
@@ -381,6 +381,10 @@ function ManualPartPanel({ deviceId, branchId, status, onChanged }: { deviceId: 
       onChanged();
     } catch (e) {
       toast({ tone: 'danger', title: errorMessage(e) });
+      if (isOpChanged(e)) {
+        setId(opId());
+        onChanged();
+      }
     } finally {
       setBusy(false);
     }
@@ -421,20 +425,27 @@ function StockPartPanel({ deviceId, status, onChanged }: { deviceId: string; sta
   const [qty, setQty] = useState('1');
   const [busy, setBusy] = useState(false);
   const { data, reload } = useLoad(async () => (await rpc<StockRow[]>('items_stock')).filter((i) => i.kind === 'part').map((i) => ({ ...i, qty: Number(i.qty) })), []);
+  // رقم ثابت لحد ما العملية تتأكد: لو الرد ضاع، «ركّبت» تاني ما بتخصمش مرتين
+  const [id, setId] = useState(opId);
   if (status === 'delivered') return null;
+  function renew() {
+    setItem('');
+    setQty('1');
+    setId(opId());
+    reload();
+    onChanged();
+  }
   async function use() {
     const n = Number(toLatinDigits(qty));
     if (!item || !Number.isInteger(n) || n <= 0) return toast({ tone: 'danger', title: t('inv.errLines') });
     setBusy(true);
     try {
-      await rpc('use_part', { p_id: opId(), p_device: deviceId, p_item: item, p_qty: n });
+      await rpc('use_part', { p_id: id, p_device: deviceId, p_item: item, p_qty: n });
       toast({ tone: 'ok', title: t('parts.used') });
-      setItem('');
-      setQty('1');
-      reload();
-      onChanged();
+      renew();
     } catch (e) {
       toast({ tone: 'danger', title: errorMessage(e) });
+      if (isOpChanged(e)) renew();
     } finally {
       setBusy(false);
     }
