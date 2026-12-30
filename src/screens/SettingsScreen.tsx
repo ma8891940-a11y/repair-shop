@@ -11,6 +11,7 @@ import { PageHeader } from '../app/AppShell';
 import { supabase } from '../lib/supabase';
 import { errorMessage } from '../lib/errors';
 import { PAYMENT_METHODS, type PaymentMethod } from '../lib/regions';
+import { THEMES, type Theme } from '../lib/themes';
 import { Button } from '../ui/Button';
 import { Panel } from '../ui/Panel';
 import { Alert } from '../ui/Feedback';
@@ -257,7 +258,7 @@ function AppearanceTab() {
   return (
     <div className="flex flex-col gap-4">
       <Row icon={theme === 'dark' ? Moon : Sun} title={t('settings.theme')}>
-        <Seg value={theme} onChange={(v) => setTheme(v as 'dark' | 'light')} options={[['dark', t('register.themeDark')], ['light', t('register.themeLight')]]} label={t('settings.theme')} />
+        <Seg value={theme} onChange={(v) => setTheme(v as Theme)} options={THEMES.map((k) => [k, t(`settings.themes.${k}`)])} label={t('settings.theme')} />
       </Row>
       <Row icon={Languages} title={t('settings.language')}>
         <Seg value={lang} onChange={(v) => setLang(v as 'ar' | 'en')} options={[['ar', t('prefs.langAr')], ['en', t('prefs.langEn')]]} label={t('settings.language')} />
@@ -302,7 +303,7 @@ function Seg({ value, onChange, options, label }: { value: string; onChange: (v:
   return (
     <div className="flex rounded-md border border-glass-border bg-sunken/60 p-0.5" role="radiogroup" aria-label={label}>
       {options.map(([k, l]) => (
-        <button key={k} type="button" role="radio" aria-checked={value === k} onClick={() => onChange(k)} className={cn('relative h-7 rounded-sm px-3 text-xs transition-colors', value === k ? 'text-fg' : 'text-fg-3 hover:text-fg')}>
+        <button key={k} type="button" role="radio" aria-checked={value === k} onClick={() => onChange(k)} className={cn('relative h-9 rounded-sm px-3 text-xs transition-colors max-sm:h-11 pointer-coarse:h-11', value === k ? 'text-fg' : 'text-fg-3 hover:text-fg')}>
           {value === k && <motion.span layoutId={`seg-${label}`} className="absolute inset-0 rounded-sm bg-raised shadow-1" transition={{ duration: 0.18 }} />}
           <span className="relative" lang={k === 'en' ? 'en' : k === 'ar' ? 'ar' : undefined}>
             {l}

@@ -1110,6 +1110,7 @@
     "warrantyBad": "Warranty must be a whole number of days from 0 to 3650",
     "saved": "Settings saved",
     "theme": "Theme",
+    "themes": { "light": "Light", "dark": "Dark", "labni": "Sky blue", "ramadi": "Grey" },
     "language": "Language",
     "effectsHint": "Live background, glow and glass. Turns off by itself if performance stays under 50 fps for 3 seconds. This choice is saved on this device only.",
     "on": "On",

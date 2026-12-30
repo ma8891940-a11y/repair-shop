@@ -77,3 +77,25 @@ test('المكونات: اللمس 44 على الموبايل، وحد الخا�
     await expect(page.locator('.glass.rounded-card').first()).toHaveCSS('border-top-left-radius', '6px');
   }
 });
+
+test('الإعدادات ← المظهر: الأربع أشكال بتتختار وبتفضل بعد إعادة الفتح', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  await prefs(page, info);
+  await registerShop(page, uniq('theme'));
+  const open = async () => {
+    await page.goto('/#/settings');
+    await page.getByRole('tab', { name: 'المظهر' }).click();
+  };
+  await open();
+  const pick = page.getByRole('radiogroup', { name: 'الوضع' });
+  await expect(pick.getByRole('radio')).toHaveText(['فاتح', 'داكن', 'لبني', 'رمادي']);
+  for (const [name, id] of [['لبني', 'labni'], ['رمادي', 'ramadi'], ['داكن', 'dark'], ['فاتح', 'light']]) {
+    await pick.getByRole('radio', { name }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', id);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', id);
+    await open();
+    await expect(pick.getByRole('radio', { name })).toHaveAttribute('aria-checked', 'true');
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+});
