@@ -64,14 +64,14 @@ test('تقرير اليوم: فشل التحميل بيظهر برسالة وز�
   await shot(page, 'en');
   await page.unroute(CASH);
 
-  // جهاز جديد وقايمة الفروع نفسها فشلت: نفس الرسالة، والإعادة بتحمّلها
+  // جهاز جديد وقايمة الفروع نفسها فشلت: البرنامج كله بيستناها (1.8)، برسالة وزرار إعادة، ومن غير طباعة
   const ctx = await browser.newContext({ storageState: await page.context().storageState(), baseURL: info.project.use.baseURL });
   const p2 = await ctx.newPage();
   await prefs(p2, info);
   await p2.addInitScript(count);
   await p2.route('**/rest/v1/branches*', (r) => r.fulfill(fail));
   await p2.goto(`/#/print/day/${cairoDay(0)}`);
-  await expect(p2.getByText('تقرير اليوم ما اتحمّلش')).toBeVisible({ timeout: 20_000 });
+  await expect(p2.getByTestId('branches-wait').getByText('الفروع ما اتحمّلتش')).toBeVisible({ timeout: 20_000 });
   expect(await printed(p2)).toBe(0);
   await p2.unroute('**/rest/v1/branches*');
   await p2.getByRole('button', { name: 'حاول تاني' }).click();
