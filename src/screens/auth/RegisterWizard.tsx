@@ -16,6 +16,7 @@ import { Button } from '../../ui/Button';
 import { Field, Input } from '../../ui/Field';
 import { checkLogoFile, loadImage, logoUploadError, prepareLogoUpload, renderColor, renderThermal, trimCanvas } from '../../lib/brandImage';
 import { toLatinDigits } from '../../lib/digits';
+import { baseTheme } from '../../lib/themes';
 import { Alert } from '../../ui/Feedback';
 import { OtpInput } from '../../ui/OtpInput';
 import { useToast } from '../../ui/Toast';
@@ -259,7 +260,7 @@ export function RegisterWizard({ mode: modeProp, resume = false }: { mode?: Wiza
         const id = shopId();
         const { error: ue } = await supabase
           .from('shops')
-          .update({ theme, setup_completed_at: new Date().toISOString() })
+          .update({ theme: baseTheme(theme), setup_completed_at: new Date().toISOString() })
           .eq('id', id);
         if (ue) return fail(ue);
         // C7: بيانات تجريبية (اختياري): المحل لسه فاضي، فبتتحمّل وبتتمسح بعدين من الإعدادات
@@ -652,7 +653,7 @@ export function RegisterWizard({ mode: modeProp, resume = false }: { mode?: Wiza
                       <div className="mb-2 text-sm font-medium text-fg-2">{t('register.theme')}</div>
                       <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('register.theme')}>
                         {(['dark', 'light'] as const).map((m) => (
-                          <Choice key={m} selected={theme === m} onClick={() => setTheme(m)} role="radio">
+                          <Choice key={m} selected={baseTheme(theme) === m} onClick={() => setTheme(m)} role="radio">
                             <ThemePreview mode={m} />
                             <span className="flex items-center gap-1.5 text-sm font-medium text-fg">
                               {m === 'dark' ? <Moon className="size-3.5" /> : <Sun className="size-3.5" />}

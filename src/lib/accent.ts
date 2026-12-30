@@ -1,3 +1,5 @@
+import { THEME_BG } from './themes';
+
 /**
  * U4: لون الإبراز اللي صاحب المحل بيختاره، بتباين مضمون في الوضعين (WCAG AA):
  * - الوضع الداكن: اللون لازم يبان على الخلفية الداكنة (3:1 على الأقل للحاجات والحدود، و4.5:1 للكلام الملون).
@@ -44,9 +46,9 @@ export function fitContrast(c: Rgb, bg: Rgb, min: number): Rgb {
   return lighter ? [255, 255, 255] : [0, 0, 0];
 }
 
-// خلفيات الوضعين من tokens.css (الأساسية)
-export const BG_DARK: Rgb = [11, 15, 18];
-export const BG_LIGHT: Rgb = [238, 243, 249];
+// أصعب خلفية في كل وضع: الأرضية في الفاتح (أغمق من الكارت)، والكارت في الغامق (أفتح من الأرضية، = --surface في tokens.css)
+export const BG_DARK: Rgb = [26, 44, 49];
+export const BG_LIGHT: Rgb = hexToRgb(THEME_BG.light)!;
 
 export interface AccentVars {
   dark: Record<string, string>;
@@ -68,7 +70,6 @@ export function accentVars(hex: string): AccentVars | null {
       '--accent-hover': rgbToHex(hover),
       '--accent-rgb': rgb,
       '--accent-soft': `rgb(${rgb} / ${dark ? 0.12 : 0.09})`,
-      '--accent-glow': `rgb(${rgb} / ${dark ? 0.42 : 0.28})`,
       '--on-accent': rgbToHex(on),
     };
   };
