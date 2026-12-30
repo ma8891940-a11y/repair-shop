@@ -82,7 +82,7 @@ test('جرد المحل أول مرة: لصق من Excel ← خزن ← ديون
   await expect(page.getByTestId('opening-step-cash')).toHaveAttribute('aria-current', 'step');
   await expect(page.getByText('ما قدرناش نجيب قايمة الخزن')).toBeVisible({ timeout: 30_000 });
   // رسالة الخطأ القديمة لسه ظاهرة، فلازم نستنى رد المحاولة دي نفسها قبل ما نرجّع الشبكة (LESSONS 20)
-  const again = page.waitForResponse((r) => cash(new URL(r.url())));
+  const again = page.waitForResponse((r) => { const u = new URL(r.url()); return cash(u) && !u.searchParams.has('cash_limit'); }); // مش طلب حد الدرج
   await page.getByTestId('opening-save').click();
   expect((await again).status()).toBe(500);
   await expect(page.getByText('ما قدرناش نجيب قايمة الخزن')).toBeVisible({ timeout: 30_000 });
