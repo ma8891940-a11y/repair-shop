@@ -141,11 +141,14 @@ test('تقرير اليوم: الإيرادات والمصروفات للفرع 
   await prefs(p2, info);
   await p2.addInitScript(catchPrint);
   await p2.route('**/rest/v1/branches*', (r) => r.abort());
-  const answered = p2.waitForResponse((r) => r.url().includes('/rpc/day_cash_report'));
+  // قبل 1.8 الأرقام كانت بتتطلب من غير فرع. دلوقتي ولا طلب بيخرج قبل ما الفروع تتعرف
+  const early: string[] = [];
+  p2.on('request', (r) => r.url().includes('/rpc/day_cash_report') && early.push(r.url()));
   await p2.goto(`/#/print/day/${cairoDay(PAST)}`);
-  await answered;
+  await expect(p2.getByTestId('branches-wait').getByText('الفروع ما اتحمّلتش')).toBeVisible({ timeout: 20_000 });
   await p2.waitForTimeout(3000);
   expect.soft(await p2.evaluate(() => (window as unknown as { printed?: string }).printed ?? null), 'الفروع فشلت').toBeNull();
+  expect(early).toEqual([]);
   await p2.unroute('**/rest/v1/branches*');
   await p2.route('**/rest/v1/branches*', async (r) => {
     await new Promise((ok) => setTimeout(ok, 2500));
