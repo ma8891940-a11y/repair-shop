@@ -1,3 +1,5 @@
+import { THEME_BG, THEMES, type Theme } from './themes';
+
 /**
  * U4: لون الإبراز اللي صاحب المحل بيختاره، بتباين مضمون في الوضعين (WCAG AA):
  * - الوضع الداكن: اللون لازم يبان على الخلفية الداكنة (3:1 على الأقل للحاجات والحدود، و4.5:1 للكلام الملون).
@@ -44,20 +46,18 @@ export function fitContrast(c: Rgb, bg: Rgb, min: number): Rgb {
   return lighter ? [255, 255, 255] : [0, 0, 0];
 }
 
-// خلفيات الوضعين من tokens.css (الأساسية)
-export const BG_DARK: Rgb = [11, 15, 18];
-export const BG_LIGHT: Rgb = [238, 243, 249];
+/** الخلفية اللي اللون بيتقاس عليها في كل وضع: الأرضية في الفاتحين (أغمق من الكارت)، و--raised في الغامق (أفتح خلفية فيه) */
+export const ACCENT_BG: Record<Theme, string> = { ...THEME_BG, dark: '#243a40' };
 
-export interface AccentVars {
-  dark: Record<string, string>;
-  light: Record<string, string>;
-}
+export type AccentVars = Record<Theme, Record<string, string>>;
 
-/** متغيرات اللون للوضعين (نفس أسماء tokens.css)، أو null لو اللون مش صالح */
+/** متغيرات اللون لكل وضع (نفس أسماء tokens.css)، أو null لو اللون مش صالح */
 export function accentVars(hex: string): AccentVars | null {
   const base = hexToRgb(hex);
   if (!base) return null;
-  const build = (bg: Rgb, dark: boolean) => {
+  const build = (theme: Theme) => {
+    const dark = theme === 'dark';
+    const bg = hexToRgb(ACCENT_BG[theme])!;
     const a = fitContrast(base, bg, 4.5);
     const hover = dark ? mix(a, 0.2) : mix(a, -0.15);
     // الكلام فوق زرار ملون: أبيض أو أسود، الأوضح
@@ -68,15 +68,14 @@ export function accentVars(hex: string): AccentVars | null {
       '--accent-hover': rgbToHex(hover),
       '--accent-rgb': rgb,
       '--accent-soft': `rgb(${rgb} / ${dark ? 0.12 : 0.09})`,
-      '--accent-glow': `rgb(${rgb} / ${dark ? 0.42 : 0.28})`,
       '--on-accent': rgbToHex(on),
     };
   };
-  return { dark: build(BG_DARK, true), light: build(BG_LIGHT, false) };
+  return { light: build('light'), dark: build('dark'), labni: build('labni'), ramadi: build('ramadi') };
 }
 
 /** CSS بيتحط في <style> فوق tokens.css */
 export function accentCss(v: AccentVars): string {
   const block = (o: Record<string, string>) => Object.entries(o).map(([k, x]) => `${k}: ${x};`).join(' ');
-  return `[data-theme='dark'] { ${block(v.dark)} } [data-theme='light'] { ${block(v.light)} }`;
+  return THEMES.map((t) => `[data-theme='${t}'] { ${block(v[t])} }`).join(' ');
 }
