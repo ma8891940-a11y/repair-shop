@@ -11,7 +11,7 @@ describe('لون المحل في الأوضاع الأربعة', () => {
     expect(ACCENT_BG.dark).toBe(/--raised: (#\w+);/.exec(dark)![1]);
   });
   it('اللون بيتطبق في كل وضع، وبيعدّي 4.5:1 على خلفيته، والكلام فوق الزرار كمان', () => {
-    for (const hex of ['#38d6f0', '#ffee00', '#0a0a0a', '#ff0000', '#7c3aed', '#1d4ed8', '#ffffff', '#16a34a']) {
+    for (const hex of ['#38d6f0', '#ffee00', '#0a0a0a', '#ff0000', '#7c3aed', '#1d4ed8', '#ffffff', '#16a34a', '#c3874b', '#a57878', '#69d296', '#5ad269']) {
       const v = accentVars(hex)!;
       for (const t of THEMES) {
         expect(contrast(hexToRgb(v[t]['--accent'])!, hexToRgb(ACCENT_BG[t])!), `${hex} ${t}`).toBeGreaterThanOrEqual(4.5);

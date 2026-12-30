@@ -64,6 +64,9 @@
   --radius-lg: 13px;
   --radius-xl: 18px;
   --radius-2xl: 24px;
+  /* نظام «كارت الجهاز»: الكروت والنوافذ حوافها 6، والزراير والخانات 12 */
+  --radius-card: 6px;
+  --radius-control: 12px;
 
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 
