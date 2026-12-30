@@ -14,7 +14,7 @@ const bootLogo = () => ({
 });
 
 /**
- * الخط العربي الأساسي (عادي ومتوسط) بيتطلب من أول لحظة مع الكود، بدل ما المتصفح يكتشفه وهو بيرسم الكلام.
+ * الخط العربي الأساسي (عادي وتقيل) بيتطلب من أول لحظة مع الكود، بدل ما المتصفح يكتشفه وهو بيرسم الكلام.
  * كده الكلام ما بيترسمش مرتين وسط الافتتاحية (فرق واضح على الأجهزة الضعيفة). في نسخة الإنتاج بس.
  */
 const preloadFonts = () => ({
@@ -22,7 +22,7 @@ const preloadFonts = () => ({
   transformIndexHtml(_html: string, ctx: { bundle?: Record<string, unknown> }) {
     if (!ctx.bundle) return [];
     return Object.keys(ctx.bundle)
-      .filter((f) => /ibm-plex-sans-arabic-arabic-(400|500)-normal-[\w-]+\.woff2$/.test(f))
+      .filter((f) => /almarai-arabic-(400|700)-normal-[\w-]+\.woff2$/.test(f))
       .map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `./${f}`, crossorigin: '' }, injectTo: 'head' as const }));
   },
 });
@@ -42,8 +42,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon-16.png', 'favicon-32.png', 'apple-touch-icon.png'],
       // Web Push: استقبال الإشعارات والضغط عليها (public/push-sw.js)
-      // وأيقونات قطع الغيار (assets/tile-*.png) لازم تتخزن في الكاش عشان متبقاش ناقصة لو البرنامج فتح من غير نت
-      workbox: { importScripts: ['push-sw.js'], globPatterns: ['**/*.{js,css,html}', 'assets/tile-*.png'] },
+      // والخط (woff2) وأيقونات قطع الغيار (assets/tile-*.png) لازم تتخزن في الكاش عشان متبقاش ناقصة لو البرنامج فتح من غير نت
+      workbox: { importScripts: ['push-sw.js'], globPatterns: ['**/*.{js,css,html}', 'assets/tile-*.png', 'assets/almarai-*.woff2', 'assets/ibm-plex-mono-latin-*.woff2'] },
       manifest: {
         name: 'جوالك | Gawalak',
         short_name: 'جوالك',

@@ -36,7 +36,7 @@
 }
 
 @theme {
-  --font-sans: 'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, system-ui, sans-serif;
+  --font-sans: 'Almarai', 'Segoe UI', Tahoma, system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
 
   --text-2xs: 0.6875rem;
