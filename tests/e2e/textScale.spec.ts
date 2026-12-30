@@ -64,6 +64,14 @@ test('المقاسات: المبلغ والحالة كاملين على 360، و
   await page.getByRole('radio', { name: 'من تاريخ لتاريخ' }).click();
   await expect(page.locator('input[type=date]')).toHaveCount(2);
   expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), 'الصفحة بخانتين التاريخ على 360').toBeLessThanOrEqual(360);
+  // لوحة التحكم: اسم الحالة كامل في توزيع الأجهزة (كان مقصوص على الكمبيوتر)
+  for (const width of [360, 1280, 1536]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/#/');
+    const names = page.locator('li > a[href*="/devices?status="] > span:nth-child(2)');
+    await expect(names.first()).toBeVisible();
+    expect.soft(await names.evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent)), `أسماء الحالات على ${width}`).toEqual([]);
+  }
   // صفحة العميل: أطول حالة جنب رقم الطلب
   // ومعاها أطول بادئة فرع مسموحة (4 حروف): الرقم لازم يفضل سطر واحد كامل
   await db.query(`update devices set status = 'awaiting_approval', order_no = 'MAAD-2026-0001' where id = $1`, [id]);

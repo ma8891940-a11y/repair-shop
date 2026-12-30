@@ -63,14 +63,17 @@ export function FollowUpPanel({ branch, branchReady }: { branch: string | null; 
         <ul className="divide-y divide-glass-border" data-testid="follow-list">
           {list.map((d) => (
             <li key={d.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-              <Link to={`/devices/${d.id}`} state={{ bg: location }} className="num min-w-[86px] whitespace-nowrap shrink-0 text-fg hover:text-accent" dir="ltr">
-                {d.order_no}
-              </Link>
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-fg">
-                  {d.brand} {d.model}
+              {/* على الموبايل الموديل والعميل تحت الرقم، عشان ما يختفوش */}
+              <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-3">
+                <Link to={`/devices/${d.id}`} state={{ bg: location }} className="num min-w-[86px] shrink-0 whitespace-nowrap text-fg hover:text-accent" dir="ltr">
+                  {d.order_no}
+                </Link>
+                <div className="min-w-0 sm:flex-1">
+                  <div className="truncate text-fg">
+                    {d.brand} {d.model}
+                  </div>
+                  <div className="truncate text-2xs text-fg-3">{d.customer_name && <bdi>{d.customer_name}</bdi>}</div>
                 </div>
-                <div className="truncate text-2xs text-fg-3">{d.customer_name && <bdi>{d.customer_name}</bdi>}</div>
               </div>
               <span className="num shrink-0 text-xs text-warn">{f.days(d.days)}</span>
               <Button

@@ -133,7 +133,7 @@ export function DeviceMoneyPanel({ deviceId, customer, orderNo, status, finalCos
         </div>
       ) : (
         <div className="flex flex-col gap-3 p-4">
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 gap-2 max-sm:[&>:last-child]:col-span-2 sm:grid-cols-3">
             {/* من غير تكلفة نهائية: المتوقعة والباقي المتوقع بنفس حساب الاستيكر (التكلفة − المدفوع)، والقيود زي ما هي */}
             {data.final == null && estimate != null ? (
               <>

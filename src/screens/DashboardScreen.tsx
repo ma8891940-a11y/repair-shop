@@ -240,12 +240,12 @@ export function DashboardScreen() {
                         </div>
                       )}
                     />
-                    <ul className="grid w-full flex-1 grid-cols-1 gap-x-5 gap-y-1 sm:grid-cols-1 xl:grid-cols-2">
+                    <ul className="grid w-full flex-1 grid-cols-1 gap-x-5 gap-y-1 2xl:grid-cols-2">
                       {segments.map((x) => (
                         <li key={x.key}>
                           <Link to={`/devices?status=${x.key}`} className="flex items-center gap-2 rounded-sm px-1 py-1 text-sm text-fg-2 transition-colors hover:bg-raised/60 hover:text-fg">
                             <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: x.color, boxShadow: x.value ? `0 0 6px ${x.color}` : undefined }} aria-hidden />
-                            <span className="flex-1 truncate">{x.label}</span>
+                            <span className="min-w-0 flex-1">{x.label}</span>
                             <span className={cn('num text-sm', x.value ? 'text-fg' : 'text-fg-3')}>{f.number(x.value)}</span>
                           </Link>
                         </li>
