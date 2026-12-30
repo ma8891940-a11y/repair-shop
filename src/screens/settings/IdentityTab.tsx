@@ -283,7 +283,7 @@ export function IdentityTab() {
       {/* المعاينة الحيّة: زي الورقة بالظبط (أبيض وأسود للحراري، وملون للفاتورة) */}
       <aside className="flex flex-col gap-3 lg:sticky lg:top-[72px] lg:self-start">
         <div className="readout-label">{t('identity.previewReceipt')}</div>
-        <div className="mx-auto w-[76mm] max-w-full bg-white p-3 text-[12px] text-black shadow-2" data-testid="preview-receipt">
+        <div className="paper mx-auto w-[76mm] max-w-full bg-white p-3 text-[12px] text-black shadow-2" data-testid="preview-receipt">
           <ThermalHeader shop={draftShop} b={draft} />
           <div className="mt-2 border-t border-dashed border-black pt-1 text-center font-mono text-[16px] font-bold" dir="ltr">
             2026-0042
@@ -292,7 +292,7 @@ export function IdentityTab() {
         </div>
         <div className="readout-label">{t('identity.previewInvoice')}</div>
         {/* zoom مش scale+عرض 160%: الخطوط والمسافات بتصغر جوه عرض الصفحة نفسه (zoom ما بيصغّرش النِسَب المئوية)، فالمعاينة ما بتطلعش بره الشاشة */}
-        <div className="bg-white p-5 text-[12px] text-black shadow-2" style={{ zoom: 0.62 }} data-testid="preview-invoice">
+        <div className="paper bg-white p-5 text-[12px] text-black shadow-2" style={{ zoom: 0.62 }} data-testid="preview-invoice">
           <ColorHeader shop={draftShop} b={draft} title={t('print.invoice')} sub="2026-0042" />
         </div>
       </aside>

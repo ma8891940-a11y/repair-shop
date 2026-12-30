@@ -43,7 +43,7 @@ export function QuickCheck({ value, onChange, disabled, items = BUILTIN_TEMPLATE
                   aria-checked={value[item as CheckItem] === v}
                   disabled={disabled}
                   onClick={() => set(item, v)}
-                  className={cn('h-6 rounded-sm border px-2 text-2xs transition-colors', value[item as CheckItem] === v ? tone[v] : 'border-line text-fg-3 hover:text-fg')}
+                  className={cn('h-7 whitespace-nowrap rounded-sm border px-2 text-2xs transition-colors', value[item as CheckItem] === v ? tone[v] : 'border-line text-fg-3 hover:text-fg')}
                 >
                   {t(`checks.${v}`)}
                 </button>
