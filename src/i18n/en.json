@@ -432,6 +432,7 @@
     "partial": "The device is registered. The rest (such as cost or photos) isn’t saved yet and is being sent now. Check it on the device page before printing. If the connection sign turns red, open it and send the rejected work again",
     "save": "Save check-in",
     "saved": "Device checked in",
+    "savedCheck": "Check the device details first, then print the receipt.",
     "savedText": "Print the receipt and hand it to the customer.",
     "another": "Check in another",
     "open": "Open device",
