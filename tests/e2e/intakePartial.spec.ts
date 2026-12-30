@@ -15,8 +15,8 @@ async function failOnce(page: Page, table: string, recorded = false) {
 }
 
 // الجرد K6 (2026-12-30): الاستلام كان بيقف في النص: الجهاز اتسجل والتكلفة لأ، والحفظ تاني «فيه عميل بنفس الرقم» ومفيش خروج
-test('الاستلام لما السيرفر يقع في النص: تذكرة واحدة وعميل واحد، والتكلفة بتكمّل لوحدها، والموظف بيخرج', async ({ page }, info) => {
-  test.setTimeout(90_000);
+test('الاستلام لما السيرفر يقع في النص: تذكرة واحدة وعميل واحد، والتكلفة بتكمّل لوحدها، والموظف بيخرج', async ({ page, context }, info) => {
+  test.setTimeout(120_000);
   await prefs(page, info);
   const email = uniq('partial');
   await registerShop(page, email);
@@ -83,16 +83,39 @@ test('الاستلام لما السيرفر يقع في النص: تذكرة و
     await page.unrouteAll({ behavior: 'wait' });
     await failOnce(page, 'devices', true);
     let asked = 0;
-    await page.route('**/rest/v1/devices?select=id&id=eq.*', (r) => (asked++ ? r.continue() : r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"internal error"}' })));
+    await page.route('**/rest/v1/devices?select=order_no&id=eq.*', (r) => (asked++ ? r.continue() : r.fulfill({ status: 500, contentType: 'application/json', body: '{"message":"internal error"}' })));
     await fill('01155550004', 'رابع عميل');
     await save.click();
     await expect(page.getByText('حصلت مشكلة').first()).toBeVisible();
     await page.getByLabel('الموديل').fill('S24');
+    await page.getByLabel('التكلفة التقديرية').fill('900');
     await save.click();
     await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
     // الموظف صلّح الموديل بين المحاولتين: المتسجل هو اللي على الشاشة
     expect((await db.query(`select d.model from devices d join customers c on c.id = d.customer_id where c.shop_id = $1 and c.name = 'رابع عميل'`, [shop])).rows).toEqual([{ model: 'S24' }]);
-    await expect.poll(state).toEqual([one, two, three, { phone: '1155550004', name: 'رابع عميل', customers: 1, devices: 1, cost: 30000 }]);
+    const four = { phone: '1155550004', name: 'رابع عميل', customers: 1, devices: 1, cost: 90000 };
+    await expect.poll(state).toEqual([one, two, three, four]);
+    await done.getByRole('button', { name: 'استلام جهاز تاني' }).click();
+
+    // 5) مسودة مفتوحة في تبويب تاني، واتحفظت من هنا: الاسترجاع هناك لعميل تاني = تذكرة جديدة، والقديمة ما بتتلمسش
+    await page.unrouteAll({ behavior: 'wait' });
+    await fill('01155550005', 'خامس عميل');
+    await page.waitForTimeout(1500); // المسودة بتتحفظ
+    const other = await context.newPage();
+    await other.goto('/#/intake');
+    const restore = other.getByRole('button', { name: 'رجّعها' });
+    await expect(restore).toBeVisible();
+    await save.click();
+    await expect(page.getByText('اتسجّل الجهاز')).toBeVisible();
+    await restore.click();
+    await other.locator('#intake-phone').fill('01155550006');
+    await other.getByLabel('اسم العميل').fill('سادس عميل');
+    await sign(other);
+    await other.getByRole('button', { name: 'حفظ الاستلام' }).click();
+    await expect(other.getByText('اتسجّل الجهاز')).toBeVisible();
+    await expect
+      .poll(state)
+      .toEqual([one, two, three, four, { phone: '1155550005', name: 'خامس عميل', customers: 1, devices: 1, cost: 30000 }, { phone: '1155550006', name: 'سادس عميل', customers: 1, devices: 1, cost: 30000 }]);
   } finally {
     await db.end();
   }

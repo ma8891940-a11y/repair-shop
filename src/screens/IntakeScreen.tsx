@@ -34,7 +34,7 @@ import { PhoneUploadQR } from '../app/PhoneUploadQR';
 import { useDeviceTemplate } from '../app/checkTemplates';
 import { getBranchHeader } from '../lib/branchHeader';
 import { RoutingFields, type Routing } from '../app/tech/RoutingFields';
-import { shouldQueue, useSync } from '../offline/sync';
+import { fixCustomer, fixIntake, shouldQueue, useSync } from '../offline/sync';
 import { isDuplicate, localDb } from '../offline/outbox';
 import { labelsOf, type CheckItems } from '../lib/checks';
 import { inWarranty } from '../lib/customers';
@@ -117,17 +117,19 @@ export function IntakeScreen() {
   // رقم العميل الجديد ثابت زي رقم الجهاز: لو العميل اتسجل والجهاز لأ، الحفظ تاني بيكمّل بنفس العميل
   const [newCustomerId, setNewCustomerId] = useState(() => crypto.randomUUID());
   const saving = useRef(false);
+  /** رقم التليفون في آخر حفظ اتبعت من الفورم دي وما كملش، أو null */
+  const tried = useRef<string | null>(null);
   const [routing, setRouting] = useState<Routing>({ routeId: null, priority: 'normal', estMinutes: null });
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [saved, setSaved] = useState<{ id: string; orderNo: string | null; partial?: boolean } | null>(null);
+  const [saved, setSaved] = useState<{ id: string; orderNo: string | null; partial?: boolean; firstKept?: boolean } | null>(null);
   const extras = readExtras(shop.extras);
   const [presets, setPresets] = useState<Preset[]>([]);
   // البند 9: المسودة بتتحفظ على الجهاز وانت بتكتب، وفيه تنبيه قبل الخروج من غير حفظ.
   // كلمة سر الجهاز والصور والتوقيع ما بيتحفظوش في المسودة أبدًا.
-  const draftValue = { phone, custName, custArea, brand, model, color, imei, lockType, accessories, issue, condition, estimate, pickup, check, routing, plannedId };
+  const draftValue = { phone, custName, custArea, brand, model, color, imei, lockType, accessories, issue, condition, estimate, pickup, check, routing };
   // اللي المستخدم كتبه فعلًا (من غير القيم الافتراضية: "من غير قفل"، والأولوية "عادية")
   const typed = { phone, custName, custArea, brand, model, color, imei, accessories, issue, condition, estimate, pickup, check, route: routing.routeId ?? '', lock: lockType === 'none' ? '' : lockType, lockValue, photos: photos.length ? 'x' : '' };
   const draft = useDraft(`intake:${profile.id}`, draftValue, !saved, hasContent({ ...typed, lockValue: '', photos: '' }));
@@ -150,8 +152,6 @@ export function IntakeScreen() {
     setPickup(d.pickup ?? '');
     setCheck(d.check ?? {});
     if (d.routing) setRouting(d.routing);
-    // نفس رقم الجهاز: لو كان اتسجل قبل ما الصفحة تتقفل، الحفظ بيكمّله بدل تذكرة تانية
-    if (d.plannedId) setPlannedId(d.plannedId);
   }
   useEffect(() => {
     if (!extras.quick_issues) return;
@@ -262,10 +262,19 @@ export function IntakeScreen() {
       if (detected) routeId = detected as string;
     }
     // كل اللي هيتسجل، مبني مرة واحدة بأرقام من التطبيق (عشان لو النت قطع في النص، المزامنة تكمّل من غير تكرار)
-    const id = plannedId;
+    // حفظ قبل كده من نفس الفورم وقع: نفس الرقم (لو الجهاز اتسجل فعلًا بيتصلّح مش بيتكرر). ورقم تليفون تاني = جهاز تاني
+    const again = tried.current === normPhone;
+    const id = tried.current && !again ? crypto.randomUUID() : plannedId;
+    const newId = tried.current && !again ? crypto.randomUUID() : newCustomerId;
+    if (id !== plannedId) {
+      setPlannedId(id);
+      setNewCustomerId(newId);
+    }
+    let existed = false;
+    let firstKept = false;
     let order: string | null = null;
     let uploaded = 0;
-    const newCustomer = lookup.state === 'found' ? null : { id: newCustomerId, shop_id: profile.shop_id, name: custName.trim(), phone: normPhone, area: custArea.trim() || null };
+    const newCustomer = lookup.state === 'found' ? null : { id: newId, shop_id: profile.shop_id, name: custName.trim(), phone: normPhone, area: custArea.trim() || null };
     const customerIdPlanned = lookup.state === 'found' ? lookup.customer.id : newCustomer!.id;
     const payload = {
       customer: newCustomer,
@@ -274,6 +283,7 @@ export function IntakeScreen() {
       check: Object.keys(check).length > 0 ? { id: crypto.randomUUID(), shop_id: profile.shop_id, device_id: id, stage: 'intake', items: check, labels: labelsOf(checkTemplate) } : null,
       route: routeId,
       lock: lockType !== 'none' && lockValue.trim() ? { p_kind: lockType, p_value: lockValue.trim() } : null,
+      edited: again,
     };
     // الباقي بيتسجل على الجهاز ويتبعت لوحده. order: الجهاز نفسه اتسجل خلاص وخطوة بعده فشلت
     const saveOffline = async () => {
@@ -289,6 +299,7 @@ export function IntakeScreen() {
     };
     if (!navigator.onLine) return saveOffline();
     try {
+      tried.current = normPhone;
       let customerId = lookup.state === 'found' ? lookup.customer.id : null;
       if (!customerId) {
         customerId = newCustomer!.id;
@@ -296,14 +307,13 @@ export function IntakeScreen() {
         if (r.error && isDuplicate(r.error)) {
           const ex = await supabase.from('customers').select('id, name, phone, area').eq('phone', normPhone!).is('deleted_at', null).maybeSingle();
           if (ex.error || !ex.data) throw ex.error ?? r.error;
-          // اتسجل في محاولة قبل كده من هنا: كمّل. غير كده زميل سجّله دلوقتي: الموظف يشوف الاسم الأول ويحفظ
+          // اتسجل في محاولة قبل كده من هنا: كمّل باللي على الشاشة. غير كده زميل سجّله دلوقتي: الموظف يشوف الاسم الأول ويحفظ
           if (ex.data.id !== customerId) {
             setLookup({ state: 'found', customer: ex.data as Customer, devices: 0 });
             setAttempt((a) => a + 1);
             return setFormError(t('intake.customerExists', { name: ex.data.name }));
           }
-          const up = await supabase.from('customers').update({ name: newCustomer!.name, area: newCustomer!.area }).eq('id', customerId);
-          if (up.error) throw up.error;
+          firstKept = !(await fixCustomer(newCustomer));
         } else if (r.error) throw r.error;
       }
       const d = await supabase
@@ -314,23 +324,17 @@ export function IntakeScreen() {
       // الجهاز اتسجل في محاولة قبل كده والرد كان خطأ: نفس التذكرة، باللي مكتوب دلوقتي (ممكن الموظف صلّح حاجة بين المحاولتين).
       // أي رفض مش التكرار بس: حد الباقة مثلًا بيتفحص قبله
       if (d.error && !shouldQueue(d.error)) {
-        const ex = await supabase.from('devices').select('id').eq('id', id).maybeSingle();
+        const ex = await supabase.from('devices').select('order_no').eq('id', id).maybeSingle();
         if (ex.data) {
-          const { brand: b, model: m, imei: im, color: co, device_type, accessories: acc, issue: iss, cosmetic_condition, priority, est_minutes, pickup_on } = payload.device;
-          const up = await supabase
-            .from('devices')
-            .update({ customer_id: customerId, brand: b, model: m, imei: im, color: co, device_type, accessories: acc, issue: iss, cosmetic_condition, priority, est_minutes, pickup_on })
-            .eq('id', id)
-            .select('order_no')
-            .single();
-          if (up.error) throw up.error;
-          order = up.data.order_no as string;
+          existed = true;
+          order = ex.data.order_no as string;
         }
       }
       if (d.error && !order) throw d.error;
       order ??= d.data!.order_no as string;
       const c = await supabase.from('device_costs').insert(payload.cost);
-      if (c.error) throw c.error;
+      if (c.error && !(existed && isDuplicate(c.error))) throw c.error;
+      if (existed && again) firstKept = !(await fixIntake(payload));
       // المرحلة 4: المسار والتوزيع على الفنيين
       if (routeId) {
         const rt = await supabase.rpc('set_route', { p_device: id, p_route: routeId });
@@ -342,13 +346,13 @@ export function IntakeScreen() {
       }
       if (Object.keys(check).length > 0) {
         const ck = await supabase.from('device_checks').insert(payload.check!);
-        if (ck.error) throw ck.error;
+        if (ck.error && !(existed && isDuplicate(ck.error))) throw ck.error;
       }
       for (const p of photos) {
         await uploadDevicePhoto(profile.shop_id, id, p.file);
         uploaded++;
       }
-      setSaved({ id, orderNo: order });
+      setSaved({ id, orderNo: order, firstKept });
       draft.clear();
       // الفورم ورا النافذة يتفضّى على طول، عشان لو الاستقبال خرج من غير "سجّل جهاز تاني"
       clearFields();
@@ -392,6 +396,7 @@ export function IntakeScreen() {
     setProof(EMPTY_PROOF);
     setPlannedId(crypto.randomUUID());
     setNewCustomerId(crypto.randomUUID());
+    tried.current = null;
     setRouting({ routeId: null, priority: 'normal', estMinutes: null });
     setErrors({});
   }
@@ -899,12 +904,17 @@ export function IntakeScreen() {
           </div>
         </div>
         {/* طباعة وإرسال: الحراري، والورقي، والاستيكر، والـ QR، وواتساب، في نفس الشاشة */}
+        {saved?.firstKept && (
+          <Alert tone="warn" className="mt-4">
+            {t('intake.firstKept')}
+          </Alert>
+        )}
         {saved?.partial && (
           <Alert tone="warn" className="mt-4">
             {t('intake.partial')}
           </Alert>
         )}
-        {saved?.orderNo && <PrintSendPanel deviceId={saved.id} autoRun={!saved.partial} className="mt-4" />}
+        {saved?.orderNo && <PrintSendPanel deviceId={saved.id} autoRun={!saved.partial && !saved.firstKept} className="mt-4" />}
         {/* C1: صور الاستلام من موبايل الفني بالـ QR */}
         {saved?.orderNo && (
           <div className="mt-3 flex justify-end">
