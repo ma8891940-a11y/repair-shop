@@ -5,7 +5,7 @@ import { useMe } from '../../app/auth';
 import { readAppBrand } from '../../app/appBrand';
 import { saveExtras } from '../../app/shopExtras';
 import { errorMessage } from '../../lib/errors';
-import { accentVars, contrast, hexToRgb, rgbToHex, BG_DARK, BG_LIGHT } from '../../lib/accent';
+import { accentVars, contrast, hexToRgb, ACCENT_BG } from '../../lib/accent';
 import { Panel, PanelHeader } from '../../ui/Panel';
 import { Field, Input } from '../../ui/Field';
 import { Button } from '../../ui/Button';
@@ -117,8 +117,8 @@ export function AppBrandTab() {
           {v && (
             <div className="flex gap-2 text-2xs" aria-label={t('appBrand.preview')}>
               {(['dark', 'light'] as const).map((m) => (
-                <span key={m} className="rounded-md px-2 py-1" style={{ background: rgbToHex(m === 'dark' ? BG_DARK : BG_LIGHT), color: v[m]['--accent'], border: `1px solid ${v[m]['--accent']}` }}>
-                  {t(`appBrand.mode.${m}`)} {contrast(hexToRgb(v[m]['--accent'])!, m === 'dark' ? BG_DARK : BG_LIGHT).toFixed(1)}:1
+                <span key={m} className="rounded-md px-2 py-1" style={{ background: ACCENT_BG[m], color: v[m]['--accent'], border: `1px solid ${v[m]['--accent']}` }}>
+                  {t(`appBrand.mode.${m}`)} {contrast(hexToRgb(v[m]['--accent'])!, hexToRgb(ACCENT_BG[m])!).toFixed(1)}:1
                 </span>
               ))}
             </div>

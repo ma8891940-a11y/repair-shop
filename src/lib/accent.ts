@@ -1,4 +1,4 @@
-import { THEME_BG } from './themes';
+import { THEME_BG, THEMES, type Theme } from './themes';
 
 /**
  * U4: لون الإبراز اللي صاحب المحل بيختاره، بتباين مضمون في الوضعين (WCAG AA):
@@ -46,20 +46,18 @@ export function fitContrast(c: Rgb, bg: Rgb, min: number): Rgb {
   return lighter ? [255, 255, 255] : [0, 0, 0];
 }
 
-// أصعب خلفية في كل وضع: الأرضية في الفاتح (أغمق من الكارت)، والكارت في الغامق (أفتح من الأرضية، = --surface في tokens.css)
-export const BG_DARK: Rgb = [26, 44, 49];
-export const BG_LIGHT: Rgb = hexToRgb(THEME_BG.light)!;
+/** الخلفية اللي اللون بيتقاس عليها في كل وضع: الأرضية في الفاتحين (أغمق من الكارت)، و--raised في الغامق (أفتح خلفية فيه) */
+export const ACCENT_BG: Record<Theme, string> = { ...THEME_BG, dark: '#243a40' };
 
-export interface AccentVars {
-  dark: Record<string, string>;
-  light: Record<string, string>;
-}
+export type AccentVars = Record<Theme, Record<string, string>>;
 
-/** متغيرات اللون للوضعين (نفس أسماء tokens.css)، أو null لو اللون مش صالح */
+/** متغيرات اللون لكل وضع (نفس أسماء tokens.css)، أو null لو اللون مش صالح */
 export function accentVars(hex: string): AccentVars | null {
   const base = hexToRgb(hex);
   if (!base) return null;
-  const build = (bg: Rgb, dark: boolean) => {
+  const build = (theme: Theme) => {
+    const dark = theme === 'dark';
+    const bg = hexToRgb(ACCENT_BG[theme])!;
     const a = fitContrast(base, bg, 4.5);
     const hover = dark ? mix(a, 0.2) : mix(a, -0.15);
     // الكلام فوق زرار ملون: أبيض أو أسود، الأوضح
@@ -73,11 +71,11 @@ export function accentVars(hex: string): AccentVars | null {
       '--on-accent': rgbToHex(on),
     };
   };
-  return { dark: build(BG_DARK, true), light: build(BG_LIGHT, false) };
+  return { light: build('light'), dark: build('dark'), labni: build('labni'), ramadi: build('ramadi') };
 }
 
 /** CSS بيتحط في <style> فوق tokens.css */
 export function accentCss(v: AccentVars): string {
   const block = (o: Record<string, string>) => Object.entries(o).map(([k, x]) => `${k}: ${x};`).join(' ');
-  return `[data-theme='dark'] { ${block(v.dark)} } [data-theme='light'] { ${block(v.light)} }`;
+  return THEMES.map((t) => `[data-theme='${t}'] { ${block(v[t])} }`).join(' ');
 }
