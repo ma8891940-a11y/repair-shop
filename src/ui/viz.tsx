@@ -55,7 +55,7 @@ export function FitNumber({ value, format }: { value: number; format: (n: number
 /** مبلغ مكتوب جاهز: سطر واحد كامل دايمًا، وبيصغر لو أعرض من مكانه. الأب لازم `@container`. ممنوع `truncate` على مبلغ */
 export function FitText({ children }: { children: string }) {
   // النص العادي (زي «في انتظار التسعير») بيلف عادي
-  if (!/\d/.test(children)) return <>{children}</>;
+  if (!/\d/.test(children)) return <span className="block font-sans text-xs">{children}</span>;
   return <span className="whitespace-nowrap" style={{ fontSize: `min(1em, ${(100 / (children.length * 0.62)).toFixed(2)}cqi)` }}>{children}</span>;
 }
 
