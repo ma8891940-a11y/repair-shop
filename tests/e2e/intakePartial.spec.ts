@@ -50,6 +50,8 @@ test('الاستلام لما السيرفر يقع في النص: تذكرة و
     await fill('01155550001', 'أول عميل');
     await save.click();
     await expect(done.getByText('باقي بياناته')).toBeVisible();
+    await expect(done.getByText('راجع بيانات الجهاز الأول')).toBeVisible();
+    await expect(done.getByText('واديه للعميل')).toBeHidden();
     await expect(done.getByRole('button', { name: 'فتح الجهاز' })).toBeVisible();
     await page.waitForTimeout(400); // حركة فتح النافذة
     await page.screenshot({ path: `test-results/screens/${info.project.name}-intake-partial.png`, animations: 'disabled' });
@@ -98,6 +100,7 @@ test('الاستلام لما السيرفر يقع في النص: تذكرة و
     await context.setOffline(false);
     await save.click();
     await expect(done.getByText('بالبيانات اللي كانت مكتوبة ساعتها')).toBeVisible();
+    await expect(done.getByText('راجع بيانات الجهاز الأول')).toBeVisible();
     await page.waitForTimeout(400);
     await page.screenshot({ path: `test-results/screens/${info.project.name}-intake-first-kept.png`, animations: 'disabled' });
     expect((await db.query(`select d.model from devices d join customers c on c.id = d.customer_id where c.shop_id = $1 and c.name = 'رابع عميل'`, [shop])).rows).toEqual([{ model: 'A35' }]);
