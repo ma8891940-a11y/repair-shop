@@ -65,7 +65,8 @@ test('المقاسات: المبلغ والحالة كاملين على 360، و
   await expect(page.locator('input[type=date]')).toHaveCount(2);
   expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), 'الصفحة بخانتين التاريخ على 360').toBeLessThanOrEqual(360);
   // صفحة العميل: أطول حالة جنب رقم الطلب
-  await db.query(`update devices set status = 'awaiting_approval' where id = $1`, [id]);
+  // ومعاها أطول بادئة فرع مسموحة (4 حروف): الرقم لازم يفضل سطر واحد كامل
+  await db.query(`update devices set status = 'awaiting_approval', order_no = 'MAAD-2026-0001' where id = $1`, [id]);
   // والمبلغ اللي العميل بيشوفه كامل، مهما كبر
   for (const minor of [1250050, 1234567850]) {
     await db.query('update device_costs set estimated_cost = $2 where device_id = $1', [id, minor]);
@@ -83,6 +84,7 @@ test('المقاسات: المبلغ والحالة كاملين على 360، و
     await page.goto(`/#/t/${rows[0].tracking_token}`);
     await page.reload();
     await expect(page.locator('[data-status=awaiting_approval]')).toBeVisible();
+    await expect(page.locator('h1')).toHaveText('MAAD-2026-0001');
     expect.soft(await broken(page, 'h1'), `رقم الطلب على ${width}`).toEqual([]);
     const over = await page.locator('[data-status=awaiting_approval]').evaluate((e) => {
       const c = e.closest('.glass')!.getBoundingClientRect();
@@ -90,5 +92,13 @@ test('المقاسات: المبلغ والحالة كاملين على 360، و
       return Math.max(c.left - b.left, b.right - c.right);
     });
     expect.soft(over, `الحالة جوه الكارت على ${width}`).toBeLessThan(-8);
+    const num = await page.locator('h1').evaluate((e) => {
+      const r = document.createRange();
+      r.selectNodeContents(e);
+      const c = e.closest('.glass')!.getBoundingClientRect();
+      const b = r.getBoundingClientRect();
+      return Math.max(c.left - b.left, b.right - c.right);
+    });
+    expect.soft(num, `رقم الطلب جوه الكارت على ${width}`).toBeLessThan(-8);
   }
 });

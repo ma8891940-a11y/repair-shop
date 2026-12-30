@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { afterSplash, prefs, registerShop, uniq } from './helpers';
+import { afterSplash, noHorizontalScroll, prefs, registerShop, uniq } from './helpers';
 
 const PX = 96 / 25.4;
 /** سحب بالـ pointer (ماوس، وعلى الموبايل نفس الأحداث) بالمللي على المعاينة المتكبّرة */
@@ -102,7 +102,7 @@ test('السحب والتكبير على معاينة الستيكر، والل�
   await expect(d.getByTestId('tpl-small')).toContainText('أقصر من سطر');
 
   // من غير تمرير جانبي، والحفظ والطباعة بالمكان الجديد
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  await noHorizontalScroll(page);
   await d.getByTestId('tpl-save').click();
   await expect(page.getByText('اتحفظ القالب').first()).toBeVisible();
   await page.goto('/#/print/sticker/sample?preview=1');

@@ -141,10 +141,10 @@ function Tracker({ token }: { token?: string }) {
             <motion.div key="result" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4 flex flex-col gap-4">
               <div className="glass edge-glow shadow-3 relative rounded-2xl p-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
+                  <div className="@container min-w-0 flex-1 basis-60">
                     <div className="readout-label">{t('intake.orderNo')}</div>
-                    <h1 className="num whitespace-nowrap text-glow text-2xl text-fg" dir="ltr">
-                      {data.order_no}
+                    <h1 className="num text-glow text-2xl text-fg rtl:text-end" dir="ltr">
+                      <FitText>{data.order_no}</FitText>
                     </h1>
                     <div className="mt-0.5 text-sm text-fg-2">
                       {data.brand} {data.model}

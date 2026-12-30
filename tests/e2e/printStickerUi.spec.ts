@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { afterSplash, prefs, registerShop, uniq } from './helpers';
+import { afterSplash, noHorizontalScroll, prefs, registerShop, uniq } from './helpers';
 
 // 50.10ب: مصمم الستيكر: المعاينة بالمقاس الحقيقي، وثابتة فوق في الموبايل، وأزرار اللمس 40px، ومن غير تمرير جانبي، والأرقام في "متقدم"
 test('مصمم الستيكر على الموبايل والكمبيوتر: المعاينة بالمقاس وثابتة، واللمس، والأرقام في متقدم', async ({ page }, info) => {
@@ -34,7 +34,7 @@ test('مصمم الستيكر على الموبايل والكمبيوتر: ال
   expect(await pv.locator('[data-field=customer]').evaluate((e) => (e as HTMLElement).style.fontSize)).toBe('10pt');
 
   // من غير تمرير جانبي
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  await noHorizontalScroll(page);
 
   if (mobile) {
     // الموبايل: بعد ما ننزل لآخر الحقول، المعاينة لسه باينة فوق
@@ -74,5 +74,5 @@ test('مصمم الستيكر على الموبايل والكمبيوتر: ال
 
   await d.getByTestId('tpl-advanced').click();
   await expect(d.getByTestId('tpl-field-advanced').first()).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  await noHorizontalScroll(page);
 });
