@@ -353,7 +353,7 @@ function ActDialog({ kind, c, onClose, onDone }: { kind: 'clear' | 'bounce' | 'u
           <Button variant="ghost" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button variant={kind === 'bounce' ? 'danger' : 'primary'} loading={busy} needsNet onClick={() => void save()} data-testid="cheque-act-save">
+          <Button variant={kind === 'bounce' ? 'danger' : 'primary'} loading={busy || boxes.loading} needsNet onClick={() => void save()} data-testid="cheque-act-save">
             {t(`cheques.${kind}`)}
           </Button>
         </>

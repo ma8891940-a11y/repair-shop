@@ -3,7 +3,7 @@ import pg from 'pg';
 import { prefs, registerShop, uniq } from './helpers';
 
 // الخروج لما الجلسة تكون منتهية أو المستخدم اتحذف: الجلسة بتتمسح من الجهاز ويرجع للدخول، من غير أي خطأ
-const DB = process.env.E2E_DB_URL ?? 'postgres://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DB_URL ?? 'postgres://postgres:postgres@127.0.0.1:24322/postgres';
 
 function watch(page: Page) {
   const errors: string[] = [];

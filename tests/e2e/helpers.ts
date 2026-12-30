@@ -52,6 +52,30 @@ function watchNetwork(page: Page, info: TestInfo) {
   });
 }
 
+/**
+ * نافذة فلوس بتختار الخزنة لوحدها: قايمة الخزن بتتأخر عن قصد، والحفظ لازم يفضل مقفول لحد ما توصل.
+ * open بيفتح النافذة. لو الحفظ مفتوح والقايمة لسه في السكة، الضغطة السريعة بتطلع "اختار الخزنة" والخزنة ظاهرة مختارة.
+ */
+export async function saveWaitsForBoxes(page: Page, open: () => Promise<void>, save: Locator, box?: Locator) {
+  let release!: () => void;
+  const gate = new Promise<void>((ok) => (release = ok));
+  const cash = (u: URL) => u.pathname.endsWith('/rest/v1/accounts') && u.searchParams.get('kind') === 'eq.cash';
+  await page.route(cash, async (r) => {
+    await gate;
+    await r.continue();
+  });
+  try {
+    await open();
+    await expect(save).toBeVisible();
+    await expect(save).toBeDisabled();
+  } finally {
+    release();
+  }
+  await expect(save).toBeEnabled();
+  if (box) await expect(box.locator('option').first()).toBeAttached();
+  await page.unroute(cash);
+}
+
 /** يستنى الشاشة الافتتاحية تختفي */
 export async function afterSplash(page: Page) {
   await page.waitForFunction(() => !document.querySelector('.z-\\[100\\]'), null, { timeout: 15_000 });
@@ -60,9 +84,9 @@ export async function afterSplash(page: Page) {
 /** كود التأكيد من صندوق البريد المحلي (Mailpit) */
 export async function otpFor(email: string): Promise<string> {
   for (let i = 0; i < 40; i++) {
-    const r = await (await fetch(`http://127.0.0.1:54324/api/v1/search?query=${encodeURIComponent('to:' + email)}`)).json();
+    const r = await (await fetch(`http://127.0.0.1:24324/api/v1/search?query=${encodeURIComponent('to:' + email)}`)).json();
     if (r.messages?.length) {
-      const m = await (await fetch(`http://127.0.0.1:54324/api/v1/message/${r.messages[0].ID}`)).json();
+      const m = await (await fetch(`http://127.0.0.1:24324/api/v1/message/${r.messages[0].ID}`)).json();
       const code = (m.Text.match(/\b\d{6}\b/) || [])[0];
       if (code) return code;
     }
@@ -97,9 +121,9 @@ export async function fillSure(page: Page, selector: string, index: number, valu
 /** رابط التأكيد من الإيميل (Mailpit المحلي) */
 export async function linkFor(email: string): Promise<string> {
   for (let i = 0; i < 40; i++) {
-    const r = await (await fetch(`http://127.0.0.1:54324/api/v1/search?query=${encodeURIComponent('to:' + email)}`)).json();
+    const r = await (await fetch(`http://127.0.0.1:24324/api/v1/search?query=${encodeURIComponent('to:' + email)}`)).json();
     if (r.messages?.length) {
-      const m = await (await fetch(`http://127.0.0.1:54324/api/v1/message/${r.messages[0].ID}`)).json();
+      const m = await (await fetch(`http://127.0.0.1:24324/api/v1/message/${r.messages[0].ID}`)).json();
       const href = (/href="(http[^"]*verify[^"]*)"/.exec(m.HTML ?? '') || [])[1];
       if (href) return href.replace(/&amp;/g, '&');
     }
@@ -153,7 +177,7 @@ async function shiftOptional(page: Page) {
       });
       return r.status;
     },
-    [process.env.E2E_SUPABASE_URL ?? 'http://127.0.0.1:54321', process.env.E2E_SUPABASE_ANON_KEY ?? ''] as const,
+    [process.env.E2E_SUPABASE_URL ?? 'http://127.0.0.1:24321', process.env.E2E_SUPABASE_ANON_KEY ?? ''] as const,
   );
   expect(status).toBeLessThan(300);
 }

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import pg from 'pg';
 import { afterSplash, noHorizontalScroll, prefs, quickIntake, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 // 0105: صفحة التتبع بالرمز بس: حالة الجهاز وتواريخها، والإجمالي والمدفوع والمتبقي للجهاز ده، ومن غير أي بيانات للعميل
 test('صفحة التتبع: الرمز بيعرض الحالة وتواريخها والفلوس من غير بيانات العميل، ومن غير رمز صح مفيش أي حاجة', async ({ page, browser }, info) => {

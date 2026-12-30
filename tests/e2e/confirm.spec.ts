@@ -5,7 +5,7 @@ import { PASS, afterSplash, finishWizard, linkFor, prefs, startRegister, uniq } 
 // إيميل التأكيد: الإيميل الافتراضي بتاع Supabase فيه رابط، والقالب المتعدّل فيه كود. الاتنين لازم يدخّلوا صح.
 // (الكود متجرّب في كل اختبارات التسجيل التانية، هنا الرابط)
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 /** المحلات والأسماء اللي اتعملت لإيميل ده (عشان نتأكد إن الاسم صح ومفيش محل اتعمل مرتين) */
 async function shopsOf(email: string) {
   const db = new pg.Client({ connectionString: DB });

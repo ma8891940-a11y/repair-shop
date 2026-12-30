@@ -3,7 +3,7 @@ import pg from 'pg';
 import { randomUUID } from 'node:crypto';
 import { afterSplash, prefs, registerShop, uniq } from './helpers';
 
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' });
 
 // جدول التحصيل على 390: ولا رقم فوق رقم ولا برّه الشاشة، حتى بمبالغ كبيرة. وعلى الكمبيوتر والورقة: عمودين زي ما هم

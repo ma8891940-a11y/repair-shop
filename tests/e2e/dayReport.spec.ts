@@ -5,7 +5,7 @@ import { afterSplash, prefs, registerShop, uniq } from './helpers';
 
 // اليوم بتوقيت القاهرة (YYYY-MM-DD)
 const cairoDay = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(d);
-const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:24322/postgres';
 
 /** نفس أرقام تجربة 22/11 بدوال البرنامج: صيانة 2500 + 500، وبيع كاش 600 + 150.25 */
 async function seedDay(email: string) {
