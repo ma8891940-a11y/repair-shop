@@ -8,6 +8,7 @@ const inserts: { table: string; row: Record<string, unknown> }[] = [];
 let answer: (table: string, row: Record<string, unknown>) => Err = () => null;
 let existing: { id: string } | null = null;
 let passcode: { id: string } | null = null;
+let passcodeError: Err = null;
 const rpcs: Record<string, unknown>[] = [];
 let rpcAnswer: (args: Record<string, unknown>) => Err = () => null;
 const tokens: (string | undefined)[] = [];
@@ -37,7 +38,7 @@ vi.mock('../lib/supabase', () => ({
         }),
       update: () => request(() => ({ error: null })),
       upsert: () => request(() => ({ error: null })),
-      select: () => request(() => ({ data: table === 'devices' ? existing : table === 'device_passcodes' ? passcode : null, count: 0, error: null })),
+      select: () => request(() => ({ data: table === 'devices' ? existing : table === 'device_passcodes' ? passcode : null, count: 0, error: table === 'device_passcodes' ? passcodeError : null })),
     }),
   },
 }));
@@ -59,6 +60,7 @@ beforeEach(async () => {
   answer = () => null;
   existing = null;
   passcode = null;
+  passcodeError = null;
   rpcs.length = 0;
   rpcAnswer = () => null;
   db = new LocalDB(`sync-${++n}`);
@@ -165,6 +167,12 @@ describe('الجهاز اتسجل خلاص والباقي في الطابور (K
     const payload = { customer: null, device: { id: 'd1' }, cost: { id: 'k' }, check: null, route: 'r', lock: { p_kind: 'pin', p_value: 'old' } };
     expect(await runItem({ id: 'd1', seq: 1, kind: 'intake', payload, createdAt: 0, tries: 0, status: 'pending', owner: ME })).toEqual({ ok: true });
     expect(rpcs).toEqual([{ p_device: 'd1', p_route: 'r' }]);
+    // السؤال نفسه وقع: مش معناه «مفيش كلمة سر»، فما بيتكتبش حاجة
+    rpcs.length = 0;
+    passcode = null;
+    passcodeError = { message: 'boom' };
+    expect(await runItem({ id: 'd1', seq: 1, kind: 'intake', payload, createdAt: 0, tries: 0, status: 'pending', owner: ME })).toMatchObject({ ok: false });
+    expect(rpcs).toEqual([]);
   });
 });
 
