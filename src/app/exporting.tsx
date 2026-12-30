@@ -89,7 +89,7 @@ export function ExportMenu({ table, testid = 'export', disabled, csv }: {
   /** CSV بشكل خاص (زي ملف المخزون اللي بيرجع يدخل بالاستيراد) بدل CSV الجدول */
   csv?: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const ex = useExporter();
   const run = (kind: 'xlsx' | 'pdf' | 'csv') => {
     if (kind === 'csv' && csv) return csv();
@@ -98,7 +98,7 @@ export function ExportMenu({ table, testid = 'export', disabled, csv }: {
   };
   const item = 'flex h-8 cursor-pointer select-none items-center gap-2 rounded-sm px-2.5 text-sm text-fg outline-none data-[highlighted]:bg-raised data-[highlighted]:text-fg';
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root dir={i18n.dir() as 'rtl' | 'ltr'}>
       <DropdownMenu.Trigger asChild disabled={disabled}>
         <Button size="sm" variant="ghost" icon={<Download className="size-4" />} data-testid={testid} disabled={disabled}>
           {t('export.button')}

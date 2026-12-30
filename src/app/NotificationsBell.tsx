@@ -25,7 +25,7 @@ const TONE: Record<Notice['kind'], string> = { overdue: 'text-danger', due_soon:
  * بيتحدّث لما ترجع للبرنامج وكل 5 دقايق.
  */
 export function NotificationsBell() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const f = useFormat();
   const navigate = useNavigate();
   const { data, reload } = useLoad(async () => (await rpc('notifications_feed')) as Notice[], []);
@@ -54,7 +54,7 @@ export function NotificationsBell() {
     return t(`notify.kinds.${n.kind}`, a);
   };
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root dir={i18n.dir() as 'rtl' | 'ltr'}>
       <DropdownMenu.Trigger asChild>
         <button
           type="button"

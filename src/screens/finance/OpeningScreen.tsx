@@ -198,7 +198,7 @@ function StockStep({ onSaved }: { onSaved: () => void }) {
         <>
           {/* الجدول بس هو اللي بيعمل scroll بالعرض (على الموبايل)، وأدوات السطور تحته ظاهرة على طول */}
           <div className="relative overflow-x-auto px-4 pt-4">
-          <table ref={grid} className="w-full min-w-[640px] border-collapse text-sm" data-testid="opening-grid">
+          <table ref={grid} className="w-full min-w-[880px] border-collapse text-sm" data-testid="opening-grid">
             <thead className="text-2xs text-fg-3">
               <tr className="[&_th]:border [&_th]:border-glass-border [&_th]:px-2 [&_th]:py-1.5 [&_th]:text-start [&_th]:font-medium">
                 <th className="w-8">
@@ -485,7 +485,7 @@ function PartyStep({ kind, onSaved }: { kind: 'customer' | 'supplier'; onSaved: 
         {rows.map((r, i) => (
           <div
             key={r.k}
-            className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 sm:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_120px_minmax(0,1fr)_auto]"
+            className="grid grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 max-sm:border-b max-sm:border-glass-border max-sm:pb-3 sm:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_120px_minmax(0,1fr)_auto]"
             data-testid={`opening-${kind}-row`}
             onKeyDown={(e) => onRowKey(e, i)}
           >
@@ -496,14 +496,17 @@ function PartyStep({ kind, onSaved }: { kind: 'customer' | 'supplier'; onSaved: 
               onChange={(e) => setPicked((p) => { const n = new Set(p); if (e.target.checked) n.add(r.k); else n.delete(r.k); return n; })}
               className="size-3.5 self-center accent-[var(--accent)]"
             />
-            <Input value={r.name} onChange={(e) => set(i, 'name', e.target.value)} placeholder={t('opening.name')} aria-label={`${t('opening.name')} ${i + 1}`} />
-            <Input mono dir="ltr" inputMode="tel" value={r.phone} onChange={(e) => set(i, 'phone', e.target.value)} placeholder={t('opening.phone')} aria-label={`${t('opening.phone')} ${i + 1}`} className="text-start" />
-            <Input mono inputMode="decimal" value={r.amount} onChange={(e) => set(i, 'amount', e.target.value)} suffix={f.currency()} aria-label={`${t('fin.amount')} ${i + 1}`} />
+            {/* الموبايل: الاسم في سطر، والتليفون في سطر، والمبلغ واتجاهه في سطر، والحذف جنب الاسم */}
+            <Input value={r.name} onChange={(e) => set(i, 'name', e.target.value)} placeholder={t('opening.name')} aria-label={`${t('opening.name')} ${i + 1}`} className="max-sm:col-span-2" />
+            <Input mono dir="ltr" inputMode="tel" value={r.phone} onChange={(e) => set(i, 'phone', e.target.value)} placeholder={t('opening.phone')} aria-label={`${t('opening.phone')} ${i + 1}`} className="text-start max-sm:col-span-2 max-sm:col-start-2" />
+            <div className="min-w-0 max-sm:col-start-2">
+              <Input mono inputMode="decimal" value={r.amount} onChange={(e) => set(i, 'amount', e.target.value)} suffix={f.currency()} aria-label={`${t('fin.amount')} ${i + 1}`} />
+            </div>
             <SelectMenu wrapClassName="block min-w-0" value={r.dir} onChange={(e) => set(i, 'dir', e.target.value)} aria-label={`${t('opening.dir')} ${i + 1}`} className="w-full h-9 rounded-md border border-line bg-sunken/60 pe-7 ps-2 text-sm text-fg">
               <option value="owes_us">{t(`opening.dirs.${kind}.owes_us`)}</option>
               <option value="we_owe">{t(`opening.dirs.${kind}.we_owe`)}</option>
             </SelectMenu>
-            <button type="button" onClick={() => { setRows((cur) => removeRows(cur, new Set([r.k]), blank)); setPicked(new Set()); }} aria-label={t('rows.deleteRow', { n: i + 1 })} title={t('rows.deleteRow', { n: i + 1 })} className="grid size-9 place-items-center self-center text-fg-3 hover:text-danger">
+            <button type="button" onClick={() => { setRows((cur) => removeRows(cur, new Set([r.k]), blank)); setPicked(new Set()); }} aria-label={t('rows.deleteRow', { n: i + 1 })} title={t('rows.deleteRow', { n: i + 1 })} className="grid size-9 place-items-center self-center text-fg-3 hover:text-danger max-sm:col-start-4 max-sm:row-start-1">
               <Trash2 className="size-3.5" aria-hidden />
             </button>
           </div>

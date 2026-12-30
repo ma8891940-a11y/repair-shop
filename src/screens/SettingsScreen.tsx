@@ -44,7 +44,7 @@ import { useOnline } from '../ui/useOnline';
 const PAY_ICON: Record<PaymentMethod, LucideIcon> = { cash: Banknote, card: CreditCard, bank_transfer: Landmark, wallet: Wallet, instapay: Zap, installments: Smartphone };
 
 export function SettingsScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { profile } = useMe();
   const owner = profile.role === 'owner';
   // مدير التسويق ملوش محل في صلاحيات السيرفر: الطابعات والتنبيهات بيترفضوا له، فالمظهر بس
@@ -70,7 +70,7 @@ export function SettingsScreen() {
           <Alert tone="info">{t('offline.settings')}</Alert>
         </div>
       )}
-      <Tabs.Root value={tab} onValueChange={setTab}>
+      <Tabs.Root value={tab} onValueChange={setTab} dir={i18n.dir() as 'rtl' | 'ltr'}>
         <Tabs.List className="glass mb-4 inline-flex max-w-full flex-wrap gap-0.5 rounded-md p-1" aria-label={t('settings.title')}>
           {tabs.map((k) => (
             <Tabs.Trigger key={k} value={k} className={cn('relative h-8 whitespace-nowrap rounded-sm px-3.5 text-sm transition-colors', tab === k ? 'text-fg' : 'text-fg-3 hover:text-fg')}>
