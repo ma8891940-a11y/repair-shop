@@ -47,7 +47,7 @@ export function PeriodFilter({ value, onChange }: { value: Period; onChange: (p:
         ))}
       </div>
       {value.kind === 'custom' && (
-        <div className="flex items-center gap-1.5 text-sm">
+        <div className="flex flex-wrap items-center gap-1.5 text-sm">
           <input type="date" aria-label={t('fin.fromDate')} value={value.from ?? today} onChange={(e) => onChange({ ...value, from: e.target.value })} className="num h-8 rounded-md border border-line bg-sunken/60 px-2 text-fg focus:border-accent focus:outline-none" />
           <span className="text-fg-3">{t('fin.until')}</span>
           <input type="date" aria-label={t('fin.toDate')} value={value.to ?? today} onChange={(e) => onChange({ ...value, to: e.target.value })} className="num h-8 rounded-md border border-line bg-sunken/60 px-2 text-fg focus:border-accent focus:outline-none" />

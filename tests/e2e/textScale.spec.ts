@@ -60,6 +60,10 @@ test('المقاسات: المبلغ والحالة كاملين على 360، و
   await page.goto('/#/finance');
   await expect(page.getByRole('radiogroup').first()).toBeVisible();
   expect.soft(await broken(page, '[role=radiogroup] > [role=radio]'), 'فلتر الفترة على 360').toEqual([]);
+  // وخانتين التاريخ جوه الشاشة. المقارنة بالرقم نفسه: innerWidth على الموبايل بيكبر مع الصفحة فبيخبّي العيب
+  await page.getByRole('radio', { name: 'من تاريخ لتاريخ' }).click();
+  await expect(page.locator('input[type=date]')).toHaveCount(2);
+  expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), 'الصفحة بخانتين التاريخ على 360').toBeLessThanOrEqual(360);
   // صفحة العميل: أطول حالة جنب رقم الطلب
   await db.query(`update devices set status = 'awaiting_approval' where id = $1`, [id]);
   // والمبلغ اللي العميل بيشوفه كامل، مهما كبر

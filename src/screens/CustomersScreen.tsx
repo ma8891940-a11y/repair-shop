@@ -316,7 +316,7 @@ export function CustomerProfileScreen() {
           {data.devices.map((d) => (
             <li key={d.id}>
               <Link to={`/devices/${d.id}`} state={{ bg: location }} className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-raised/50">
-                <span className="num w-[86px] shrink-0 text-fg" dir="ltr">
+                <span className="num min-w-[86px] whitespace-nowrap shrink-0 text-fg" dir="ltr">
                   {d.order_no}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-fg">
