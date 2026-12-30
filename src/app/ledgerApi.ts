@@ -134,7 +134,7 @@ const LISTS: Record<string, string[] | undefined> = {
   items_stock: ['kind', 'name', 'id'],
   customers_owed: ['customer_id'],
   customer_money: ['customer_id'],
-  party_balances: ['party_type', 'account', 'party_id'],
+  party_balances: ['-balance', 'party_type', 'account', 'party_id'],
   cheques_list: ['-settled_at', 'due_date', 'created_at', 'id'], // المنتظر الأول (مالوش تاريخ صرف)
   plans_overview: ['next_due', 'created_at', 'plan_id'],
   used_devices_list: ['-bought_at', 'id'],

@@ -116,7 +116,7 @@ export function DevicesScreen() {
 
   const onKey = (e: React.KeyboardEvent) => {
     // Enter على زرار أو لينك بيشغّله هو، مش بيفتح الجهاز المتعلّم
-    if (!rows.length || (e.key === 'Enter' && (e.target as HTMLElement).closest('button, a'))) return;
+    if (!rows.length || (e.key === 'Enter' && (e.target as HTMLElement).closest('button, a, [role=menuitem]'))) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setActive((a) => Math.min(rows.length - 1, a + 1));
@@ -359,7 +359,7 @@ export function DevicesScreen() {
               </li>
             ))}
           </ul>
-          <MoreRows shown={rows.length} total={total} busy={data.limit < limit} onMore={() => setLimit((n) => n + PAGE)} />
+          <MoreRows shown={rows.length} total={total} busy={stale == null && data.limit < limit} onMore={() => setLimit((n) => n + PAGE)} />
         </>
       )}
     </div>
