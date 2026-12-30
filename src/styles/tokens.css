@@ -1,135 +1,257 @@
 /*
- * نظام التصميم v2 — "لوحة دوائر / إشارة سكان"
- * عمق بأربع مستويات: خلفية ← لوح ← لوح مرفوع ← نافذة
- * ألواح شبه زجاجية بحدود 1px فاتحة، وظلال متعددة الطبقات، ولون إبراز سماوي واحد بيتوهج.
- * التباين متقاس: كل نص على خلفيته >= 4.5 (WCAG AA).
+ * نظام التصميم v3: «كارت الجهاز» (اختيار صاحب المشروع 2026-12-30). المواصفات في docs/DESIGN.md
+ * أرضية هادية، وكروت بيضا، ولون أساسي واحد غامق، ومن غير زجاج ولا توهج ولا تدرجات.
+ * التباين متقاس في contrast.test.ts: أي كلام على أي خلفية >= 4.5، وحد الخانة >= 3.
+ * الفاتح هو الافتراضي. labni وramadi بياخدوا قيم الفاتح ويغيّروا اللي تحت في بلوكهم بس.
  */
 
 :root,
+[data-theme='light'],
+[data-theme='labni'],
+[data-theme='ramadi'] {
+  color-scheme: light;
+
+  /* المستويات: الأرضية ← الكارت ← الهادي (زراير ثانوية وhover جوه الكارت) ← النوافذ */
+  --bg: #dce8ea;
+  --bg-2: #d3e2e5;
+  --surface: #ffffff;
+  --raised: #e6eff1;
+  --overlay: #ffffff;
+  --sunken: #eef5f6;
+  --shelf: #a9c3c8; /* خط الرف (زينة) */
+  --scrim: rgb(4 14 17 / 0.45);
+
+  /* من غير زجاج: نفس الأسماء القديمة بألوان صريحة */
+  --glass: var(--surface);
+  --glass-strong: var(--overlay);
+  --glass-border: rgb(18 40 45 / 0.1);
+  --glass-border-strong: rgb(18 40 45 / 0.18);
+  --glass-highlight: transparent;
+
+  --line: #c9d9dc;
+  --line-strong: #6b868c; /* حد الخانة: >= 3 على الكارت */
+
+  --text: #12282d;
+  --text-2: #425a60;
+  --text-3: #4a6268;
+
+  /* اللون الأساسي: الزرار الأساسي والمختار بس */
+  --accent: #0b4550;
+  --accent-hover: #07343d;
+  --accent-rgb: 11 69 80;
+  --accent-soft: rgb(11 69 80 / 0.09);
+  --accent-glow: transparent;
+  --on-accent: #ffffff;
+  --focus: #0b4550;
+  --trace: rgb(11 69 80 / 0.09);
+  --trace-pad: rgb(11 69 80 / 0.15);
+
+  /* ظل واحد خفيف تحت الكارت، والأعمق للنوافذ اللي فوق الشاشة بس */
+  --shadow-1: 0 2px 0 rgb(18 40 45 / 0.08);
+  --shadow-2: 0 2px 0 rgb(18 40 45 / 0.08), 0 12px 28px -12px rgb(18 40 45 / 0.28);
+  --shadow-3: 0 2px 0 rgb(18 40 45 / 0.08), 0 24px 56px -20px rgb(18 40 45 / 0.36);
+  --shadow-glow: 0 0 0 1px rgb(11 69 80 / 0.35);
+  --page-gradient: var(--bg);
+
+  --danger: #a3260f;
+  --danger-soft: rgb(163 38 15 / 0.09);
+  --warn: #7a4b00;
+  --warn-soft: rgb(122 75 0 / 0.09);
+  --ok: #0f6136;
+  --ok-soft: rgb(15 97 54 / 0.09);
+
+  /* الحالات العشرة: نقطة أو رسم أو كلام */
+  --st-received: #2450a8;
+  --st-inspecting: #5b3bb0;
+  --st-awaiting_approval: #7a4b00;
+  --st-awaiting_part: #93390f;
+  --st-in_repair: #0b5a69;
+  --st-repaired: #17603a;
+  --st-ready: #0f6136;
+  --st-delivered: #4a575c;
+  --st-warranty_return: #992458;
+  --st-unrepairable: #a3260f;
+
+  /* علامة الحالة (خلفية وكلام): 5 مجموعات */
+  --tag-wait-bg: #ffdf9c;
+  --tag-wait: #5c3500;
+  --tag-ready-bg: #bfe8cd;
+  --tag-ready: #0b4a28;
+  --tag-work-bg: #d3e3f7;
+  --tag-work: #173f70;
+  --tag-late-bg: #ffd0c2;
+  --tag-late: #7c220c;
+  --tag-done-bg: #e3e8ea;
+  --tag-done: #3b4a50;
+}
+
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* المستويات */
-  --bg: #0b0f12;
-  --bg-2: #0f1418; /* لتدرج الخلفية */
-  --surface: #12181c; /* اللوح (بدون زجاج) */
-  --raised: #182026;
-  --overlay: #1c252c;
-  --sunken: #090c0f;
-  /* الخلفية الغامقة ورا النوافذ والقوايم (غامقة في الوضعين، والوضع الفاتح بيورثها) */
-  --scrim: rgb(4 8 10 / 0.55);
+  /* المستويات: الأرضية ← الكارت ← الهادي (زراير ثانوية وhover جوه الكارت) ← النوافذ */
+  --bg: #0f1d21;
+  --bg-2: #14262b;
+  --surface: #1a2c31;
+  --raised: #243a40;
+  --overlay: #1a2c31;
+  --sunken: #13242a;
+  --shelf: #3d5a61; /* خط الرف (زينة) */
+  --scrim: rgb(4 14 17 / 0.6);
 
-  /* الزجاج */
-  --glass: rgb(18 24 29 / 0.82);
-  --glass-strong: rgb(24 32 38 / 0.78);
-  --glass-border: rgb(255 255 255 / 0.075);
-  --glass-border-strong: rgb(255 255 255 / 0.13);
-  --glass-highlight: rgb(255 255 255 / 0.06);
+  /* من غير زجاج: نفس الأسماء القديمة بألوان صريحة */
+  --glass: var(--surface);
+  --glass-strong: var(--overlay);
+  --glass-border: rgb(255 255 255 / 0.09);
+  --glass-border-strong: rgb(255 255 255 / 0.16);
+  --glass-highlight: transparent;
 
-  --line: #242d34;
-  --line-strong: #33404a;
+  --line: #31474d;
+  --line-strong: #7f999f; /* حد الخانة: >= 3 على الكارت */
 
-  --text: #e9eef2;
-  --text-2: #aab5be;
-  --text-3: #8a96a0;
+  --text: #eaf2f3;
+  --text-2: #a9bec3;
+  --text-3: #9db3b8;
 
-  /* لون الإبراز الوحيد */
-  --accent: #38d6f0;
-  --accent-hover: #6ae1f4;
-  --accent-rgb: 56 214 240;
-  --accent-soft: rgb(56 214 240 / 0.12);
-  --accent-glow: rgb(56 214 240 / 0.42);
-  --on-accent: #032830;
+  /* اللون الأساسي: الزرار الأساسي والمختار بس */
+  --accent: #8fd3df;
+  --accent-hover: #abe0e9;
+  --accent-rgb: 143 211 223;
+  --accent-soft: rgb(143 211 223 / 0.14);
+  --accent-glow: transparent;
+  --on-accent: #062a31;
+  --focus: #8fd3df;
+  --trace: rgb(143 211 223 / 0.09);
+  --trace-pad: rgb(143 211 223 / 0.15);
 
-  --danger: #ff6b63;
-  --danger-soft: rgb(255 107 99 / 0.12);
-  --warn: #f2b54a;
-  --warn-soft: rgb(242 181 74 / 0.12);
-  --ok: #4fd18b;
-  --ok-soft: rgb(79 209 139 / 0.12);
+  /* ظل واحد خفيف تحت الكارت، والأعمق للنوافذ اللي فوق الشاشة بس */
+  --shadow-1: 0 2px 0 rgb(0 0 0 / 0.28);
+  --shadow-2: 0 2px 0 rgb(0 0 0 / 0.28), 0 12px 28px -12px rgb(0 0 0 / 0.55);
+  --shadow-3: 0 2px 0 rgb(0 0 0 / 0.28), 0 24px 56px -20px rgb(0 0 0 / 0.65);
+  --shadow-glow: 0 0 0 1px rgb(143 211 223 / 0.35);
+  --page-gradient: var(--bg);
 
-  --focus: #38d6f0;
-  --trace: rgb(56 214 240 / 0.09); /* خطوط الدوائر في الخلفية */
-  --trace-pad: rgb(56 214 240 / 0.16);
+  --danger: #ff9d8a;
+  --danger-soft: rgb(255 157 138 / 0.14);
+  --warn: #f5c566;
+  --warn-soft: rgb(245 197 102 / 0.14);
+  --ok: #86d9a4;
+  --ok-soft: rgb(134 217 164 / 0.14);
 
-  --shadow-1: 0 1px 0 0 var(--glass-highlight) inset, 0 1px 2px rgb(0 0 0 / 0.4), 0 2px 6px -2px rgb(0 0 0 / 0.35);
-  --shadow-2: 0 1px 0 0 var(--glass-highlight) inset, 0 2px 4px rgb(0 0 0 / 0.3), 0 12px 32px -8px rgb(0 0 0 / 0.55);
-  --shadow-3: 0 1px 0 0 var(--glass-highlight) inset, 0 8px 16px rgb(0 0 0 / 0.35), 0 32px 80px -16px rgb(0 0 0 / 0.7);
-  --shadow-glow: 0 0 0 1px rgb(56 214 240 / 0.35), 0 8px 30px -6px rgb(56 214 240 / 0.35);
+  /* الحالات العشرة: نقطة أو رسم أو كلام */
+  --st-received: #a3c0ff;
+  --st-inspecting: #c8b6ff;
+  --st-awaiting_approval: #f5c566;
+  --st-awaiting_part: #ffb185;
+  --st-in_repair: #8fd3df;
+  --st-repaired: #a5dfb9;
+  --st-ready: #86d9a4;
+  --st-delivered: #b3bfc3;
+  --st-warranty_return: #ffa3c8;
+  --st-unrepairable: #ff9d8a;
 
-  --page-gradient: radial-gradient(1200px 600px at 85% -10%, rgb(56 214 240 / 0.07), transparent 60%),
-    radial-gradient(900px 500px at 0% 110%, rgb(56 214 240 / 0.04), transparent 60%), linear-gradient(180deg, var(--bg), var(--bg-2));
-
-  /* ألوان الحالات العشرة */
-  --st-received: #8fb4ff;
-  --st-inspecting: #b9a2ff;
-  --st-awaiting_approval: #f2b54a;
-  --st-awaiting_part: #ff9a5c;
-  --st-in_repair: #38d6f0;
-  --st-repaired: #6fdca0;
-  --st-ready: #4fd18b;
-  --st-delivered: #9aa5ae;
-  --st-warranty_return: #ff86b8;
-  --st-unrepairable: #ff6b63;
+  /* علامة الحالة (خلفية وكلام): 5 مجموعات */
+  --tag-wait-bg: #4d3a10;
+  --tag-wait: #ffdf9c;
+  --tag-ready-bg: #174431;
+  --tag-ready: #bfe8cd;
+  --tag-work-bg: #1f3a5c;
+  --tag-work: #d3e3f7;
+  --tag-late-bg: #5c2415;
+  --tag-late: #ffd0c2;
+  --tag-done-bg: #33444a;
+  --tag-done: #d5dfe2;
 }
 
-[data-theme='light'] {
-  color-scheme: light;
-
-  --bg: #eef3f9;
-  --bg-2: #e6edf6;
+/* أزرق فاتح */
+[data-theme='labni'] {
+  /* المستويات: الأرضية ← الكارت ← الهادي (زراير ثانوية وhover جوه الكارت) ← النوافذ */
+  --bg: #dbe9f6;
+  --bg-2: #d0e1f1;
   --surface: #ffffff;
-  --raised: #f6f9fc;
+  --raised: #e7f1fa;
   --overlay: #ffffff;
-  --sunken: #e8eef5;
+  --sunken: #eff6fc;
+  --shelf: #a6c3de; /* خط الرف (زينة) */
+  --scrim: rgb(4 14 17 / 0.45);
 
-  --glass: rgb(255 255 255 / 0.8);
-  --glass-strong: rgb(255 255 255 / 0.84);
-  --glass-border: rgb(18 40 64 / 0.08);
-  --glass-border-strong: rgb(18 40 64 / 0.14);
-  --glass-highlight: rgb(255 255 255 / 0.95);
+  /* من غير زجاج: نفس الأسماء القديمة بألوان صريحة */
+  --glass: var(--surface);
+  --glass-strong: var(--overlay);
+  --glass-border: rgb(13 35 56 / 0.1);
+  --glass-border-strong: rgb(13 35 56 / 0.18);
+  --glass-highlight: transparent;
 
-  --line: #dbe3ec;
-  --line-strong: #c3cfdb;
+  --line: #c6d9ea;
+  --line-strong: #66839e; /* حد الخانة: >= 3 على الكارت */
 
-  --text: #0f1a24;
-  --text-2: #43515e;
-  --text-3: #5a6875;
+  --text: #0d2338;
+  --text-2: #3a546d;
+  --text-3: #446079;
 
-  --accent: #006f88;
-  --accent-hover: #005b70;
-  --accent-rgb: 0 111 136;
-  --accent-soft: rgb(0 111 136 / 0.09);
-  --accent-glow: rgb(0 140 170 / 0.28);
+  /* اللون الأساسي: الزرار الأساسي والمختار بس */
+  --accent: #124a80;
+  --accent-hover: #0d3963;
+  --accent-rgb: 18 74 128;
+  --accent-soft: rgb(18 74 128 / 0.09);
+  --accent-glow: transparent;
   --on-accent: #ffffff;
+  --focus: #124a80;
+  --trace: rgb(18 74 128 / 0.09);
+  --trace-pad: rgb(18 74 128 / 0.15);
 
-  --danger: #c22b22;
-  --danger-soft: rgb(194 43 34 / 0.08);
-  --warn: #8f5a00;
-  --warn-soft: rgb(143 90 0 / 0.09);
-  --ok: #16794a;
-  --ok-soft: rgb(22 121 74 / 0.09);
+  /* ظل واحد خفيف تحت الكارت، والأعمق للنوافذ اللي فوق الشاشة بس */
+  --shadow-1: 0 2px 0 rgb(13 35 56 / 0.08);
+  --shadow-2: 0 2px 0 rgb(13 35 56 / 0.08), 0 12px 28px -12px rgb(13 35 56 / 0.28);
+  --shadow-3: 0 2px 0 rgb(13 35 56 / 0.08), 0 24px 56px -20px rgb(13 35 56 / 0.36);
+  --shadow-glow: 0 0 0 1px rgb(18 74 128 / 0.35);
+  --page-gradient: var(--bg);
 
-  --focus: #006f88;
-  --trace: rgb(0 111 136 / 0.09);
-  --trace-pad: rgb(0 111 136 / 0.15);
+  --st-in_repair: #124a80; /* لون الوضع نفسه */
+}
 
-  --shadow-1: 0 1px 0 0 var(--glass-highlight) inset, 0 1px 2px rgb(16 40 70 / 0.06), 0 2px 8px -2px rgb(16 40 70 / 0.08);
-  --shadow-2: 0 1px 0 0 var(--glass-highlight) inset, 0 2px 4px rgb(16 40 70 / 0.05), 0 16px 36px -10px rgb(16 40 70 / 0.16);
-  --shadow-3: 0 1px 0 0 var(--glass-highlight) inset, 0 10px 24px rgb(16 40 70 / 0.1), 0 40px 90px -20px rgb(16 40 70 / 0.28);
-  --shadow-glow: 0 0 0 1px rgb(0 111 136 / 0.28), 0 10px 28px -8px rgb(0 140 170 / 0.3);
+/* رمادي */
+[data-theme='ramadi'] {
+  /* المستويات: الأرضية ← الكارت ← الهادي (زراير ثانوية وhover جوه الكارت) ← النوافذ */
+  --bg: #e4e4e4;
+  --bg-2: #dadada;
+  --surface: #ffffff;
+  --raised: #eeeeee;
+  --overlay: #ffffff;
+  --sunken: #f4f4f4;
+  --shelf: #bdbdbd; /* خط الرف (زينة) */
+  --scrim: rgb(4 14 17 / 0.45);
 
-  --page-gradient: radial-gradient(1100px 600px at 85% -10%, rgb(120 190 235 / 0.28), transparent 60%),
-    radial-gradient(900px 600px at 0% 110%, rgb(160 210 240 / 0.22), transparent 60%), linear-gradient(180deg, #f3f7fc, #e7eef7);
+  /* من غير زجاج: نفس الأسماء القديمة بألوان صريحة */
+  --glass: var(--surface);
+  --glass-strong: var(--overlay);
+  --glass-border: rgb(26 26 26 / 0.1);
+  --glass-border-strong: rgb(26 26 26 / 0.18);
+  --glass-highlight: transparent;
 
-  --st-received: #2a5bc4;
-  --st-inspecting: #6a45c9;
-  --st-awaiting_approval: #8f5a00;
-  --st-awaiting_part: #a8461a;
-  --st-in_repair: #006f88;
-  --st-repaired: #1f7a4d;
-  --st-ready: #16794a;
-  --st-delivered: #535e67;
-  --st-warranty_return: #b0306c;
-  --st-unrepairable: #c22b22;
+  --line: #d2d2d2;
+  --line-strong: #7d7d7d; /* حد الخانة: >= 3 على الكارت */
+
+  --text: #1a1a1a;
+  --text-2: #474747;
+  --text-3: #525252;
+
+  /* اللون الأساسي: الزرار الأساسي والمختار بس */
+  --accent: #33383e;
+  --accent-hover: #22262a;
+  --accent-rgb: 51 56 62;
+  --accent-soft: rgb(51 56 62 / 0.09);
+  --accent-glow: transparent;
+  --on-accent: #ffffff;
+  --focus: #33383e;
+  --trace: rgb(51 56 62 / 0.09);
+  --trace-pad: rgb(51 56 62 / 0.15);
+
+  /* ظل واحد خفيف تحت الكارت، والأعمق للنوافذ اللي فوق الشاشة بس */
+  --shadow-1: 0 2px 0 rgb(26 26 26 / 0.08);
+  --shadow-2: 0 2px 0 rgb(26 26 26 / 0.08), 0 12px 28px -12px rgb(26 26 26 / 0.28);
+  --shadow-3: 0 2px 0 rgb(26 26 26 / 0.08), 0 24px 56px -20px rgb(26 26 26 / 0.36);
+  --shadow-glow: 0 0 0 1px rgb(51 56 62 / 0.35);
+  --page-gradient: var(--bg);
+
+  --st-in_repair: #33383e; /* لون الوضع نفسه */
 }
