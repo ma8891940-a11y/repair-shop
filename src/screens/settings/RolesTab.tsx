@@ -170,7 +170,7 @@ export function RolesTab() {
           index="01"
           title={t('perm.title')}
           actions={
-            <Button size="sm" variant="primary" icon={<Plus className="size-4" />} needsNet onClick={() => setSel('new')} data-testid="role-new">
+            <Button size="sm" variant="primary" icon={<Plus className="size-4" />} needsNet onClick={() => { setNewId(opId()); setSel('new'); }} data-testid="role-new">
               {t('perm.newRole')}
             </Button>
           }

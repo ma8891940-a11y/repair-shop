@@ -336,8 +336,8 @@ function PricingCalculator({ deviceId, partsCost, labor: laborDefault, margin: m
 /** القطع اللي اتركبت في الجهاز (صاحب المحل والفني). الفني بيسجل من غير ما يشوف السعر */
 export function PartsPanel({ deviceId, branchId, status, onChanged }: { deviceId: string; branchId?: string; status: DeviceStatus; onChanged: () => void }) {
   const { shop } = useMe();
-  if (!readExtras(shop.extras).link_inventory) return <ManualPartPanel deviceId={deviceId} branchId={branchId} status={status} onChanged={onChanged} />;
-  return <StockPartPanel deviceId={deviceId} status={status} onChanged={onChanged} />;
+  if (!readExtras(shop.extras).link_inventory) return <ManualPartPanel key={deviceId} deviceId={deviceId} branchId={branchId} status={status} onChanged={onChanged} />;
+  return <StockPartPanel key={deviceId} deviceId={deviceId} status={status} onChanged={onChanged} />;
 }
 
 /**

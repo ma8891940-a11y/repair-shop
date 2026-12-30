@@ -74,6 +74,18 @@ test('رد السيرفر ضاع: القطعة بتتخصم مرة واحدة، 
     await expect(dlg).toHaveCount(0);
     expect(sent()).toBe(3);
     expect(await expenses()).toEqual([1000]);
+    // بند مصروف جديد من نفس النافذة
+    await page.getByRole('button', { name: 'مصروف', exact: true }).click();
+    await loseReply(page, 'add_expense_type');
+    const types = dlg.getByTestId('expense-types-edit');
+    await types.getByRole('button', { name: 'ضيف' }).click();
+    await types.getByRole('textbox').fill('نضافة المحل');
+    await types.getByRole('textbox').press('Enter');
+    await expect(page.getByText('النت قطع قبل ما نتأكد').last()).toBeVisible();
+    await types.getByRole('textbox').press('Enter');
+    await expect(dlg.getByLabel('بند المصروف').locator('option:checked')).toHaveText('نضافة المحل');
+    expect(await rows(`select count(*)::int n from accounts where shop_id = $1 and name = 'نضافة المحل'`, [shop])).toEqual([{ n: 1 }]);
+
     // 3) خزنة جديدة من الإعدادات (كانت برقم جديد كل ضغطة)
     await page.goto('/#/settings');
     await page.getByRole('tab', { name: 'الخزن والمصروفات' }).click();
