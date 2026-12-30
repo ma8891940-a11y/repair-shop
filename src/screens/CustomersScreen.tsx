@@ -16,6 +16,7 @@ import type { DeviceStatus } from '../lib/status';
 import { useFormat } from '../i18n/format';
 import { useMe } from '../app/auth';
 import { Panel, PanelHeader } from '../ui/Panel';
+import { FitText } from '../ui/viz';
 import { StatusBadge } from '../ui/StatusBadge';
 import { EmptyState, ErrorState, Skeleton } from '../ui/Feedback';
 import { Select } from '../ui/Field';
@@ -264,7 +265,7 @@ export function CustomerProfileScreen() {
       <Panel elevated glow className="mb-4 p-5">
         <div className="flex flex-wrap items-center gap-4">
           <div className="grid size-12 place-items-center rounded-lg border border-glass-border bg-raised text-lg font-semibold text-fg-2">{c.name.trim().charAt(0)}</div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-36 flex-1">
             <h1 className="truncate text-xl font-semibold text-fg">
               <bdi>{c.name}</bdi>
             </h1>
@@ -315,7 +316,7 @@ export function CustomerProfileScreen() {
           {data.devices.map((d) => (
             <li key={d.id}>
               <Link to={`/devices/${d.id}`} state={{ bg: location }} className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-raised/50">
-                <span className="num w-[86px] shrink-0 text-fg" dir="ltr">
+                <span className="num min-w-[86px] whitespace-nowrap shrink-0 text-fg" dir="ltr">
                   {d.order_no}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-fg">
@@ -337,7 +338,9 @@ function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md border border-glass-border bg-sunken/40 px-3 py-2">
       <div className="readout-label">{label}</div>
-      <div className="num mt-0.5 truncate text-md text-fg">{value}</div>
+      <div className="num @container mt-0.5 text-md text-fg">
+        <FitText>{value}</FitText>
+      </div>
     </div>
   );
 }

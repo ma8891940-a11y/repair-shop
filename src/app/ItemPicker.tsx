@@ -150,7 +150,7 @@ export function ItemPicker({ items, value, onPick, onCreate, createDenied = fals
         aria-activedescendant={open && count ? `${menuId}-${active}` : undefined}
         autoComplete="off"
         placeholder={t('picker.placeholder')}
-        className="h-9 w-full rounded-md border border-line bg-sunken/60 pe-3 ps-9 text-base text-fg placeholder:text-fg-3 focus:border-accent focus:bg-sunken focus:outline-none focus:shadow-[0_0_0_3px_var(--accent-soft)]"
+        className="h-11 w-full rounded-control border border-line-strong bg-surface pe-2 ps-9 text-sm text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none focus:shadow-[0_0_0_2px_var(--accent)]"
         data-testid={testid}
       />
       {open &&
@@ -178,7 +178,7 @@ export function ItemPicker({ items, value, onPick, onCreate, createDenied = fals
                     className={cn('flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-start', active === k && 'bg-accent-soft', off ? 'cursor-not-allowed opacity-50' : 'hover:bg-raised/60')}
                     data-testid="picker-option"
                   >
-                    <span className="min-w-0 flex-1 truncate text-fg">
+                    <span className="min-w-0 flex-1 break-words text-fg">
                       <bdi>{it.name}</bdi>
                     </span>
                     <span className={cn('num shrink-0 text-2xs', it.qty > 0 ? 'text-fg-2' : 'text-danger')} data-testid="picker-qty">

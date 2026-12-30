@@ -27,6 +27,7 @@ import { Panel } from '../../ui/Panel';
 import { Button } from '../../ui/Button';
 import { EmptyState, ErrorState, Skeleton } from '../../ui/Feedback';
 import { cn } from '../../ui/cn';
+import { FitText } from '../../ui/viz';
 
 const KINDS: StatementKind[] = ['cashbox', 'customer', 'supplier', 'employee', 'partner', 'linked'];
 type Dir = 'all' | 'in' | 'out';
@@ -383,7 +384,9 @@ function Sum({ label, value, tone }: { label: string; value: string; tone?: 'ok'
   return (
     <div className="bg-surface/60 px-4 py-2.5">
       <div className="readout-label">{label}</div>
-      <div className={cn('num text-md', tone === 'ok' ? 'text-ok' : tone === 'danger' ? 'text-danger' : 'text-fg')}>{value}</div>
+      <div className={cn('num @container text-md', tone === 'ok' ? 'text-ok' : tone === 'danger' ? 'text-danger' : 'text-fg')}>
+        <FitText>{value}</FitText>
+      </div>
     </div>
   );
 }

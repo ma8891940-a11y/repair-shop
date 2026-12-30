@@ -114,7 +114,7 @@ function readColors() {
   };
 }
 
-export function CircuitField({ className, glowFollow = false, density = 1, still = false }: { className?: string; glowFollow?: boolean; density?: number; /** ترسم مرة واحدة من غير حركة (جوه البرنامج) */ still?: boolean }) {
+export function CircuitField({ className, glowFollow = false, density = 1, still = false }: { className?: string; glowFollow?: boolean; density?: number; /** ترسم مرة واحدة من غير حركة (لما الحركة اتثبتت عشان البطء) */ still?: boolean }) {
   const { calm, rich, theme } = usePrefs();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const glowRef = useRef<HTMLDivElement>(null);

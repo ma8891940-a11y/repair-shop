@@ -110,7 +110,7 @@ export function CatalogScreen() {
                     <div className="flex flex-1 flex-col gap-1 p-3">
                       <div className="line-clamp-2 text-sm font-medium text-fg">{i.name}</div>
                       {i.details && <div className="text-2xs text-fg-3">{[i.details.storage, i.details.color, i.details.condition].filter(Boolean).join(t('common.sep'))}</div>}
-                      <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+                      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 pt-1">
                         <span className="num text-base font-semibold text-fg" data-testid="catalog-price">
                           {f.money(i.price)} {cur}
                         </span>

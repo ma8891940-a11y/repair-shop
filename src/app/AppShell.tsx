@@ -223,7 +223,7 @@ export function AppShell() {
         </aside>
 
         <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-glass-border bg-[color-mix(in_srgb,var(--bg)_72%,transparent)] px-4 backdrop-blur-xl md:gap-3 md:px-6">
+          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-glass-border bg-[color-mix(in_srgb,var(--bg)_72%,transparent)] px-3 backdrop-blur-xl md:gap-3 md:px-6">
             <div className="flex shrink-0 items-center gap-2 md:hidden">
               <AppLogo height={26} shared />
             </div>
