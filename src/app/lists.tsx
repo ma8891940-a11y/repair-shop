@@ -6,6 +6,7 @@ import itemLists from '../data/itemLists.json';
 import { supabase } from '../lib/supabase';
 import { errorMessage } from '../lib/errors';
 import { cacheGet, cacheSet, enqueue, isNetworkError, localDb } from '../offline/outbox';
+import { useOwner } from '../offline/sync';
 import { getBranchHeader } from '../lib/branchHeader';
 import { useToast } from '../ui/Toast';
 
@@ -92,6 +93,7 @@ const offline = () => typeof navigator !== 'undefined' && !navigator.onLine;
  */
 export function useShopList(list: ListKey) {
   const { profile, shop } = useMe();
+  const me = useOwner();
   const toast = useToast();
   const { t } = useTranslation();
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -129,7 +131,8 @@ export function useShopList(list: ListKey) {
   };
   /** العملية بتتسجل في الطابور (من غير نت) */
   const queue = async (payload: Record<string, unknown>) => {
-    await enqueue(localDb(), 'list', crypto.randomUUID(), payload, Date.now(), getBranchHeader());
+    if (!me) throw new Error('E_AUTH_REQUIRED');
+    await enqueue(localDb(), me, 'list', crypto.randomUUID(), payload, Date.now(), getBranchHeader());
     toast({ tone: 'warn', title: t('lists.queued') });
   };
   // ولا مرة اتعدّلت: الافتراضية

@@ -1,5 +1,8 @@
 import { expect, type Browser, type Locator, type Page, type TestInfo } from '@playwright/test';
 
+/** اسم قاعدة الجهاز (IndexedDB) للمشروع اللي الاختبار شغال عليه: نفس projectRef في src/lib/project.ts */
+export const DEVICE_DB = `warsha-${new URL(process.env.E2E_SUPABASE_URL ?? 'http://127.0.0.1:24321').host.replace(/[^a-z0-9]+/g, '-')}`;
+
 /** يظبط اللغة والوضع والمؤثرات قبل ما الصفحة تفتح */
 export async function prefs(page: Page, info: TestInfo, o: { lang?: 'ar' | 'en'; effects?: boolean } = {}) {
   const theme = (info.project.metadata as { theme?: string }).theme ?? 'dark';
