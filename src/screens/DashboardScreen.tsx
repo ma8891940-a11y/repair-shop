@@ -8,10 +8,11 @@ import { usePerms } from '../app/perms';
 import { branchHas } from '../app/navGroups';
 import { StaleNote } from '../ui/StaleNote';
 import { useOnline } from '../ui/useOnline';
-import { useLoad, must } from '../app/useLoad';
+import { useLoad } from '../app/useLoad';
 import { PageHeader, useLiveRefresh } from '../app/AppShell';
 import { DaySummaryButton } from '../app/DaySummaryButton';
 import { supabase } from '../lib/supabase';
+import { allRows } from '../lib/allRows';
 import { rpc, type Position } from '../app/ledgerApi';
 import { cairoDay, cairoDayEnd, cairoDayStart } from '../lib/dates';
 import { computeDashboard, computeSeries, isLate, onBranch, type StatusEvent } from '../lib/dashboard';
@@ -69,16 +70,24 @@ export function DashboardScreen() {
     async () => {
       const since = new Date(Date.now() - 14 * 86_400_000).toISOString();
       const [rows, events] = await Promise.all([
-        supabase
-          .from('devices_list')
-          .select('id, order_no, brand, model, status, received_at, delivered_at, customer_name, branch_id, transfer_to')
-          .is('deleted_at', null)
-          .or(`status.neq.delivered,delivered_at.gte."${since}"`)
-          .order('received_at', { ascending: true })
-          .limit(5000),
-        supabase.from('status_log').select('device_id, new_status, created_at').eq('new_status', 'ready').gte('created_at', since).limit(5000),
+        allRows<Row>(
+          (a, b) =>
+            supabase
+              .from('devices_list')
+              .select('id, order_no, brand, model, status, received_at, delivered_at, customer_name, branch_id, transfer_to', { count: 'exact' })
+              .is('deleted_at', null)
+              .or(`status.neq.delivered,delivered_at.gte."${since}"`)
+              .order('received_at', { ascending: true })
+              .order('id')
+              .range(a, b),
+          (r) => r.id,
+        ),
+        allRows<StatusEvent & { id: string; device_id: string }>(
+          (a, b) => supabase.from('status_log').select('id, device_id, new_status, created_at', { count: 'exact' }).eq('new_status', 'ready').gte('created_at', since).order('created_at').order('id').range(a, b),
+          (r) => r.id,
+        ),
       ]);
-      return { branch, rows: must(rows) as Row[], events: must(events) as (StatusEvent & { device_id: string })[] };
+      return { branch, rows: rows.rows, events: events.rows };
     },
     [branch, online],
     // نسخة لكل فرع (قرار صاحب المشروع 2026-12-27): فرع ما اتفتحش على الجهاز بيقول مفيش نسخة. نسخ v2 من غير فرع وما بتتقريش

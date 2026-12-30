@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
@@ -8,6 +9,8 @@ import { toCsv } from '../lib/ledger';
 import { plainPounds } from '../lib/ledger';
 import { cairoDay } from '../lib/dates';
 import { useFormat } from '../i18n/format';
+import { useToast } from '../ui/Toast';
+import { errorMessage } from '../lib/errors';
 import { Button } from '../ui/Button';
 
 /**
@@ -83,7 +86,7 @@ export function useExporter() {
 
 /** زرار "تصدير": Excel وPDF وCSV. table بيتبني ساعة الضغط من الصفوف اللي على الشاشة */
 export function ExportMenu({ table, testid = 'export', disabled, csv }: {
-  table: () => ExportTable | null | undefined | false;
+  table: () => ExportTable | null | undefined | false | Promise<ExportTable>;
   testid?: string;
   disabled?: boolean;
   /** CSV بشكل خاص (زي ملف المخزون اللي بيرجع يدخل بالاستيراد) بدل CSV الجدول */
@@ -91,30 +94,39 @@ export function ExportMenu({ table, testid = 'export', disabled, csv }: {
 }) {
   const { t, i18n } = useTranslation();
   const ex = useExporter();
-  const run = (kind: 'xlsx' | 'pdf' | 'csv') => {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const run = async (kind: 'xlsx' | 'pdf' | 'csv') => {
     if (kind === 'csv' && csv) return csv();
-    const tb = table();
-    if (tb) ex[kind]({ file: testid.replace(/-export$/, ''), ...tb });
+    setBusy(true);
+    try {
+      const tb = await table();
+      if (tb) ex[kind]({ file: testid.replace(/-export$/, ''), ...tb });
+    } catch (e) {
+      toast({ tone: 'danger', title: errorMessage(e) });
+    } finally {
+      setBusy(false);
+    }
   };
   const item = 'flex h-8 cursor-pointer select-none items-center gap-2 rounded-sm px-2.5 text-sm text-fg outline-none data-[highlighted]:bg-raised data-[highlighted]:text-fg';
   return (
     <DropdownMenu.Root dir={i18n.dir() as 'rtl' | 'ltr'}>
       <DropdownMenu.Trigger asChild disabled={disabled}>
-        <Button size="sm" variant="ghost" icon={<Download className="size-4" />} data-testid={testid} disabled={disabled}>
+        <Button size="sm" variant="ghost" icon={<Download className="size-4" />} data-testid={testid} disabled={disabled} loading={busy}>
           {t('export.button')}
         </Button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="end" sideOffset={6} className="glass z-50 min-w-44 rounded-md p-1 shadow-2" data-testid={`${testid}-menu`}>
-          <DropdownMenu.Item className={item} onSelect={() => run('xlsx')} data-testid={`${testid}-xlsx`}>
+          <DropdownMenu.Item className={item} onSelect={() => void run('xlsx')} data-testid={`${testid}-xlsx`}>
             <FileSpreadsheet className="size-4 text-accent" aria-hidden />
             {t('export.xlsx')}
           </DropdownMenu.Item>
-          <DropdownMenu.Item className={item} onSelect={() => run('pdf')} data-testid={`${testid}-pdf`}>
+          <DropdownMenu.Item className={item} onSelect={() => void run('pdf')} data-testid={`${testid}-pdf`}>
             <FileText className="size-4 text-fg-3" aria-hidden />
             {t('export.pdf')}
           </DropdownMenu.Item>
-          <DropdownMenu.Item className={item} onSelect={() => run('csv')} data-testid={`${testid}-csv`}>
+          <DropdownMenu.Item className={item} onSelect={() => void run('csv')} data-testid={`${testid}-csv`}>
             <Sheet className="size-4 text-fg-3" aria-hidden />
             {t('export.csv')}
           </DropdownMenu.Item>

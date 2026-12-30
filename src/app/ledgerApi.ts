@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { cacheGet, cacheSet, isNetworkError, localDb } from '../offline/outbox';
 import { supabase } from '../lib/supabase';
+import { allRows } from '../lib/allRows';
 import { BRANCH_HEADER, branchOfOp, getBranchHeader, rememberCashboxes } from '../lib/branchHeader';
 import { mayBeRecorded, OP_PRINT_HEADER, opPrint } from '../lib/opPrint';
 import type { SourceType } from '../lib/ledger';
@@ -128,6 +129,14 @@ export interface DeviceMoney {
 }
 export type StatementKind = 'cashbox' | 'customer' | 'supplier' | 'employee' | 'partner' | 'linked';
 
+/** دوال قراءة بترجّع صف لكل صنف أو عميل، والترتيب اللي بيثبّت الدفعات (آخره مفتاح مش بيتكرر) */
+const LISTS: Record<string, string[] | undefined> = {
+  items_stock: ['kind', 'name', 'id'],
+  customers_owed: ['customer_id'],
+  customer_money: ['customer_id'],
+  party_balances: ['party_type', 'account', 'party_id'],
+};
+
 /**
  * بينادي دالة في قاعدة البيانات وبيرمي الخطأ لو فشلت.
  * B: لو العملية على خزنة، بتتسجل في فرع الخزنة دي (مش لازم يكون الفرع المعروض)، و branch بيحدد الفرع صراحة.
@@ -138,11 +147,20 @@ export async function rpc<T>(fn: string, args: Record<string, unknown> = {}, o: 
   const b = o.branch ?? branchOfOp(args);
   // C3: لو العملية محتاجة كلمة السر الرئيسية، بتتسأل وبتتعاد مرة واحدة
   return withMaster(async () => {
-    let q = supabase.rpc(fn, args);
-    if (b && getBranchHeader()) q = q.setHeader(BRANCH_HEADER, b);
+    const keys = LISTS[fn];
+    const send = () => {
+      const q = supabase.rpc(fn, args, keys && { count: 'exact' });
+      return b && getBranchHeader() ? q.setHeader(BRANCH_HEADER, b) : q;
+    };
+    let q = send();
     const print = opPrint(fn, args);
     if (print) q = q.setHeader(OP_PRINT_HEADER, print);
-    const { data, error } = await q;
+    const { data, error, count } = await q;
+    // القايمة أطول من حد السيرفر: كلها على دفعات بترتيب ثابت
+    if (keys && !error && Array.isArray(data) && (count ?? 0) > data.length) {
+      const all = await allRows<Record<string, unknown>>((from, to) => keys.reduce((s, k) => s.order(k), send()).range(from, to), (r) => keys.map((k) => r[k]).join('|'));
+      return all.rows as T;
+    }
     // الرد ضاع: العملية ممكن تكون اتسجلت، والرسالة بتقول كده (نفس الرقم ما بيتكررش)
     if (error) throw mayBeRecorded(fn, args) && isNetworkError(error) ? Object.assign(error, { unsure: true }) : error;
     return data as T;

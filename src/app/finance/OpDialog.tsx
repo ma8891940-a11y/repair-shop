@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../../lib/supabase';
+import { allRows } from '../../lib/allRows';
 import { cacheSet, localDb } from '../../offline/outbox';
 import { parsePounds } from '../../lib/money';
 import { errorMessage, isOpChanged, overpayCap } from '../../lib/errors';
@@ -53,10 +54,10 @@ async function loadOpLists(op: Op, fixed: OpFixed) {
   const [cbs, exp, sup, emp] = await Promise.all([
     needs.includes('cashbox') || needs.includes('to') ? loadAllCashboxes() : Promise.resolve([] as Cashbox[]),
     needs.includes('expense') ? supabase.from('accounts').select('id, code, name, type, kind, method, holder_id, active').eq('kind', 'expense').eq('active', true).order('created_at') : Promise.resolve({ data: [] }),
-    needs.includes('supplier') && !fixed.supplier ? supabase.from('suppliers').select('id, name').is('deleted_at', null).order('name') : Promise.resolve({ data: [] }),
+    needs.includes('supplier') && !fixed.supplier ? allRows<{ id: string; name: string }>((a, z) => supabase.from('suppliers').select('id, name', { count: 'exact' }).is('deleted_at', null).order('name').order('id').range(a, z), (r) => r.id) : Promise.resolve({ rows: [] }),
     needs.includes('employee') && !fixed.employee ? supabase.from('profiles').select('id, full_name').is('deleted_at', null).order('full_name') : Promise.resolve({ data: [] }),
   ]);
-  return { cbs, exp: (exp.data ?? []) as Account[], sup: (sup.data ?? []) as { id: string; name: string }[], emp: (emp.data ?? []) as { id: string; full_name: string }[] };
+  return { cbs, exp: (exp.data ?? []) as Account[], sup: sup.rows as { id: string; name: string }[], emp: (emp.data ?? []) as { id: string; full_name: string }[] };
 }
 const opListsKey = (op: Op, userId: string) => `op-lists:${op}:${userId}`;
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ArrowUpRight } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { useLoad, must } from '../app/useLoad';
 import { PageHeader } from '../app/AppShell';
 import { supabase } from '../lib/supabase';
+import { allRows } from '../lib/allRows';
+import { MoreRows } from '../ui/MoreRows';
 import { auditSentence, entityLabel, linkOf, readableChanges, type AuditRow } from '../lib/auditText';
 import { cairoDayEnd, cairoDayStart } from '../lib/dates';
 import { isStatus } from '../lib/status';
@@ -31,14 +33,26 @@ export function AuditScreen() {
   const [to, setTo] = useState('');
 
   const users = useLoad(async () => must(await supabase.from('profiles').select('id, full_name, shop_id, email, role, deleted_at')) as Profile[], []);
-  const { data, error, loading, reload } = useLoad(async () => {
-    let q = supabase.from('audit_log').select('id, actor_id, action, entity, entity_id, before, after, created_at').order('created_at', { ascending: false }).limit(300);
-    if (actor) q = q.eq('actor_id', actor);
-    if (entity) q = q.eq('entity', entity);
-    if (from) q = q.gte('created_at', cairoDayStart(from).toISOString());
-    if (to) q = q.lt('created_at', cairoDayEnd(to).toISOString());
-    return must(await q) as AuditRow[];
-  }, [actor, entity, from, to]);
+  // السجل بيكبر من غير حد: 300 في المرة، وتحته معروض كام من كام
+  const [limit, setLimit] = useState(300);
+  const key = [actor, entity, from, to].join('|');
+  useEffect(() => setLimit(300), [key]);
+  const { data: loaded, error, loading, reload } = useLoad(async () => {
+    const { rows, total } = await allRows<AuditRow>(
+      (a, b) => {
+        let q = supabase.from('audit_log').select('id, actor_id, action, entity, entity_id, before, after, created_at', { count: 'exact' });
+        if (actor) q = q.eq('actor_id', actor);
+        if (entity) q = q.eq('entity', entity);
+        if (from) q = q.gte('created_at', cairoDayStart(from).toISOString());
+        if (to) q = q.lt('created_at', cairoDayEnd(to).toISOString());
+        return q.order('created_at', { ascending: false }).order('id').range(a, b);
+      },
+      (r) => String(r.id),
+      limit,
+    );
+    return { key, rows, total };
+  }, [key, limit]);
+  const data = loaded?.key === key ? loaded.rows : undefined;
 
   const names = Object.fromEntries((users.data ?? []).map((u) => [u.id, u.full_name]));
   const show = (field: string, v: unknown): string => {
@@ -85,20 +99,20 @@ export function AuditScreen() {
         <Panel>
           <ErrorState message={error} onRetry={reload} />
         </Panel>
-      ) : loading ? (
+      ) : !data ? (
         <Panel className="flex flex-col gap-2 p-3">
           {[0, 1, 2, 3, 4].map((k) => (
             <Skeleton key={k} className="h-12 w-full" />
           ))}
         </Panel>
-      ) : data!.length === 0 ? (
+      ) : data.length === 0 ? (
         <Panel>
           <EmptyState line="receipt" title={t('audit.empty')} />
         </Panel>
       ) : (
         <Panel className="overflow-hidden">
           <ol className="divide-y divide-glass-border">
-            {data!.map((r, i) => {
+            {data.map((r, i) => {
               const { changes, other } = r.action === 'update' || r.action === 'soft_delete' ? readableChanges(t, r.before, r.after) : { changes: [], other: 0 };
               const who = r.actor_id ? (names[r.actor_id] ?? t('audit.someone')) : t('audit.system');
               const link = linkOf(r);
@@ -134,6 +148,7 @@ export function AuditScreen() {
               );
             })}
           </ol>
+          <MoreRows shown={data.length} total={loaded!.total} busy={loading} onMore={() => setLimit((n) => n + 300)} />
         </Panel>
       )}
     </div>

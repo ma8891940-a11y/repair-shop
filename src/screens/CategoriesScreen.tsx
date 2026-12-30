@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'motion/react';
 import { ArrowDown, ArrowUp, Archive, ChevronLeft, FolderPlus, Pencil, Search, ShoppingCart, Sparkles } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { allRows } from '../lib/allRows';
 import { errorMessage } from '../lib/errors';
 import { useMe } from '../app/auth';
 import { useBranch } from '../app/branch';
@@ -61,8 +62,8 @@ export function CategoriesScreen() {
       rpc('category_tree', { p_branch: br.filter }) as Promise<Cat[]>,
       rpc('items_stock', br.filter ? {} : { p_all: br.multi }, { branch: br.filter }) as Promise<StockRow[]>,
     ]);
-    const { data: links } = await supabase.from('items').select('id, category_id').is('deleted_at', null).not('category_id', 'is', null);
-    const catOf = new Map(((links ?? []) as { id: string; category_id: string }[]).map((x) => [x.id, x.category_id]));
+    const { rows: links } = await allRows<{ id: string; category_id: string }>((a, b) => supabase.from('items').select('id, category_id', { count: 'exact' }).is('deleted_at', null).not('category_id', 'is', null).order('id').range(a, b), (r) => r.id);
+    const catOf = new Map(links.map((x) => [x.id, x.category_id]));
     return { cats: cats.map((c) => ({ ...c, items: Number(c.items), in_stock: Number(c.in_stock) })), items: items.map((i) => ({ ...i, qty: Number(i.qty), category_id: catOf.get(i.id) ?? null })) };
   }, [br.filter, br.multi]);
 

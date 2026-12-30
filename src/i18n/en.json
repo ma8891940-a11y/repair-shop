@@ -5,6 +5,8 @@
     "loading": "Loading"
   },
   "common": {
+    "shownOf": "Showing {{n}} of {{total}}",
+    "more": "Show more",
     "close": "Close",
     "pickDate": "Pick from calendar",
     "prevMonth": "Previous month",

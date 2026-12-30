@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +8,8 @@ import { useLoad, must } from '../app/useLoad';
 import { PageHeader, useLiveRefresh } from '../app/AppShell';
 import { WhatsAppButton, WhatsAppDialog, type MessageTarget } from '../app/messaging';
 import { supabase } from '../lib/supabase';
+import { allRows, byIds } from '../lib/allRows';
+import { MoreRows } from '../ui/MoreRows';
 import { buildSearchFilter } from '../lib/search';
 import { suggestCategory, type CustomerCategory } from '../lib/customers';
 import { sumPiasters } from '../lib/money';
@@ -53,6 +55,20 @@ export function CategoryBadge({ c }: { c: CustomerCategory }) {
   return <span className={cn('inline-flex h-5 items-center rounded-full border px-2 text-2xs font-medium', catTone[c])}>{t(`customers.categories.${c}`)}</span>;
 }
 
+const PAGE = 200;
+const NONE = { devices: 0, spent: 0, last: null as string | null };
+function statsOf(devices: Pick<DeviceListRow, 'customer_id' | 'final_cost' | 'status' | 'received_at'>[]) {
+  const m = new Map<string, typeof NONE>();
+  for (const d of devices) {
+    const s = m.get(d.customer_id) ?? { ...NONE };
+    s.devices++;
+    if (d.status === 'delivered' && d.final_cost != null) s.spent = sumPiasters([s.spent, d.final_cost]);
+    if (!s.last || d.received_at > s.last) s.last = d.received_at;
+    m.set(d.customer_id, s);
+  }
+  return m;
+}
+
 /** قائمة العملاء: كل عميل بعدد أجهزته، وإجمالي الأجهزة اللي اتسلّمت، واللي عليه (لصاحب صلاحية العملاء، زي تنبيه "عليه فلوس")، وتصنيفه */
 export function CustomersScreen() {
   const { t } = useTranslation();
@@ -69,31 +85,38 @@ export function CustomersScreen() {
     return () => clearTimeout(tm);
   }, [q]);
 
-  const { data, error, loading, reload } = useLoad(async () => {
-    let cq = supabase.from('customers').select('id, name, phone, area, category, marketing_ok').is('deleted_at', null).order('created_at', { ascending: false }).limit(500);
-    const sf = buildSearchFilter(deb, ['name', 'phone', 'area']);
-    if (sf) cq = cq.or(sf);
-    const [c, d] = await Promise.all([cq, supabase.from('devices_list').select('customer_id, final_cost, status, received_at').is('deleted_at', null).limit(5000)]);
-    return { customers: must(c) as CustomerRow[], devices: must(d) as Pick<DeviceListRow, 'customer_id' | 'final_cost' | 'status' | 'received_at'>[] };
-  }, [deb]);
+  const [limit, setLimit] = useState(PAGE);
+  useEffect(() => setLimit(PAGE), [deb]);
+  // العملاء على دفعات (الأحدث الأول)، وأجهزة المعروضين بس
+  const fetchCustomers = async (max: number) => {
+    const c = await allRows<CustomerRow>(
+      (a, b) => {
+        let cq = supabase.from('customers').select('id, name, phone, area, category, marketing_ok', { count: 'exact' }).is('deleted_at', null);
+        const sf = buildSearchFilter(deb, ['name', 'phone', 'area']);
+        if (sf) cq = cq.or(sf);
+        return cq.order('created_at', { ascending: false }).order('id').range(a, b);
+      },
+      (r) => r.id,
+      max,
+    );
+    const devices = await byIds(c.rows.map((x) => x.id), async (ids) =>
+      (
+        await allRows<Pick<DeviceListRow, 'id' | 'customer_id' | 'final_cost' | 'status' | 'received_at'>>(
+          (a, b) => supabase.from('devices_list').select('id, customer_id, final_cost, status, received_at', { count: 'exact' }).in('customer_id', ids).is('deleted_at', null).order('id').range(a, b),
+          (r) => r.id,
+        )
+      ).rows,
+    );
+    return { q: deb, customers: c.rows, total: c.total, stats: statsOf(devices) };
+  };
+  const { data: loaded, error, loading, reload } = useLoad(() => fetchCustomers(limit), [deb, limit]);
+  const data = loaded?.q === deb ? loaded : undefined;
   // الدين الفعلي من الدفتر (customers_owed، نفس حساب تنبيه "عليه فلوس")، مرة واحدة للقايمة كلها. لو فشل: "—" مش صفر
   const { data: owed, reload: reloadOwed } = useLoad(async () => (seesOwed ? new Map((await rpc<{ customer_id: string; debt: number }[]>('customers_owed')).map((m) => [m.customer_id, Number(m.debt)])) : null), [seesOwed]);
   useLiveRefresh(() => {
     reload();
     reloadOwed();
   });
-
-  const stats = useMemo(() => {
-    const m = new Map<string, { devices: number; spent: number; last: string | null }>();
-    for (const d of data?.devices ?? []) {
-      const s = m.get(d.customer_id) ?? { devices: 0, spent: 0, last: null };
-      s.devices++;
-      if (d.status === 'delivered' && d.final_cost != null) s.spent = sumPiasters([s.spent, d.final_cost]);
-      if (!s.last || d.received_at > s.last) s.last = d.received_at;
-      m.set(d.customer_id, s);
-    }
-    return m;
-  }, [data]);
 
   return (
     <div>
@@ -110,8 +133,9 @@ export function CustomersScreen() {
             <ExportMenu
               testid="customers-export"
               disabled={!data}
-              table={() =>
-                data && {
+              table={async () => {
+                const all = data!.customers.length < data!.total ? await fetchCustomers(Infinity) : data!;
+                return {
                   title: t('customers.title'),
                   meta: deb ? [t('export.search', { v: deb })] : [],
                   columns: [
@@ -123,12 +147,12 @@ export function CustomersScreen() {
                     { header: t('customers.cols.spent'), type: 'money', total: true },
                     { header: t('customers.cols.last'), type: 'date' },
                   ],
-                  rows: data.customers.map((c) => {
-                    const s = stats.get(c.id) ?? { devices: 0, spent: 0, last: null };
+                  rows: all.customers.map((c) => {
+                    const s = all.stats.get(c.id) ?? NONE;
                     return [c.name, c.phone, c.area, t(`customers.categories.${c.category}`), s.devices, s.spent, s.last];
                   }),
-                }
-              }
+                };
+              }}
             />
           </div>
         }
@@ -151,13 +175,13 @@ export function CustomersScreen() {
         <Panel>
           <ErrorState message={error} onRetry={reload} />
         </Panel>
-      ) : loading ? (
+      ) : !data ? (
         <Panel className="flex flex-col gap-2 p-3">
           {[0, 1, 2, 3].map((k) => (
             <Skeleton key={k} className="h-12 w-full" />
           ))}
         </Panel>
-      ) : data!.customers.length === 0 ? (
+      ) : data.customers.length === 0 ? (
         <Panel>
           <EmptyState line="shield" title={t('customers.empty')}>
             {t('customers.emptyText')}
@@ -166,10 +190,9 @@ export function CustomersScreen() {
       ) : (
         <Panel className="overflow-hidden">
           <ul className="divide-y divide-glass-border">
-            {data!.customers.map((c, i) => {
-              const s = stats.get(c.id) ?? { devices: 0, spent: 0, last: null };
-              // shortcut: السيرفر بيرجّع 1000 صف بالكتير، فبعدها اللي مش في الرد "—" مش صفر. لو محل وصل لكده: صفحات
-              const debt = owed && (owed.get(c.id) ?? (owed.size < 1000 ? 0 : null));
+            {data.customers.map((c, i) => {
+              const s = data.stats.get(c.id) ?? NONE;
+              const debt = owed && (owed.get(c.id) ?? 0);
               return (
                 <motion.li key={c.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: Math.min(i, 15) * 0.015 }}>
                   <button type="button" onClick={() => navigate(`/customers/${c.id}`)} className={cn('grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 text-start text-sm transition-colors hover:bg-raised/50 sm:grid-cols-[minmax(0,1.4fr)_120px_80px_120px_110px]', seesOwed && 'lg:grid-cols-[minmax(0,1.4fr)_110px_48px_120px_120px_100px]')}>
@@ -197,6 +220,7 @@ export function CustomersScreen() {
               );
             })}
           </ul>
+          <MoreRows shown={data.customers.length} total={data.total} busy={loading} onMore={() => setLimit((n) => n + PAGE)} />
         </Panel>
       )}
     </div>

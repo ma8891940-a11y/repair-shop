@@ -7,12 +7,13 @@ import { useMe } from '../app/auth';
 import { useBranch } from '../app/branch';
 import { BranchTag } from '../app/BranchSwitcher';
 import { StaleNote } from '../ui/StaleNote';
-import { useLoad, must } from '../app/useLoad';
+import { useLoad } from '../app/useLoad';
 import { PageHeader, useLiveRefresh } from '../app/AppShell';
 import { supabase } from '../lib/supabase';
+import { allRows } from '../lib/allRows';
 import { buildSearchFilter } from '../lib/search';
 import { STATUSES, UNDER_REPAIR, isStatus, type DeviceStatus } from '../lib/status';
-import { isLate, onBranch } from '../lib/dashboard';
+import { isLate } from '../lib/dashboard';
 import { cairoDay, daysSince } from '../lib/dates';
 import type { DeviceListRow } from '../lib/types';
 import { useFormat } from '../i18n/format';
@@ -21,11 +22,14 @@ import { Panel } from '../ui/Panel';
 import { StatusBadge } from '../ui/StatusBadge';
 import { EmptyState, ErrorState, Skeleton } from '../ui/Feedback';
 import { Kbd } from '../ui/Kbd';
+import { MoreRows } from '../ui/MoreRows';
 import { cn } from '../ui/cn';
 import { ExportMenu } from '../app/exporting';
 import type { ExportTable } from '../lib/xlsx';
 
 const FILTERS = ['today', 'under_repair', 'late'] as const;
+
+const PAGE = 200;
 
 export function DevicesScreen() {
   const { t } = useTranslation();
@@ -47,27 +51,45 @@ export function DevicesScreen() {
     return () => clearTimeout(tm);
   }, [q]);
 
-  const { data, error, loading, reload, stale } = useLoad(async () => {
-    let query = supabase.from('devices_list').select('*').is('deleted_at', null).order('received_at', { ascending: false }).limit(500);
-    const cols = front ? ['order_no', 'imei', 'customer_name', 'customer_phone', 'model', 'brand'] : ['order_no', 'imei', 'model', 'brand'];
-    const sf = buildSearchFilter(debounced, cols);
-    if (sf) query = query.or(sf);
-    return must(await query) as DeviceListRow[];
-  }, [debounced, front], { cacheKey: debounced ? undefined : `devices:${profile.id}` });
-  useLiveRefresh(reload);
-
   const now = new Date();
   const br = useBranch();
-  // نفس قاعدة لوحة التحكم: الجهاز اللي في الطريق على الفرع المستلم بس (وكمان للموظف اللي ليه فرع واحد في محل بفروع)
+  // نفس قاعدة لوحة التحكم (onBranch): الجهاز اللي في الطريق على الفرع المستلم بس (وكمان للموظف اللي ليه فرع واحد في محل بفروع)
   const branch = br.all.length > 1 && br.view !== 'all' ? br.view : null;
-  const all = useMemo(() => (data ?? []).filter((d) => onBranch(d, branch)), [data, branch]);
+  const [limit, setLimit] = useState(PAGE);
+  // الأجهزة اللي جوه المحل كلها، واللي اتسلّمت بتكتر من غير حد فبتيجي على دفعات (الأحدث الأول) ومعاها عددها الحقيقي
+  const fetchDevices = async (max: number) => {
+    const part = (delivered: boolean) => {
+      return allRows<DeviceListRow>(
+        (a, b) => {
+          let query = supabase.from('devices_list').select('*', { count: 'exact' }).is('deleted_at', null);
+          query = delivered ? query.eq('status', 'delivered') : query.neq('status', 'delivered');
+          const sf = buildSearchFilter(debounced, front ? ['order_no', 'imei', 'customer_name', 'customer_phone', 'model', 'brand'] : ['order_no', 'imei', 'model', 'brand']);
+          if (sf) query = query.or(sf);
+          if (branch) query = query.or(`transfer_to.eq.${branch},and(transfer_to.is.null,branch_id.eq.${branch})`);
+          return query.order('received_at', { ascending: false }).order('id').range(a, b);
+        },
+        (r) => r.id,
+        delivered ? max : Infinity,
+      );
+    };
+    const [inShop, out] = await Promise.all([part(false), part(true)]);
+    return { branch, q: debounced, rows: [...inShop.rows, ...out.rows].sort((a, b) => b.received_at.localeCompare(a.received_at)), delivered: out.total };
+  };
+  const { data: loaded, error, loading, reload, stale } = useLoad(() => fetchDevices(limit), [debounced, front, branch, limit], { cacheKey: debounced ? undefined : `devices:v2:${profile.id}:${branch ?? 'all'}` });
+  useLiveRefresh(reload);
+  // نتيجة بحث أو فرع فات ما تظهرش كأنها الجديدة
+  const data = loaded?.branch === branch && loaded.q === debounced ? loaded : undefined;
+
+  const all = useMemo(() => data?.rows ?? [], [data]);
   const counts = useMemo(() => {
-    const c: Record<string, number> = { all: all.length };
+    const c: Record<string, number> = {};
     for (const s of STATUSES) c[s] = 0;
     for (const d of all) c[d.status]++;
+    c.delivered = data?.delivered ?? 0;
+    c.all = STATUSES.reduce((a, s) => a + c[s], 0);
     return c;
-  }, [all]);
-  const rows = all.filter((d) => {
+  }, [all, data]);
+  const visible = (list: DeviceListRow[]) => list.filter((d) => {
     if (isStatus(status) && d.status !== status) return false;
     if (filter === 'today' && cairoDay(d.received_at) !== cairoDay(now)) return false;
     if (filter === 'under_repair' && !UNDER_REPAIR.includes(d.status)) return false;
@@ -75,7 +97,14 @@ export function DevicesScreen() {
     return true;
   });
 
-  useEffect(() => setActive(0), [status, filter, debounced]);
+  const matched = visible(all);
+  const rows = matched.slice(0, limit);
+  const total = filter ? matched.length : status ? counts[status] ?? matched.length : counts.all;
+
+  useEffect(() => {
+    setActive(0);
+    setLimit(PAGE);
+  }, [status, filter, debounced, branch]);
 
   const setParam = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -101,8 +130,8 @@ export function DevicesScreen() {
 
   const hasFilters = Boolean(status || filter || debounced);
 
-  // التصدير: نفس الصفوف اللي ظاهرة (بالبحث والفلتر والترتيب)، ونفس الأعمدة. الفني من غير بيانات العميل
-  const exportTable = (): ExportTable => ({
+  // التصدير: كل الصفوف بالبحث والفلتر والترتيب (مش اللي اتعرض منها بس)، ونفس الأعمدة. الفني من غير بيانات العميل
+  const exportTable = async (): Promise<ExportTable> => ({
     title: t('devices.title'),
     meta: [
       isStatus(status) ? t('export.filter', { v: t(`status.${status}`) }) : '',
@@ -118,7 +147,7 @@ export function DevicesScreen() {
       { header: t('devices.cols.received'), type: 'datetime' as const },
       { header: t('devices.cols.age'), type: 'int' as const },
     ],
-    rows: rows.map((d) => [d.order_no, ...(front ? [d.customer_name, d.customer_phone] : []), `${d.brand} ${d.model}`, d.imei, t(`status.${d.status}`), d.received_at, daysSince(d.received_at, now)]),
+    rows: (rows.length < total ? visible((await fetchDevices(Infinity)).rows) : rows).map((d) => [d.order_no, ...(front ? [d.customer_name, d.customer_phone] : []), `${d.brand} ${d.model}`, d.imei, t(`status.${d.status}`), d.received_at, daysSince(d.received_at, now)]),
   });
 
   return (
@@ -208,7 +237,7 @@ export function DevicesScreen() {
         <Panel>
           <ErrorState message={error} onRetry={reload} />
         </Panel>
-      ) : loading ? (
+      ) : loading && !data ? (
         <Panel className="flex flex-col gap-2 p-3">
           {[0, 1, 2, 3, 4, 5].map((k) => (
             <Skeleton key={k} className="h-11 w-full rounded-md" />
@@ -239,7 +268,7 @@ export function DevicesScreen() {
       ) : (
         <>
           <div className="mb-2 flex items-center justify-between px-1 text-xs text-fg-3">
-            <span>{t('devices.count', { n: f.number(rows.length) })}</span>
+            <span>{t('devices.count', { n: f.number(total) })}</span>
             <span className="hidden items-center gap-1 md:flex">
               <Kbd>↑</Kbd>
               <Kbd>↓</Kbd>
@@ -329,6 +358,7 @@ export function DevicesScreen() {
               </li>
             ))}
           </ul>
+          <MoreRows shown={rows.length} total={total} busy={loading} onMore={() => setLimit((n) => n + PAGE)} />
         </>
       )}
     </div>

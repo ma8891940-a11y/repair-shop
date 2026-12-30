@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Copy, Globe, Share2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { allRows } from '../../lib/allRows';
 import { errorMessage } from '../../lib/errors';
 import { appBase } from '../../lib/publicUrl';
 import { useMe } from '../../app/auth';
@@ -33,10 +34,10 @@ export function CatalogTab() {
     const [s, items, flags, brs] = await Promise.all([
       supabase.from('shops').select('catalog_token').eq('id', shop.id).maybeSingle(),
       rpc('items_stock') as Promise<StockRow[]>,
-      supabase.from('items').select('id, in_catalog').is('deleted_at', null),
+      allRows<{ id: string; in_catalog: boolean }>((a, z) => supabase.from('items').select('id, in_catalog', { count: 'exact' }).is('deleted_at', null).order('id').range(a, z), (r) => r.id),
       supabase.from('branches').select('id, catalog_token').is('deleted_at', null),
     ]);
-    const on = new Map(((flags.data ?? []) as { id: string; in_catalog: boolean }[]).map((x) => [x.id, x.in_catalog]));
+    const on = new Map(flags.rows.map((x) => [x.id, x.in_catalog]));
     return {
       token: (s.data as { catalog_token: string | null } | null)?.catalog_token ?? null,
       branches: new Map(((brs.data ?? []) as { id: string; catalog_token: string | null }[]).map((b) => [b.id, b.catalog_token])),

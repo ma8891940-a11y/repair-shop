@@ -7,7 +7,6 @@ import { must } from './useLoad';
 import { rpc, type DayCash, type Position } from './ledgerApi';
 import { supabase } from '../lib/supabase';
 import { cairoDay, cairoDayEnd, cairoDayStart } from '../lib/dates';
-import { onBranch, type DashboardDevice } from '../lib/dashboard';
 import { daySummaryText, readExtras, waShareUrl } from '../lib/extras';
 import { errorMessage } from '../lib/errors';
 import { useFormat } from '../i18n/format';
@@ -34,13 +33,15 @@ export function DaySummaryButton() {
       const from = cairoDayStart(day).toISOString();
       const to = cairoDayEnd(day).toISOString();
       // B: الفرع المختار بس، بنفس قاعدة كروت لوحة التحكم (كل الفروع = عدد القاعدة نفسها)
-      // shortcut: القاعدة بترجّع 1000 صف بالكتير، فلو المحل كله فيه أكتر من 1000 جاهز رقم الفرع يقل. ساعتها نحمّل على دفعات
-      const count = async (q: PromiseLike<{ data: Pick<DashboardDevice, 'branch_id' | 'transfer_to'>[] | null; count: number | null; error: unknown }>) => {
+      const count = async (q: PromiseLike<{ count: number | null; error: unknown }>) => {
         const r = await q;
-        const rows = must(r);
-        return br.filter ? rows.filter((d) => onBranch(d, br.filter)).length : (r.count ?? 0);
+        must({ data: null, error: r.error });
+        return r.count ?? 0;
       };
-      const devices = () => supabase.from('devices').select('branch_id, transfer_to', { count: 'exact' }).is('deleted_at', null);
+      const devices = () => {
+        const q = supabase.from('devices').select('id', { count: 'exact', head: true }).is('deleted_at', null);
+        return br.filter ? q.or(`transfer_to.eq.${br.filter},and(transfer_to.is.null,branch_id.eq.${br.filter})`) : q;
+      };
       const [p, cash, received, ready] = await Promise.all([
         rpc<Position>('financial_position', { p_from: from, p_to: to, p_branch: br.filter }),
         rpc<DayCash>('day_cash_report', { p_from: from, p_to: to, p_branch: br.filter }),

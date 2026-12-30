@@ -6,6 +6,7 @@ import { useBranch, type Branch } from '../../app/branch';
 import { opId, rpc } from '../../app/ledgerApi';
 import { useLoad } from '../../app/useLoad';
 import { supabase } from '../../lib/supabase';
+import { allRows } from '../../lib/allRows';
 import { errorMessage } from '../../lib/errors';
 import { Panel, PanelHeader } from '../../ui/Panel';
 import { Button } from '../../ui/Button';
@@ -29,10 +30,10 @@ export function BranchesTab() {
   const stats = useLoad(async () => {
     const [cb, dv] = await Promise.all([
       supabase.from('accounts').select('branch_id').eq('kind', 'cash').eq('active', true).is('deleted_at', null),
-      supabase.from('devices').select('branch_id').is('deleted_at', null).not('status', 'in', '(delivered,unrepairable)'),
+      allRows<{ id: string; branch_id: string | null }>((a, z) => supabase.from('devices').select('id, branch_id', { count: 'exact' }).is('deleted_at', null).not('status', 'in', '(delivered,unrepairable)').order('id').range(a, z), (r) => r.id),
     ]);
     const count = (rows: { branch_id: string | null }[] | null) => (rows ?? []).reduce<Record<string, number>>((a, r) => ((a[r.branch_id ?? ''] = (a[r.branch_id ?? ''] ?? 0) + 1), a), {});
-    return { cb: count(cb.data), dv: count(dv.data) };
+    return { cb: count(cb.data), dv: count(dv.rows) };
   }, [b.all.length]);
 
   async function setKind(x: Branch, kind: string) {

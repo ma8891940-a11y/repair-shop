@@ -6,10 +6,11 @@ import { useMe } from '../../app/auth';
 import { useBranch } from '../../app/branch';
 import { useCanCorrect } from '../../app/correct';
 import { usePerms } from '../../app/perms';
-import { useLoad, must } from '../../app/useLoad';
+import { useLoad } from '../../app/useLoad';
 import { loadCashboxes, opId, rpc, useAccountName } from '../../app/ledgerApi';
 import { ExportMenu } from '../../app/exporting';
 import { supabase } from '../../lib/supabase';
+import { allRows } from '../../lib/allRows';
 import { parsePounds } from '../../lib/money';
 import { errorMessage } from '../../lib/errors';
 import { chequeUrgency, type ChequeStatus } from '../../lib/cheques';
@@ -222,8 +223,8 @@ function AddDialog({ dir, onClose, onDone }: { dir: 'in' | 'out'; onClose: () =>
   const parties = useLoad(
     async () =>
       dir === 'in'
-        ? (must(await supabase.from('customers').select('id, name, phone').is('deleted_at', null).order('name').limit(1000)) as { id: string; name: string; phone?: string }[])
-        : (must(await supabase.from('suppliers').select('id, name').is('deleted_at', null).order('name').limit(1000)) as { id: string; name: string }[]),
+        ? (await allRows<{ id: string; name: string; phone?: string }>((a, z) => supabase.from('customers').select('id, name, phone', { count: 'exact' }).is('deleted_at', null).order('name').order('id').range(a, z), (r) => r.id)).rows
+        : (await allRows<{ id: string; name: string; phone?: string }>((a, z) => supabase.from('suppliers').select('id, name', { count: 'exact' }).is('deleted_at', null).order('name').order('id').range(a, z), (r) => r.id)).rows,
     [dir],
   );
   const [party, setParty] = useState('');

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../lib/supabase';
+import { allRows, byIds } from '../lib/allRows';
 import { overdueReady } from '../lib/customers';
 import { onBranch } from '../lib/dashboard';
 import type { DeviceStatus } from '../lib/status';
@@ -34,15 +35,16 @@ export function FollowUpPanel({ branch, branchReady }: { branch: string | null; 
   const location = useLocation();
   const [target, setTarget] = useState<MessageTarget | null>(null);
   const { data, error, loading, reload } = useLoad(async () => {
-    const rows = must(await supabase.from('devices_list').select('id, order_no, brand, model, status, customer_id, customer_name, customer_phone, final_cost, branch_id, transfer_to').eq('status', 'ready').is('deleted_at', null).limit(1000)) as Row[];
-    if (!rows.length) return { rows, events: [], tokens: new Map<string, string>() };
+    const { rows } = await allRows<Row>(
+      (a, b) => supabase.from('devices_list').select('id, order_no, brand, model, status, customer_id, customer_name, customer_phone, final_cost, branch_id, transfer_to', { count: 'exact' }).eq('status', 'ready').is('deleted_at', null).order('id').range(a, b),
+      (r) => r.id,
+    );
     const ids = rows.map((r) => r.id);
-    const [ev, tk] = await Promise.all([
-      supabase.from('status_log').select('device_id, new_status, created_at').in('device_id', ids).eq('new_status', 'ready'),
-      supabase.from('devices').select('id, tracking_token').in('id', ids),
+    const [events, tk] = await Promise.all([
+      byIds(ids, async (part) => must(await supabase.from('status_log').select('device_id, new_status, created_at').in('device_id', part).eq('new_status', 'ready')) as { device_id: string; new_status: string; created_at: string }[]),
+      byIds(ids, async (part) => must(await supabase.from('devices').select('id, tracking_token').in('id', part)) as { id: string; tracking_token: string }[]),
     ]);
-    const tokens = new Map((must(tk) as { id: string; tracking_token: string }[]).map((x) => [x.id, x.tracking_token]));
-    return { rows, events: must(ev) as { device_id: string; new_status: string; created_at: string }[], tokens };
+    return { rows, events, tokens: new Map(tk.map((x) => [x.id, x.tracking_token])) };
   }, []);
   useLiveRefresh(reload);
   const list = useMemo(() => (data ? overdueReady(data.rows.filter((d) => onBranch(d, branch)), data.events, new Date()) : []), [data, branch]);

@@ -3,12 +3,13 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { AlertTriangle, Barcode as BarcodeIcon, Camera, FileUp, MessageCircle, PackageMinus, PackagePlus, Plus, Printer, RotateCcw, ScanBarcode, Search, ShoppingCart, Trash2, Truck, Undo2 } from 'lucide-react';
 import { PageHeader, useLiveRefresh } from '../../app/AppShell';
-import { useLoad, must } from '../../app/useLoad';
+import { useLoad } from '../../app/useLoad';
 import { useMe } from '../../app/auth';
 import { useBranch } from '../../app/branch';
 import { BranchStock } from '../../app/finance/BranchStock';
 import { loadCashboxes, opId, rpc, useAccountName, type Cashbox, type StockRow } from '../../app/ledgerApi';
 import { supabase } from '../../lib/supabase';
+import { allRows } from '../../lib/allRows';
 import { parsePounds } from '../../lib/money';
 import { toLatinDigits } from '../../lib/digits';
 import { waLink } from '../../lib/messages';
@@ -104,7 +105,7 @@ export function InventoryScreen() {
   const { data, error, loading, reload } = useLoad(async () => {
     // B: الفرع الشغال، أو كل الفروع لو العرض "كل الفروع"
     const items = await rpc<StockRow[]>('items_stock', br.view === 'all' && br.multi ? { p_all: true } : {});
-    const suppliers = canSup ? (must(await supabase.from('suppliers').select('id, name, phone').is('deleted_at', null).order('name')) as Supplier[]) : [];
+    const suppliers = canSup ? (await allRows<Supplier>((a, z) => supabase.from('suppliers').select('id, name, phone', { count: 'exact' }).is('deleted_at', null).order('name').order('id').range(a, z), (r) => r.id)).rows : [];
     const bal = canSup && grant('finance') ? await rpc<{ party_id: string; balance: number }[]>('party_balances', { p_kind: 'suppliers' }) : [];
     return { items: items.map((i) => ({ ...i, qty: Number(i.qty), avg_cost: i.avg_cost == null ? null : Number(i.avg_cost), value: i.value == null ? null : Number(i.value), unsettled: Number(i.unsettled ?? 0) })), suppliers, bal: new Map(bal.map((b) => [b.party_id, Number(b.balance)])) };
     // البند 14: آخر نسخة بتتحفظ على الجهاز، فالمخزون والبيع بيفتحوا من غير نت

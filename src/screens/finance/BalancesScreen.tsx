@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ArrowLeft, MessageCircle } from 'lucide-react';
 import { WhatsAppDialog, type MessageTarget } from '../../app/messaging';
 import { supabase } from '../../lib/supabase';
+import { byIds } from '../../lib/allRows';
 import { balanceKinds, type BalKind } from '../../lib/ledger';
 import { daysSince } from '../../lib/dates';
 import { PageHeader, useLiveRefresh } from '../../app/AppShell';
@@ -63,7 +64,7 @@ export function BalancesScreen() {
         .sort((a, b) => b.balance - a.balance || b.credit - a.credit || b.deposits - a.deposits);
     }
     const ids = rows.filter((r) => r.party_type === 'customer').map((r) => r.party_id);
-    const people = ids.length ? must(await supabase.from('customers').select('id, name, phone').in('id', ids)) as { id: string; name: string; phone: string }[] : [];
+    const people = await byIds(ids, async (part) => must(await supabase.from('customers').select('id, name, phone').in('id', part)) as { id: string; name: string; phone: string }[]);
     const names = new Map(people.map((p) => [p.id, p.name]));
     return { rows: rows.map((r) => (r.name || r.party_type !== 'customer' ? r : { ...r, name: names.get(r.party_id) ?? null })), phones: new Map(people.map((p) => [p.id, p.phone])) };
   }, [kind, br.working?.id]);
