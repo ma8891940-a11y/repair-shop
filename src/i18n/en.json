@@ -2225,7 +2225,7 @@
         "Then open the app again."
       ]
     },
-    "insideNote": "Inside the app (after sign-in) the background is still by design, for performance. That’s not a fault. Motion runs on the splash, sign-in, registration and customer tracking screens; the status above is about those.",
+    "insideNote": "Inside the app (after sign-in) there is no animated background by design, to keep screens calm. That’s not a fault. Motion runs on the splash, sign-in, registration and customer tracking screens; the status above is about those.",
     "openDiag": "Motion diagnostics"
   },
   "marketingDue": {
@@ -2248,9 +2248,8 @@
     "reasons": {
       "reduced": "Windows asks to reduce motion",
       "auto": "Frozen because of slowness",
-      "inside": "Inside the app: still by design for performance. Motion runs on the splash and sign-in screens",
-      "hidden": "Tab hidden",
-      "print": "Print page"
+      "inside": "Inside the app: no animated background by design, to keep screens calm. Motion runs on the splash and sign-in screens",
+      "hidden": "Tab hidden"
     },
     "guards": {
       "waiting": "Waiting for loading to finish",

@@ -128,7 +128,7 @@ export const SelectMenu = forwardRef<HTMLSelectElement, SelectMenuProps>(functio
             });
           }}
           aria-label={rest['aria-label'] ?? sel.current?.labels?.[0]?.textContent ?? undefined}
-          className="select-menu z-[70] max-h-[min(60dvh,var(--radix-dropdown-menu-content-available-height))] min-w-[var(--radix-dropdown-menu-trigger-width)] max-w-[92vw] overflow-y-auto rounded-md border border-line-strong bg-overlay p-1 text-fg shadow-2"
+          className="select-menu z-[70] max-h-[min(60dvh,var(--radix-dropdown-menu-content-available-height))] min-w-[var(--radix-dropdown-menu-trigger-width)] max-w-[92vw] overflow-y-auto rounded-control border border-line-strong bg-overlay p-1 text-fg shadow-2"
           data-testid={rest['data-testid' as keyof typeof rest] ? `${String(rest['data-testid' as keyof typeof rest])}-menu` : 'select-menu'}
         >
           {searchable && (
@@ -152,7 +152,7 @@ export const SelectMenu = forwardRef<HTMLSelectElement, SelectMenuProps>(functio
               }}
               placeholder={t('nav.search')}
               aria-label={t('nav.search')}
-              className="mb-1 h-11 w-full rounded-sm border border-line bg-sunken px-2.5 text-base text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none sm:h-9"
+              className="mb-1 h-11 w-full rounded-control border border-line-strong bg-surface px-3 text-base text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none focus:shadow-[0_0_0_2px_var(--accent)]"
             />
           )}
           <Menu.RadioGroup value={sel.current?.value ?? ''} onValueChange={pick}>

@@ -100,7 +100,7 @@ export function CommandPalette({ open, onOpenChange, commands, onOpenDevice, sho
         {open && (
           <RD.Portal forceMount>
             <RD.Overlay asChild forceMount>
-              <motion.div className="fixed inset-0 z-50 bg-[rgb(4_8_10/0.5)] backdrop-blur-[3px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} />
+              <motion.div className="fixed inset-0 z-50 bg-[var(--scrim)]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }} />
             </RD.Overlay>
             <RD.Content asChild forceMount aria-describedby={undefined}>
               <motion.div
@@ -109,7 +109,7 @@ export function CommandPalette({ open, onOpenChange, commands, onOpenDevice, sho
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -8, scale: 0.98 }}
                 transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
-                className="glass-strong fixed left-1/2 top-[12vh] z-50 w-[min(94vw,620px)] -translate-x-1/2 overflow-hidden rounded-xl focus:outline-none"
+                className="glass-strong fixed left-1/2 top-[12vh] z-50 w-[min(94vw,620px)] -translate-x-1/2 overflow-hidden rounded-card focus:outline-none"
                 onKeyDown={(e) => {
                   if (e.key === 'ArrowDown') {
                     e.preventDefault();
