@@ -24,7 +24,7 @@ cd repair-shop
 ```bash
 npm install
 ```
-> لو الكود عندك من قبل: ادخل الفولدر واكتب `git checkout main` وبعدها `git pull`. **الفرع الوحيد للشغل هو `main`.**
+> لو الكود عندك من قبل: ادخل الفولدر واكتب `git checkout main` وبعدها `git pull`. `main` هو النسخة اللي على الموقع، والشغل الجديد على `next`.
 
 ### 2) اعمل مشروع Supabase جديد وجهّز قاعدة البيانات
 1. ادخل https://supabase.com/dashboard ← **New project** (أي اسم، واحفظ كلمة سر قاعدة البيانات عندك).
@@ -56,7 +56,7 @@ npm install
 - **رابط المشروع (Project URL):** شكله `https://xxxx.supabase.co`. هتلاقيه لما تدوس زرار **Connect** اللي فوق في لوحة Supabase.
 - **المفتاح العام:** من **Project Settings ← API Keys**. واحد من الاتنين، والاتنين شغالين:
   - **Publishable key**: بيبدأ بـ `sb_publishable_`. لو مش ظاهر، دوس **Create new API Keys**.
-  - أو **anon public**: من تبويب **Legacy API Keys**، وبيبدأ بـ `eyJ`. (Supabase بيقول إن المفاتيح القديمة دي هتتلغي آخر 2026، فالأحسن الـ Publishable.)
+  - أو **anon public**: من تبويب **Legacy API Keys**، وبيبدأ بـ `eyJ`. (Supabase بيقول إن المفاتيح القديمة دي هتتلغي أول 2027، فالأحسن الـ Publishable.)
 - **ممنوع** تاخد أي مفتاح اسمه **secret** أو **service_role**.
 
 في PowerShell:
@@ -222,8 +222,8 @@ npm run preview
 ---
 
 ## النقل لمشروع Supabase جديد
-1. اعمل مشروع جديد وكرّر الخطوة 2 (أجزاء `supabase/upgrade` بالترتيب، وإعداد الـ URL). الـ `seed_demo.sql` اختياري، والـ SMTP والقالب لو عايزهم.
-2. غيّر القيمتين في `.env.local` للمشروع الجديد، واقفل `npm run dev` (Ctrl+C) وشغّله تاني.
+1. اعمل مشروع جديد وكرّر الخطوة 2 (أجزاء `supabase/upgrade` بالترتيب، وإعداد الـ URL). **من غير `seed_demo.sql`**، ومعاها الـ SMTP والقالب. القايمة الكاملة في `docs/NEW_DATABASE.md`.
+2. غيّر القيمتين في `.env.local` للمشروع الجديد (المفتاح اللي بيبدأ بـ `sb_publishable_`، مش المفتاح القديم `eyJ`)، واقفل `npm run dev` (Ctrl+C) وشغّله تاني.
 3. البيانات القديمة ما بتتنقلش لوحدها: خد نسخة احتياطية قبل النقل، واسترجعها في المشروع الجديد بالخطوات اللي في قسم "استرجاع نسخة احتياطية" تحت.
 
 ## استرجاع نسخة احتياطية
