@@ -97,5 +97,21 @@ test('الإعدادات ← المظهر: الأربع أشكال بتتختا�
     await open();
     await expect(pick.getByRole('radio', { name })).toHaveAttribute('aria-checked', 'true');
   }
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+  // العنوان والاختيارات مش فوق بعض، وكل اسم سطر واحد، على أصغر موبايل بالعربي والإنجليزي
+  await page.setViewportSize({ width: 360, height: 800 });
+  for (const lang of ['ar', 'en']) {
+    await page.evaluate((l) => localStorage.setItem('lang', l), lang);
+    await page.reload();
+    await page.getByRole('tab', { name: lang === 'ar' ? 'المظهر' : 'Appearance' }).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', lang);
+    const bad = await page.getByRole('radiogroup').first().evaluate((g) => {
+      const seg = g.getBoundingClientRect();
+      const r = document.createRange();
+      r.selectNodeContents(g.previousElementSibling!);
+      const hit = [...r.getClientRects()].some((x) => x.left < seg.right && x.right > seg.left && x.top < seg.bottom && x.bottom > seg.top);
+      const wrapped = [...g.querySelectorAll('[role=radio]')].filter((b) => b.scrollWidth > b.clientWidth + 1 || (b.lastElementChild as HTMLElement).offsetHeight > 26).map((b) => b.textContent);
+      return { hit, wrapped, out: seg.left < 0 || seg.right > innerWidth };
+    });
+    expect(bad, lang).toEqual({ hit: false, wrapped: [], out: false });
+  }
 });
