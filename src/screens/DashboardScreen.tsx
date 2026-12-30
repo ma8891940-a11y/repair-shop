@@ -373,7 +373,7 @@ function DeviceList({ index, title, rows, loading, showCustomer, empty, danger, 
             <motion.li key={d.id} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.04 * i, duration: 0.2 }}>
               <Link to={`/devices/${d.id}`} state={{ bg: location }} className="block rounded-md">
                 <motion.div layoutId={`device-card-${d.id}`} className="lift flex items-center gap-3 rounded-md border border-glass-border bg-sunken/40 px-3 py-2.5" transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}>
-                  <motion.span layoutId={`device-order-${d.id}`} className="num w-[86px] shrink-0 text-sm text-fg" dir="ltr">
+                  <motion.span layoutId={`device-order-${d.id}`} className="num min-w-[86px] whitespace-nowrap shrink-0 text-sm text-fg" dir="ltr">
                     {d.order_no}
                   </motion.span>
                   <span className="min-w-0 flex-1 truncate text-sm">

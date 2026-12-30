@@ -39,22 +39,22 @@
   --font-sans: 'Almarai', 'Segoe UI', Tahoma, system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
 
-  --text-2xs: 0.6875rem;
-  --text-2xs--line-height: 1rem;
-  --text-xs: 0.75rem;
-  --text-xs--line-height: 1.1rem;
-  --text-sm: 0.8125rem;
-  --text-sm--line-height: 1.25rem;
-  --text-base: 0.875rem;
-  --text-base--line-height: 1.4rem;
-  --text-md: 1rem;
-  --text-md--line-height: 1.55rem;
+  --text-2xs: 0.8125rem;
+  --text-2xs--line-height: 1.2rem;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.4rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.55rem;
+  --text-md: 1.0625rem;
+  --text-md--line-height: 1.6rem;
   --text-lg: 1.25rem;
   --text-lg--line-height: 1.8rem;
-  --text-xl: 1.625rem;
-  --text-xl--line-height: 2.2rem;
-  --text-2xl: 2.25rem;
-  --text-2xl--line-height: 2.6rem;
+  --text-xl: 1.75rem;
+  --text-xl--line-height: 2.3rem;
+  --text-2xl: 2.5rem;
+  --text-2xl--line-height: 2.9rem;
   --text-3xl: 3rem;
   --text-3xl--line-height: 3.2rem;
 
@@ -89,6 +89,14 @@
   @keyframes ping-soft {
     0% { transform: scale(1); opacity: 0.6; }
     80%, 100% { transform: scale(2.4); opacity: 0; }
+  }
+}
+
+/* الموبايل: العنوان 22 بدل 28 (docs/DESIGN.md) */
+@media (max-width: 639.98px) {
+  :root {
+    --text-xl: 1.375rem;
+    --text-xl--line-height: 1.9rem;
   }
 }
 

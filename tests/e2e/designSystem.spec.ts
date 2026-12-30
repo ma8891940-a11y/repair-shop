@@ -22,6 +22,14 @@ test('المكونات: اللمس 44 على الموبايل، وحد الخا�
   const phone = page.locator('#intake-phone');
   await expect(phone).toBeVisible();
   expect(await small(page, mobile ? 44 : 36)).toEqual([]);
+  // أصغر كلام 13، وعنوان الشاشة 28 على الكمبيوتر و22 على الموبايل
+  const tiny = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('main *')]
+      .filter((e) => e.getClientRects().length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()) && parseFloat(getComputedStyle(e).fontSize) < 13)
+      .map((e) => `${e.textContent!.trim().slice(0, 30)} ${getComputedStyle(e).fontSize}`),
+  );
+  expect(tiny).toEqual([]);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-size', mobile ? '22px' : '28px');
   const css = (name: string) => page.evaluate((n) => {
     const x = document.createElement('i');
     x.style.color = `var(${n})`;
