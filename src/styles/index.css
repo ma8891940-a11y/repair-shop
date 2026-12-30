@@ -117,6 +117,8 @@
     font-size: var(--text-base);
     line-height: var(--text-base--line-height);
   }
+  /* الشبكة اللي مالهاش أعمدة مكتوبة عمودها ما يكبرش عن مكانها (من غيرها اسم طويل بيوسّع الصفحة كلها على الموبايل) */
+  .grid { grid-auto-columns: minmax(0, 1fr); }
   /* الورق المطبوع (كل <article> ومعاينة الهوية): مقاسه ثابت، ومش مربوط بمقاس كلام الشاشات */
   article, .paper {
     line-height: 1.4rem;

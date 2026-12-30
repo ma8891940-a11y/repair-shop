@@ -110,3 +110,26 @@ test('المقاسات: المبلغ والحالة كاملين على 360، و
     expect.soft(num, `رقم الطلب جوه الكارت على ${width}`).toBeLessThan(-8);
   }
 });
+
+// شبكة من غير أعمدة كانت بتكبر على قد أطول كلمة، فالصفحة تبقى أعرض من الموبايل والزراير تهرب
+test('اسم عميل طويل ما يوسّعش الصفحة: الاستلام والوضع المالي على 360 و412', async ({ page }, info) => {
+  const LONG = 'عبدالرحمن محمد عبدالعزيز السيد أبوالمعاطي الشرقاوي الكبير';
+  await prefs(page, info);
+  await registerShop(page, uniq('long'));
+  await page.route('**/rest/v1/rpc/financial_position*', async (route) => {
+    const res = await route.fetch();
+    await route.fulfill({ response: res, json: { ...(await res.json()), top_customers: [{ id: '00000000-0000-4000-8000-000000000001', name: LONG, balance: 1234567850 }] } });
+  });
+  for (const width of [360, 412]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/#/intake');
+    await page.reload();
+    await page.locator('#intake-phone').fill('01012345679');
+    await page.getByLabel('اسم العميل').fill(LONG);
+    await expect(page.locator('aside dd', { hasText: LONG })).toBeVisible();
+    expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), `الاستلام على ${width}`).toBeLessThanOrEqual(width);
+    await page.goto('/#/finance');
+    await expect(page.getByText(LONG)).toBeVisible();
+    expect.soft(await page.evaluate(() => document.documentElement.scrollWidth), `الوضع المالي على ${width}`).toBeLessThanOrEqual(width);
+  }
+});
