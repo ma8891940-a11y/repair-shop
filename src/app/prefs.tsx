@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import i18n, { type Lang } from '../i18n';
+import { DEFAULT_THEME, nextTheme, savedTheme, THEME_BG, type Theme } from '../lib/themes';
 import { LOGO_ANIMS, type LogoAnim } from '../ui/LogoIntro';
 
 /** شكل الحركة الافتراضي لحد ما صاحب المشروع يختار (نفس القيمة في index.html) */
 export const DEFAULT_LOGO_ANIM: LogoAnim = 'draw';
 
-export type Theme = 'dark' | 'light';
+export type { Theme };
 
 function read<T extends string>(key: string, allowed: readonly T[], fallback: T): T {
   try {
@@ -74,7 +75,13 @@ function useReducedMotionLive(): boolean {
 }
 
 export function PrefsProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(() => read('theme', ['dark', 'light'] as const, 'dark'));
+  const [theme, setThemeState] = useState<Theme>(() => {
+    try {
+      return savedTheme(localStorage.getItem('theme'));
+    } catch {
+      return DEFAULT_THEME;
+    }
+  });
   const [effects, setEffectsState] = useState<boolean>(() => read('effects', ['1', '0'] as const, '0') === '1');
   const [lang, setLangState] = useState<Lang>(() => (i18n.language === 'en' ? 'en' : 'ar'));
   const [logoAnim, setLogoAnimState] = useState<LogoAnim>(() => read('logo-anim', LOGO_ANIMS, DEFAULT_LOGO_ANIM));
@@ -82,8 +89,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0b0f12' : '#eef3f9');
-    write('theme', theme);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_BG[theme]);
   }, [theme]);
 
   useEffect(() => {
@@ -96,8 +102,12 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     void i18n.changeLanguage(lang);
   }, [lang]);
 
-  const setTheme = useCallback((t: Theme) => setThemeState(t), []);
-  const toggleTheme = useCallback(() => setThemeState((t) => (t === 'dark' ? 'light' : 'dark')), []);
+  // بيتحفظ لما المستخدم يختار بس: جهاز ما اختارش حاجة بيفضل ماشي مع الافتراضي
+  const setTheme = useCallback((t: Theme) => {
+    setThemeState(t);
+    write('theme', t);
+  }, []);
+  const toggleTheme = useCallback(() => setTheme(nextTheme(theme)), [setTheme, theme]);
   const setEffects = useCallback((v: boolean) => setEffectsState(v), []);
   const setLang = useCallback((l: Lang) => setLangState(l), []);
   const setLogoAnim = useCallback((a: LogoAnim) => {
