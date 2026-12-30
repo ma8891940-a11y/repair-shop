@@ -47,3 +47,6 @@ create function vault.update_secret(secret_id uuid, new_secret text default null
 $$;
 create view vault.decrypted_secrets as select id, name, description, secret, substr(secret, 5) as decrypted_secret from vault.secrets;
 revoke all on schema vault from public;
+
+-- التحديث اللحظي (Realtime): الملفات بتضيف جداولها لو الـ publication موجودة، زي Supabase
+create publication supabase_realtime;

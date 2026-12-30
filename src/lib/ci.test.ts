@@ -33,6 +33,16 @@ describe('quality.yml', () => {
     expect(job('e2e').match(/^ {4}if: .*$/gm)).toEqual(["    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}"]);
     expect(job('changes')).toContain('docs_only="$(git diff --no-renames --name-only HEAD^1 HEAD | node scripts/docs-only.mjs)"');
   });
+  it('e2e بإعدادات مشروع Supabase الجديد: مفتاح publishable، ومن غير فتح تلقائي للجداول، والقاعدة مطابقة للملفات', () => {
+    expect(job('e2e')).toContain('^PUBLISHABLE_KEY=');
+    expect(job('e2e')).toContain('"$key" == sb_publishable_*');
+    expect(job('e2e')).toContain('-f supabase/check_database.sql');
+    expect(yml).not.toMatch(/\^ANON_KEY=/);
+    expect(readFileSync(join(__dirname, '../../supabase/config.toml'), 'utf8')).toMatch(/^auto_expose_new_tables = false\r?$/m);
+  });
+  it('مفاتيح push:keys ما بتوصلش للوج: أسماء بس', () => {
+    expect(job('windows').match(/^.*push:keys.*$/gm)).toEqual([expect.stringContaining('- name:'), expect.stringContaining('$names = npm run --silent push:keys | Select-String'), expect.stringContaining('throw')]);
+  });
   it('مفيش خطوة فشلها بيتبلع، وchecks وdb وwindows ما بيتخطوش غير في التشغيل اليدوي لملفات معيّنة', () => {
     expect(yml).not.toContain('continue-on-error');
     for (const j of ['checks', 'db', 'windows']) expect(job(j).match(/^ {4}if: .*$/gm), j).toEqual(['    if: ${{ !inputs.specs }}']);

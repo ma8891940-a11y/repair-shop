@@ -115,7 +115,9 @@ jobs:
           Remove-Item supabase/setup_all.sql, supabase/upgrade_existing.sql, supabase/functions/push/texts.ts
           npm run --silent db:setup-file
           if ($LASTEXITCODE -ne 0) { throw 'db:setup-file' }
+          Remove-Item supabase/functions/push/texts.ts
           node scripts/build-push-texts.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'build-push-texts' }
           git diff --exit-code --stat
           if ($LASTEXITCODE -ne 0) { throw 'files differ' }
 
