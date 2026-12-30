@@ -176,8 +176,9 @@ export function StickerDesigner({ current, branch, printer, onSaved }: { current
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" data-testid="sticker-designer">
       {/* الموبايل: المعاينة ثابتة تحت شريط البرنامج والحقول تحتها. الكمبيوتر: عمود لوحده جنب الحقول */}
       <div className="sticky top-14 z-10 -mx-4 flex min-w-0 flex-col items-center gap-2 border-b border-glass-border bg-raised px-4 py-2 lg:order-last lg:mx-0 lg:items-start lg:self-start lg:border-0 lg:bg-transparent lg:p-0 lg:top-[72px]" data-testid="tpl-preview-wrap">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="readout-label">{t('printers.previewReal', { w: plan.w, h: plan.h })}</span>
+        {/* الموبايل: سطر واحد (الكلام بيلف جوه مكانه)، عشان الجزء الثابت ما ياكلش مساحة الحقول */}
+        <div className="flex w-full items-center gap-2 lg:w-auto lg:flex-wrap">
+          <span className="readout-label min-w-0 flex-1 lg:flex-none">{t('printers.previewReal', { w: plan.w, h: plan.h })}</span>
           <div className="flex gap-1" role="group" aria-label={t('printers.drag.zoom')}>
             {[1, 2, 3].map((z) => (
               <Button key={z} size="sm" variant="ghost" className={cn('h-10 min-w-10', zoom === z && 'bg-accent-soft text-fg')} aria-pressed={zoom === z} onClick={() => setZoom(z)} data-testid={`tpl-zoom-${z}`}>
