@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from './auth';
 import { supabase } from '../lib/supabase';
 import { accentCss, accentVars } from '../lib/accent';
+import { DEFAULT_THEME, THEME_BG } from '../lib/themes';
 import defaultLogo from '../assets/app-logo.png';
 
 /**
@@ -94,7 +95,7 @@ export function AppBrandEffects() {
     for (const l of document.querySelectorAll<HTMLLinkElement>('link[rel="icon"]')) l.href = b.logo;
     // manifest للتثبيت باسم المحل ولوجوه (الأجهزة اللي البرنامج متثبّت عليها محتاجة تثبيت جديد عشان يظهروا)
     void iconsFrom(b.logo).then((icons) => {
-      const m = { name: b.name, short_name: b.name.slice(0, 12), start_url: './', display: 'standalone', dir: document.documentElement.dir || 'rtl', lang: document.documentElement.lang || 'ar', background_color: '#0b0f12', theme_color: '#0b0f12', icons };
+      const m = { name: b.name, short_name: b.name.slice(0, 12), start_url: './', display: 'standalone', dir: document.documentElement.dir || 'rtl', lang: document.documentElement.lang || 'ar', background_color: THEME_BG[DEFAULT_THEME], theme_color: THEME_BG[DEFAULT_THEME], icons };
       const url = URL.createObjectURL(new Blob([JSON.stringify(m)], { type: 'application/manifest+json' }));
       let link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
       if (!link) {
