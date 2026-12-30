@@ -10,7 +10,7 @@ import { addRows, newKey, removeBlankRows, removeRows } from '../../lib/gridRows
 import { PageHeader } from '../../app/AppShell';
 import { useMe } from '../../app/auth';
 import { useLoad, must } from '../../app/useLoad';
-import { loadCashboxes, opId, rpc, useAccountName, type StockRow } from '../../app/ledgerApi';
+import { loadAllCashboxes, opId, rpc, useAccountName, type StockRow } from '../../app/ledgerApi';
 import { supabase } from '../../lib/supabase';
 import { saveExtras } from '../../app/shopExtras';
 import { errorMessage } from '../../lib/errors';
@@ -354,7 +354,7 @@ function CashStep({ onSaved }: { onSaved: () => void }) {
   const f = useFormat();
   const toast = useToast();
   const accName = useAccountName();
-  const cbs = useLoad(loadCashboxes, []);
+  const cbs = useLoad(loadAllCashboxes, []);
   const [vals, setVals] = useState<Record<string, string>>({});
   const ids = useRef(new Map() as Map<string, string>).current;
   const [err, setErr] = useState<string | null>(null);

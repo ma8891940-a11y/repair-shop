@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { loadCashboxes, opId, rpc, useAccountName } from '../../app/ledgerApi';
+import { loadAllCashboxes, opId, rpc, useAccountName } from '../../app/ledgerApi';
 import { useLoad } from '../../app/useLoad';
 import { useFormat } from '../../i18n/format';
 import { toLatinDigits } from '../../lib/digits';
@@ -48,7 +48,7 @@ export function SaleReturnDialog({ modes, onOpenChange, onDone }: { modes: React
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [id, setId] = useState(opId);
-  const cbs = useLoad(loadCashboxes, []);
+  const cbs = useLoad(loadAllCashboxes, []);
   const boxes = (cbs.data ?? []).filter((c) => !sale || c.branch_id === sale.branch_id);
   const cashbox = way || (boxes[0]?.id ?? (sale?.has_customer ? 'account' : ''));
   const l = sale?.lines.find((x) => x.id === line);

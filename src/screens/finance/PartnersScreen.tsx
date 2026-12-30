@@ -6,7 +6,7 @@ import { PageHeader, useLiveRefresh } from '../../app/AppShell';
 import { useLoad } from '../../app/useLoad';
 import { useMe } from '../../app/auth';
 import { useBranch } from '../../app/branch';
-import { loadCashboxes, opId, rpc, useAccountName, type Cashbox, type StockRow } from '../../app/ledgerApi';
+import { loadCashboxes, opId, pickBox, rpc, useAccountName, type Cashbox, type StockRow } from '../../app/ledgerApi';
 import { ItemPicker } from '../../app/ItemPicker';
 import { supabase } from '../../lib/supabase';
 import { errorMessage } from '../../lib/errors';
@@ -200,7 +200,7 @@ function PartnerDialog({ partner, others, onOpenChange, onDone }: { partner: Par
   const [capKind, setCapKind] = useState<CapitalKind>('cash');
   const [capAmount, setCapAmount] = useState('');
   const [capDate, setCapDate] = useState(cairoDay(new Date()));
-  const [cashbox, setCashbox] = useState('');
+  const [chosen, setCashbox] = useState('');
   const [lines, setLines] = useState<GoodsLine[]>([{ item: '', qty: '1', cost: '' }]);
   const ids = useMemo(() => (partner ? { partner: crypto.randomUUID(), cap: opId() } : null), [partner]);
   const lists = useLoad(async () => {
@@ -208,9 +208,7 @@ function PartnerDialog({ partner, others, onOpenChange, onDone }: { partner: Par
     const [cbs, items] = await Promise.all([loadCashboxes(), rpc<StockRow[]>('items_stock')]);
     return { cbs, items };
   }, [partner === 'new']);
-  useEffect(() => {
-    if (!cashbox && lists.data?.cbs.length) setCashbox(lists.data.cbs[0].id);
-  }, [lists.data, cashbox]);
+  const cashbox = pickBox(lists.data?.cbs, chosen);
   // تهيئة النافذة قبل ما تترسم: اللي بيتكتب أول ما تفتح ما يتمسحش
   useLayoutEffect(() => {
     if (!partner) return;
@@ -272,7 +270,7 @@ function PartnerDialog({ partner, others, onOpenChange, onDone }: { partner: Par
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t('common.cancel')}
           </Button>
-          <Button variant="primary" needsNet loading={busy || (isNew && !lists.data && !lists.error)} onClick={() => void save()} data-testid="partner-save">
+          <Button variant="primary" needsNet loading={busy || (isNew && !lists.data && !lists.error)} disabled={isNew && capKind === 'cash' && capAmount.trim() !== '' && !cashbox} onClick={() => void save()} data-testid="partner-save">
             {t('common.save')}
           </Button>
         </>
@@ -423,7 +421,7 @@ function MoneyDialog({ target, onOpenChange, onDone }: { target: { p: PartnerRow
   const [kind, setKind] = useState<CapitalKind>('cash');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(cairoDay(new Date()));
-  const [cashbox, setCashbox] = useState('');
+  const [chosen, setCashbox] = useState('');
   const [lines, setLines] = useState<GoodsLine[]>([{ item: '', qty: '1', cost: '' }]);
   const [note, setNote] = useState('');
   const [fromCapital, setFromCapital] = useState(false);
@@ -445,9 +443,7 @@ function MoneyDialog({ target, onOpenChange, onDone }: { target: { p: PartnerRow
     setFromCapital(false);
     setErr(null);
   }, [target]);
-  useEffect(() => {
-    if (!cashbox && lists.data?.cbs.length) setCashbox(lists.data.cbs[0].id);
-  }, [lists.data, cashbox]);
+  const cashbox = pickBox(lists.data?.cbs, chosen);
   async function save() {
     if (!target) return;
     setErr(null);

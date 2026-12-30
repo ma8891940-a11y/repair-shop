@@ -747,13 +747,21 @@ function LinesDialog({ mode, open, onOpenChange, items, suppliers, onDone, prese
     setReason('');
     setScan('');
     setCbsReady(false);
+    setCbs([]);
+    setCashbox('');
+    // فتحة تانية على فرع تاني قبل ما الرد يوصل: الرد القديم بيتساب
+    let on = true;
     void loadCashboxes()
       .then((c) => {
+        if (!on) return;
         setCbs(c);
         setCashbox(mode === 'purchase' ? '' : (c[0]?.id ?? ''));
       })
       .catch(() => undefined)
-      .finally(() => setCbsReady(true));
+      .finally(() => on && setCbsReady(true));
+    return () => {
+      on = false;
+    };
     // بيتصفّر لما الفورم يتفتح بس (مش مع كل تحديث للصفحة، وإلا السطور بتضيع وانت بتكتب)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, mode]);

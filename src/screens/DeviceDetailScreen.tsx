@@ -431,6 +431,7 @@ export function DeviceDetailScreen({ overlay = false }: { overlay?: boolean }) {
               {(profile.role !== 'reception' || !readExtras(shop.extras).link_inventory) && (
                 <PartsPanel
                   deviceId={id}
+                  branchId={d.branch_id}
                   status={d.status}
                   onChanged={() => {
                     setMoneyVer((v) => v + 1);

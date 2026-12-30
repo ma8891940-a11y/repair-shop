@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { cacheGet, cacheSet, localDb } from '../offline/outbox';
 import { supabase } from '../lib/supabase';
-import { BRANCH_HEADER, getBranchHeader } from '../lib/branchHeader';
+import { BRANCH_HEADER, branchOfOp, getBranchHeader, rememberCashboxes } from '../lib/branchHeader';
 import type { SourceType } from '../lib/ledger';
 import { useBranch } from './branch';
 import { withMaster } from './masterAsk';
@@ -127,9 +127,6 @@ export interface DeviceMoney {
 }
 export type StatementKind = 'cashbox' | 'customer' | 'supplier' | 'employee' | 'partner' | 'linked';
 
-/** فرع كل خزنة (من آخر قايمة خزن اتحمّلت) */
-const cashboxBranch = new Map<string, string>();
-
 /**
  * بينادي دالة في قاعدة البيانات وبيرمي الخطأ لو فشلت.
  * B: لو العملية على خزنة، بتتسجل في فرع الخزنة دي (مش لازم يكون الفرع المعروض)، و branch بيحدد الفرع صراحة.
@@ -137,7 +134,7 @@ const cashboxBranch = new Map<string, string>();
 export async function rpc<T>(fn: string, args: Record<string, unknown> = {}, o: { branch?: string | null } = {}): Promise<T> {
   // خزنة فاضية (القايمة لسه ما وصلتش): رسالة واضحة بدل خطأ 400 من السيرفر
   if (args.p_cashbox === '') throw { message: 'E_BAD_ACCOUNT', code: 'P0001' };
-  const b = o.branch ?? (typeof args.p_cashbox === 'string' ? cashboxBranch.get(args.p_cashbox) : undefined);
+  const b = o.branch ?? branchOfOp(args);
   // C3: لو العملية محتاجة كلمة السر الرئيسية، بتتسأل وبتتعاد مرة واحدة
   return withMaster(async () => {
     let q = supabase.rpc(fn, args);
@@ -171,29 +168,43 @@ export function cashboxesFor<T extends { branch_id?: string | null }>(list: T[],
   return list.filter((c) => !c.branch_id || c.branch_id === branch);
 }
 
-/** الخزن اللي ينفع تستقبل فلوس (لصاحب المحل والاستقبال) */
-export async function loadCashboxes(): Promise<Cashbox[]> {
+/**
+ * الخزن اللي ينفع تستقبل فلوس: خزن الفرع الشغال بس، فأول خزنة بتتختار لوحدها عمرها ما تبقى بتاعة فرع تاني.
+ * branch: فرع معيّن بدل الشغال (فرع الجهاز أو الشيك). null = كل الخزن.
+ */
+export async function loadCashboxes(branch?: string | null): Promise<Cashbox[]> {
+  const list = await loadAllCashboxes();
+  return cashboxesFor(list, branch === undefined ? getBranchHeader() : branch);
+}
+
+/** الخزنة المختارة لو لسه في القايمة المعروضة، وإلا أول واحدة: اختيار من فتحة فاتت على فرع تاني ما بيتبعتش أبدًا */
+export const pickBox = (list: { id: string }[] | null | undefined, chosen: string): string => (list?.some((c) => c.id === chosen) ? chosen : (list?.[0]?.id ?? ''));
+
+/** كل الخزن من كل الفروع (التحويل بين الخزن، أو لما الفرع بيتحدد بعدين) */
+export async function loadAllCashboxes(): Promise<Cashbox[]> {
   // البند 14: آخر قايمة خزن بتتحفظ على الجهاز، فالبيع والدفعة من غير نت بيتسجلوا على خزنة صح
   try {
     const { data, error } = await supabase.from('accounts').select('id, code, name, method, holder_id, active, branch_id').eq('kind', 'cash').eq('active', true).is('deleted_at', null).order('created_at');
     if (error) throw error;
     const list = sortCashboxes((data ?? []) as Cashbox[]);
-    for (const c of list) if (c.branch_id) cashboxBranch.set(c.id, c.branch_id);
+    rememberCashboxes(list);
     void cacheSet(localDb(), 'cashboxes', list).catch(() => undefined);
     return list;
   } catch (e) {
     const c = await cacheGet<Cashbox[]>(localDb(), 'cashboxes').catch(() => null);
     if (c) {
-      for (const x of c.value) if (x.branch_id) cashboxBranch.set(x.id, x.branch_id);
+      rememberCashboxes(c.value);
       return c.value;
     }
     throw e;
   }
 }
 
-/** ترتيب ثابت للخزن: كاش الدرج الأول، وبعدين باقي الأساسية بالترتيب ده، وبعدين المضافة */
+/** ترتيب ثابت للخزن: كاش الدرج الأول، وبعدين باقي الأساسية بالترتيب ده، وبعدين المضافة. خزن الفروع التانية من غير كود، فبتترتب بطريقة الدفع (الكاش الأول برضه) */
 const CASH_ORDER = ['cash_cash', 'cash_wallet', 'cash_instapay', 'cash_bank_transfer', 'cash_card', 'cash_installments'];
-export function sortCashboxes<T extends { code: string | null }>(list: T[]): T[] {
-  const rank = (c: T) => (c.code && CASH_ORDER.includes(c.code) ? CASH_ORDER.indexOf(c.code) : CASH_ORDER.length);
+export function sortCashboxes<T extends { code: string | null; method?: string | null }>(list: T[]): T[] {
+  const n = CASH_ORDER.length;
+  const at = (code: string) => (CASH_ORDER.includes(code) ? CASH_ORDER.indexOf(code) : n);
+  const rank = (c: T) => (c.code && at(c.code) < n ? at(c.code) : n + at(`cash_${c.method}`));
   return [...list].sort((a, b) => rank(a) - rank(b));
 }

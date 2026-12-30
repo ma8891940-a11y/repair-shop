@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { supabase } from '../lib/supabase';
 import { uploadDevicePhoto } from '../lib/photos';
-import { BRANCH_HEADER, getBranchHeader } from '../lib/branchHeader';
+import { BRANCH_HEADER, branchOfOp } from '../lib/branchHeader';
 import { useAuth } from '../app/auth';
 import { PROJECT_REF } from '../lib/project';
 import { approveOverpay, enqueue, failedItems, flush, heldWork, isDuplicate, isNetworkError, localDb, pendingCount, retryFailed, type HeldWork, type OpKind, type OutboxItem, type Owner, type Runner, type RunResult } from './outbox';
@@ -243,7 +243,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   const queue = useCallback(
     async (kind: OpKind, id: string, payload: Record<string, unknown>) => {
       if (!me) throw new Error('E_AUTH_REQUIRED');
-      await enqueue(localDb(), me, kind, id, payload, Date.now(), getBranchHeader());
+      await enqueue(localDb(), me, kind, id, payload, Date.now(), branchOfOp(payload));
       await refresh();
       void syncNow();
     },

@@ -80,6 +80,9 @@ describe('ترتيب الخزن', () => {
     const { sortCashboxes } = await import('../app/ledgerApi');
     const r = sortCashboxes([{ code: 'cash_bank_transfer' }, { code: null }, { code: 'cash_wallet' }, { code: 'cash_cash' }]);
     expect(r.map((x) => x.code)).toEqual(['cash_cash', 'cash_wallet', 'cash_bank_transfer', null]);
+    // خزن فرع تاني (من غير كود): الكاش الأول، وبعد خزن الرئيسي
+    const b = sortCashboxes([{ code: null, method: 'wallet' }, { code: null, method: 'card' }, { code: null, method: 'cash' }, { code: 'cash_card', method: 'card' }]);
+    expect(b.map((c) => c.code ?? c.method)).toEqual(['cash_card', 'cash', 'wallet', 'card']);
   });
 });
 
