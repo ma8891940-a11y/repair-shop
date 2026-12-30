@@ -27,6 +27,20 @@ describe('الفلوس بالقروش', () => {
     expect(parsePounds('١٥٠')).toBe(15000);
     expect(parsePounds('١٥٠٫٧٥')).toBe(15075);
   });
+  it('الفاصلة: قروش أو آلاف حسب مكانها، والملخبط بيترفض (K5)', () => {
+    for (const v of ['150,50', '١٥٠،٥٠', '150٫50', '١٥٠,٥٠', ' 150 , 50 ']) expect(parsePounds(v), v).toBe(15050);
+    expect(parsePounds('150,5')).toBe(15050);
+    expect(parsePounds('0,50')).toBe(50);
+    expect(parsePounds('1500,75')).toBe(150075);
+    expect(parsePounds('1,500')).toBe(150000);
+    expect(parsePounds('١،٥٠٠')).toBe(150000);
+    expect(parsePounds('1,500.50')).toBe(150050);
+    expect(parsePounds('1,234,567')).toBe(123456700);
+    for (const v of ['1,50,000', '1,500,50', '150,', ',50', '0,500', '1,2345', '1500,000', '150٬50', '1.500,50', '1,500,', '1,,500', '15,0.5']) expect(parsePounds(v), v).toBeNull();
+  });
+  it('اللي بيتعرض بيتقري زي ما هو', () => {
+    for (const v of [0, 5, 50, 15050, 125000, 150050, 1999999999]) expect(parsePounds(formatPounds(v))).toBe(v);
+  });
   it('يرفض المدخلات الغلط', () => {
     expect(parsePounds('')).toBeNull();
     expect(parsePounds('abc')).toBeNull();
