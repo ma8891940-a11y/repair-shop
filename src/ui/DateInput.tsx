@@ -50,7 +50,7 @@ export function DateInput({ value, onChange, onPick, ...rest }: Omit<ComponentPr
             disabled={rest.disabled}
             aria-label={t('common.pickDate')}
             title={t('common.pickDate')}
-            className="grid size-9 shrink-0 place-items-center rounded-md border border-line bg-sunken/60 text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_var(--accent-soft)] disabled:opacity-60"
+            className="grid size-11 shrink-0 place-items-center rounded-control border border-line-strong bg-surface text-fg-2 transition-colors duration-150 hover:border-fg-2 hover:text-fg focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_var(--accent-soft)] disabled:opacity-60"
             data-testid={testid ? `${testid}-cal` : undefined}
           >
             <CalendarDays className="size-4" aria-hidden />
@@ -91,7 +91,7 @@ function MonthGrid({ selected, onPick }: { selected: string | null; onPick: (iso
   const title = new Intl.DateTimeFormat(tag, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(first);
   const canPrev = ym.y > 2000 || ym.m > 0;
   const canNext = ym.y < 2099 || ym.m < 11;
-  const arrow = 'grid size-8 place-items-center rounded-md text-fg-2 hover:bg-sunken hover:text-fg disabled:opacity-40';
+  const arrow = 'grid size-11 place-items-center rounded-control text-fg-2 hover:bg-sunken hover:text-fg disabled:opacity-40';
   return (
     <div className="flex flex-col gap-2" data-testid="date-picker">
       <div className="flex items-center justify-between">
@@ -126,7 +126,7 @@ function MonthGrid({ selected, onPick }: { selected: string | null; onPick: (iso
               aria-label={isoToDmy(iso)}
               aria-pressed={on}
               className={cn(
-                'num h-9 rounded-md text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_var(--accent-soft)]',
+                'num h-11 rounded-control text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_var(--accent-soft)]',
                 on ? 'bg-accent font-semibold text-on-accent' : 'text-fg hover:bg-sunken',
                 !on && iso === today && 'border border-accent',
               )}

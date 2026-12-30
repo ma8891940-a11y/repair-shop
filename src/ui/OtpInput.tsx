@@ -76,9 +76,9 @@ export function OtpInput({ value, onChange, length = 6, invalid, disabled, label
             if (v) focus(i + 1);
           }}
           className={cn(
-            'num size-12 rounded-md border bg-sunken/70 text-center text-xl text-fg transition-[border-color,box-shadow] duration-150 focus:outline-none sm:size-14',
-            d ? 'border-[rgb(var(--accent-rgb)/0.5)]' : 'border-line',
-            'focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft),0_0_18px_-4px_var(--accent-glow)]',
+            'num size-12 rounded-control border bg-surface text-center text-xl text-fg transition-[border-color,box-shadow] duration-150 focus:outline-none sm:size-14',
+            d ? 'border-accent' : 'border-line-strong',
+            'focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]',
             invalid && 'border-danger',
           )}
         />

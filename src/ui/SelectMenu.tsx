@@ -128,7 +128,7 @@ export const SelectMenu = forwardRef<HTMLSelectElement, SelectMenuProps>(functio
             });
           }}
           aria-label={rest['aria-label'] ?? sel.current?.labels?.[0]?.textContent ?? undefined}
-          className="select-menu z-[70] max-h-[min(60dvh,var(--radix-dropdown-menu-content-available-height))] min-w-[var(--radix-dropdown-menu-trigger-width)] max-w-[92vw] overflow-y-auto rounded-md border border-line-strong bg-overlay p-1 text-fg shadow-2"
+          className="select-menu z-[70] max-h-[min(60dvh,var(--radix-dropdown-menu-content-available-height))] min-w-[var(--radix-dropdown-menu-trigger-width)] max-w-[92vw] overflow-y-auto rounded-control border border-line-strong bg-overlay p-1 text-fg shadow-2"
           data-testid={rest['data-testid' as keyof typeof rest] ? `${String(rest['data-testid' as keyof typeof rest])}-menu` : 'select-menu'}
         >
           {searchable && (

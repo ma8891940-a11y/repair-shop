@@ -28,7 +28,7 @@ export function Alert({ tone = 'info', title, children, className, action }: { t
       animate={tone === 'danger' ? { x: [0, -6, 6, -4, 4, -2, 0], opacity: 1 } : { opacity: 1, y: 0 }}
       transition={{ duration: tone === 'danger' ? 0.36 : 0.18 }}
       role={tone === 'danger' ? 'alert' : 'status'}
-      className={cn('flex gap-2.5 rounded-md border px-3 py-2.5 text-sm text-fg', toneCls[tone], className)}
+      className={cn('flex gap-2.5 rounded-card border px-3 py-2.5 text-sm text-fg', toneCls[tone], className)}
     >
       <span className="mt-0.5 shrink-0" aria-hidden>
         {toneIcon[tone]}
@@ -49,9 +49,9 @@ export function Skeleton({ className }: { className?: string }) {
 export function EmptyState({ icon, line, title, children, action }: { icon?: ReactNode; line?: LineIconName; title: ReactNode; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-2 px-6 py-10 text-center">
-      {line ? <LineIcon name={line} size={56} className="mb-1 opacity-90" /> : icon && <div className="mb-1 grid size-11 place-items-center rounded-lg border border-glass-border bg-raised text-fg-3">{icon}</div>}
+      {line ? <LineIcon name={line} size={56} className="mb-1 opacity-90" /> : icon && <div className="mb-1 grid size-11 place-items-center rounded-card border border-line bg-raised text-fg-2">{icon}</div>}
       <div className="text-base font-semibold text-fg">{title}</div>
-      {children && <p className="max-w-sm text-sm text-fg-3">{children}</p>}
+      {children && <p className="max-w-sm text-sm text-fg-2">{children}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   );

@@ -108,8 +108,8 @@ export function AppShell() {
       void supabase.removeChannel(ch);
     };
   }, [shop.id]);
-  // جوه البرنامج: نفس خطوط الخلفية، ثابتة وأهدى (الأداء)
-  useBackground('still');
+  // جوه البرنامج: من غير خطوط خلفية خالص (docs/DESIGN.md: الخلفية المتحركة للافتتاحية والدخول بس)
+  useBackground('off');
   const owner = profile.role === 'owner';
   const front = profile.role === 'owner' || profile.role === 'reception';
 

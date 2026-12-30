@@ -10,18 +10,19 @@ type Size = 'sm' | 'md' | 'lg' | 'icon';
 
 const variants: Record<Variant, string> = {
   primary:
-    'bg-accent text-on-accent font-semibold hover:bg-accent-hover shadow-[0_0_0_1px_rgb(var(--accent-rgb)/0.6),0_8px_24px_-8px_var(--accent-glow),inset_0_1px_0_rgb(255_255_255/0.25)]',
-  secondary: 'glass text-fg hover:border-glass-border-strong hover:bg-raised',
+    'bg-accent text-on-accent font-semibold hover:bg-accent-hover',
+  secondary: 'bg-surface text-fg border border-line hover:bg-raised hover:border-line-strong',
   outline: 'bg-transparent text-fg border border-line-strong hover:border-accent hover:text-accent',
   ghost: 'bg-transparent text-fg-2 hover:bg-raised/70 hover:text-fg',
   danger: 'bg-danger-soft text-danger border border-[color-mix(in_srgb,var(--danger)_40%,transparent)] hover:bg-[color-mix(in_srgb,var(--danger)_18%,transparent)]',
 };
 
+// اللمس 44 على الأقل على الموبايل. lg (56) للزرار الأساسي بتاع الشاشة
 const sizes: Record<Size, string> = {
-  sm: 'h-7 px-2.5 text-sm gap-1.5 rounded-sm',
-  md: 'h-9 px-3.5 text-base gap-2 rounded-md',
-  lg: 'h-11 px-5 text-md gap-2 rounded-md',
-  icon: 'h-9 w-9 justify-center rounded-md',
+  sm: 'h-9 px-3 text-sm gap-1.5 rounded-control max-sm:h-11',
+  md: 'h-11 px-4 text-base gap-2 rounded-control',
+  lg: 'h-14 px-6 text-md gap-2 rounded-control',
+  icon: 'h-11 w-11 justify-center rounded-control',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -35,7 +36,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   needsNet?: boolean;
 }
 
-/** زرار برد فعل ضغط (بيصغر شوية) وتوهج للزرار الأساسي */
+/** زرار برد فعل ضغط (بيصغر شوية). الأساسي (primary) واحد في الشاشة */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { variant = 'secondary', size = 'md', loading, icon, shortcut, tip, className, children, disabled, type = 'button', needsNet, ...rest },
   ref,

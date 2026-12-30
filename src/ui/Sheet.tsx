@@ -18,7 +18,7 @@ export function Sheet({ open, onOpenChange, title, description, actions, childre
   return (
     <RD.Root open={open} onOpenChange={onOpenChange}>
       <RD.Portal>
-        <RD.Overlay className="fixed inset-0 z-40 bg-[rgb(4_8_10/0.45)] backdrop-blur-[2px] data-[state=open]:animate-[fade-in_160ms_ease-out]" />
+        <RD.Overlay className="fixed inset-0 z-40 bg-[var(--scrim)] data-[state=open]:animate-[fade-in_160ms_ease-out]" />
         <RD.Content
           dir={i18n.dir()}
           data-testid={testid}
@@ -27,14 +27,14 @@ export function Sheet({ open, onOpenChange, title, description, actions, childre
             'data-[state=open]:animate-[sheet-in_220ms_cubic-bezier(0.2,0.8,0.2,1)]',
           )}
         >
-          <div className="flex shrink-0 items-start justify-between gap-3 border-b border-glass-border px-5 py-4">
+          <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line px-5 py-4">
             <div className="min-w-0">
               <RD.Title className="text-md font-semibold text-fg">{title}</RD.Title>
               {description && <RD.Description className="mt-1 text-sm text-fg-3">{description}</RD.Description>}
             </div>
             <div className="flex shrink-0 items-center gap-1">
               {actions}
-              <RD.Close className="rounded-sm p-1 text-fg-3 hover:bg-raised hover:text-fg" aria-label={t('common.close')}>
+              <RD.Close className="-m-2 grid size-11 shrink-0 place-items-center rounded-control text-fg-2 hover:bg-raised hover:text-fg" aria-label={t('common.close')}>
                 <X className="size-4" />
               </RD.Close>
             </div>

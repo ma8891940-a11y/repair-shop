@@ -11,13 +11,13 @@ export function Checkbox({ checked, onChange, label, className }: { checked: boo
         id={id}
         checked={checked}
         onCheckedChange={(v) => onChange(v === true)}
-        className="grid size-4 place-items-center rounded-xs border border-line-strong bg-sunken transition-colors data-[state=checked]:border-accent data-[state=checked]:bg-accent"
+        className="grid size-5 shrink-0 place-items-center rounded-xs border border-line-strong bg-surface transition-colors data-[state=checked]:border-accent data-[state=checked]:bg-accent"
       >
         <RC.Indicator>
           <Check className="size-3 text-on-accent" strokeWidth={3} />
         </RC.Indicator>
       </RC.Root>
-      <label htmlFor={id} className="cursor-pointer text-sm text-fg">
+      <label htmlFor={id} className="cursor-pointer text-sm text-fg max-sm:py-3">
         {label}
       </label>
     </div>
@@ -32,10 +32,10 @@ export function ChipToggle({ pressed, onChange, children }: { pressed: boolean; 
       aria-pressed={pressed}
       onClick={() => onChange(!pressed)}
       className={cn(
-        'inline-flex h-7 items-center gap-1.5 rounded-full border px-3 text-sm transition-[background-color,border-color,color] duration-150',
+        'inline-flex h-9 items-center gap-1.5 rounded-control border px-3 max-sm:h-11 text-sm transition-[background-color,border-color,color] duration-150',
         pressed
           ? 'border-accent bg-accent-soft text-fg'
-          : 'border-line bg-transparent text-fg-2 hover:border-line-strong hover:text-fg',
+          : 'border-line-strong bg-surface text-fg-2 hover:border-fg-2 hover:text-fg',
       )}
     >
       <span className={cn('size-1.5 rounded-full transition-colors', pressed ? 'bg-accent' : 'bg-line-strong')} aria-hidden />

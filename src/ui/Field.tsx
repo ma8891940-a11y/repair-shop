@@ -12,8 +12,8 @@ import { cn } from './cn';
 import { SelectMenu, type SelectMenuProps } from './SelectMenu';
 
 const control =
-  'w-full rounded-md border border-line bg-sunken/60 text-fg transition-[border-color,box-shadow,background-color] duration-150 ' +
-  'hover:border-line-strong focus:border-accent focus:bg-sunken focus:outline-none focus:shadow-[0_0_0_3px_var(--accent-soft)] ' +
+  'w-full rounded-control border border-line-strong bg-surface text-fg transition-[border-color,box-shadow,background-color] duration-150 ' +
+  'hover:border-fg-2 focus:border-accent focus:outline-none focus:shadow-[0_0_0_3px_var(--accent-soft)] ' +
   'aria-[invalid=true]:border-danger aria-[invalid=true]:shadow-[0_0_0_3px_var(--danger-soft)] disabled:opacity-60';
 
 type InputProps = InputHTMLAttributes<HTMLInputElement> & {
@@ -26,7 +26,7 @@ type InputProps = InputHTMLAttributes<HTMLInputElement> & {
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(function Input({ className, mono, suffix, leading, ...rest }, ref) {
   // الوحدة (ج.م) بتتحط في بداية السطر العربي (يمين)، والرقم اتجاهه LTR فبيبدأ من الشمال، فما يتداخلوش
-  const input = <input ref={ref} className={cn(control, 'h-9 px-3 text-base', mono && 'num', suffix ? 'ps-12' : '', className)} {...rest} />;
+  const input = <input ref={ref} className={cn(control, 'h-11 px-3 text-base', mono && 'num', suffix ? 'ps-12' : '', className)} {...rest} />;
   const withSuffix = suffix ? (
     <div className="relative min-w-0">
       {input}
@@ -52,7 +52,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
 });
 
 export const Select = forwardRef<HTMLSelectElement, SelectMenuProps>(function Select({ className, ...rest }, ref) {
-  return <SelectMenu ref={ref} wrapClassName="block min-w-0" className={cn(control, 'h-9 pe-8 ps-3 text-base', className)} {...rest} />;
+  return <SelectMenu ref={ref} wrapClassName="block min-w-0" className={cn(control, 'h-11 pe-8 ps-3 text-base', className)} {...rest} />;
 });
 
 interface FieldProps {
