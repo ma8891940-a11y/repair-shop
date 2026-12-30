@@ -60,36 +60,6 @@ const noProofColumn = (e: unknown) => {
   return code === 'PGRST204' && /'intake_attestation(_name)?'/.test(message ?? '');
 };
 
-interface NewCustomer {
-  id: string;
-  name?: string;
-  area?: string | null;
-}
-/** العميل الجديد اللي الفورم دي سجّلته (بنفس رقمها) في محاولة قبل كده: الاسم والمنطقة بيبقوا اللي على الشاشة */
-export async function fixCustomer(c: NewCustomer | null, H: Wrap = (q) => q): Promise<boolean> {
-  if (!c) return true;
-  const { data, error } = await H(supabase.from('customers').update({ name: c.name, area: c.area })).eq('id', c.id).select('id');
-  if (error) throw error;
-  return data?.length === 1;
-}
-
-/**
- * الجهاز اتسجل في محاولة قبل كده من نفس الفورم (والرد كان خطأ)، والموظف ممكن يكون صلّح حاجة بعدها: المتسجل بيبقى اللي على الشاشة.
- * الجهاز ما بيتنقلش لعميل تاني أبدًا، والجهاز اللي حد بدأ شغل عليه ما بيتلمسش. false = فضل بالبيانات الأولى
- */
-export async function fixIntake(p: Record<string, unknown>, H: Wrap = (q) => q): Promise<boolean> {
-  const d = p.device as Record<string, unknown>;
-  const edits = Object.fromEntries(['brand', 'model', 'imei', 'color', 'device_type', 'accessories', 'issue', 'cosmetic_condition', 'priority', 'est_minutes', 'pickup_on'].filter((k) => k in d).map((k) => [k, d[k]]));
-  // صفر صفوف = الصلاحية أو الحالة ما تسمحش
-  const one = (r: { data: unknown[] | null; error: unknown }) => {
-    if (r.error) throw r.error;
-    return r.data?.length === 1;
-  };
-  if (!one(await H(supabase.from('devices').update(edits)).eq('id', d.id as string).eq('status', 'received').select('id'))) return false;
-  const cost = one(await H(supabase.from('device_costs').update({ estimated_cost: (p.cost as { estimated_cost?: unknown }).estimated_cost ?? null })).eq('device_id', d.id as string).is('final_cost', null).select('id'));
-  return (await fixCustomer(p.customer as NewCustomer | null, H)) && cost;
-}
-
 /** تنفيذ عملية من الطابور على السيرفر */
 export async function runItem(item: OutboxItem, token?: string): Promise<RunResult> {
   const p = item.payload;
@@ -137,7 +107,6 @@ export async function runItem(item: OutboxItem, token?: string): Promise<RunResu
       }
       await insertOnce('device_costs', p.cost as Record<string, unknown>, H);
       if (p.check) await insertOnce('device_checks', p.check as Record<string, unknown>, H);
-      const kept = !!had.data && !!p.edited && !(await fixIntake(p, H));
       const dev = p.device as { id: string };
       // كلمة السر قبل المسار: لو المسار اترفض، ما تفضلش واقفة على الجهاز
       if (p.lock) {
@@ -152,8 +121,6 @@ export async function runItem(item: OutboxItem, token?: string): Promise<RunResu
           if (error) throw error;
         }
       }
-      // الباقي وصل، بس التعديل اللي الموظف كتبه ما اتسجلش: لازم يعرف
-      if (kept) throw new Error('E_INTAKE_KEPT');
       return { ok: true };
     }
     if (item.kind === 'photo') {
