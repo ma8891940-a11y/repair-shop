@@ -265,7 +265,7 @@ export function CustomerProfileScreen() {
       <Panel elevated glow className="mb-4 p-5">
         <div className="flex flex-wrap items-center gap-4">
           <div className="grid size-12 place-items-center rounded-lg border border-glass-border bg-raised text-lg font-semibold text-fg-2">{c.name.trim().charAt(0)}</div>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-36 flex-1">
             <h1 className="truncate text-xl font-semibold text-fg">
               <bdi>{c.name}</bdi>
             </h1>

@@ -46,8 +46,33 @@ test('المقاسات: المبلغ والحالة كاملين على 360، و
   // الورق: ارتفاع السطر ثابت (22.4) ومش مربوط بمقاس كلام الشاشات
   await page.goto(`/#/print/receipt/${id}`);
   await expect(page.locator('article').first()).toHaveCSS('line-height', '22.4px');
+  expect(await page.locator('article').first().evaluate((e) => {
+    const x = document.createElement('p');
+    x.className = 'text-xs';
+    e.append(x);
+    const c = getComputedStyle(x);
+    const v = [c.fontSize, c.lineHeight];
+    x.remove();
+    return v;
+  })).toEqual(['12px', '17.6px']);
+  // فلتر الفترة في الوضع المالي: كل اسم سطر واحد جوه زراره
+  await page.setViewportSize({ width: 360, height: 844 });
+  await page.goto('/#/finance');
+  await expect(page.getByRole('radiogroup').first()).toBeVisible();
+  expect.soft(await broken(page, '[role=radiogroup] > [role=radio]'), 'فلتر الفترة على 360').toEqual([]);
   // صفحة العميل: أطول حالة جنب رقم الطلب
   await db.query(`update devices set status = 'awaiting_approval' where id = $1`, [id]);
+  // والمبلغ اللي العميل بيشوفه كامل، مهما كبر
+  for (const minor of [1250050, 1234567850]) {
+    await db.query('update device_costs set estimated_cost = $2 where device_id = $1', [id, minor]);
+    for (const width of [360, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(`/#/t/${rows[0].tracking_token}`);
+      await page.reload();
+      await expect(page.getByTestId('track-estimated')).toContainText((minor / 100).toLocaleString('en-US', { minimumFractionDigits: 2 }));
+      expect.soft(await broken(page, '[data-testid^=track-] dd'), `مبلغ التتبع ${minor} على ${width}`).toEqual([]);
+    }
+  }
   await db.end();
   for (const width of [360, 390]) {
     await page.setViewportSize({ width, height: 844 });

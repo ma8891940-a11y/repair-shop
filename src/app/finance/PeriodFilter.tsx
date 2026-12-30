@@ -40,7 +40,7 @@ export function PeriodFilter({ value, onChange }: { value: Period; onChange: (p:
             role="radio"
             aria-checked={value.kind === k}
             onClick={() => onChange({ kind: k, from: value.from ?? today, to: value.to ?? today })}
-            className={cn('h-7 rounded-sm px-3 text-sm transition-colors', value.kind === k ? 'bg-accent-soft text-fg' : 'text-fg-3 hover:text-fg')}
+            className={cn('h-7 whitespace-nowrap rounded-sm px-3 text-sm transition-colors max-sm:text-xs', value.kind === k ? 'bg-accent-soft text-fg' : 'text-fg-3 hover:text-fg')}
           >
             {t(`fin.periods.${k}`)}
           </button>
