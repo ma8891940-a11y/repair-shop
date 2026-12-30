@@ -11,6 +11,7 @@ import { Button } from '../ui/Button';
 import { Alert, EmptyState, ErrorState, Skeleton } from '../ui/Feedback';
 import { StatusBadge } from '../ui/StatusBadge';
 import { cn } from '../ui/cn';
+import { FitText } from '../ui/viz';
 import { RatingBox } from './RatingBox';
 import { trackingPhotoUrls } from '../lib/photos';
 
@@ -251,7 +252,7 @@ function Item({ label, value, mono, testId }: { label: string; value: string; mo
   return (
     <div data-testid={testId} className="min-w-0 rounded-md border border-glass-border bg-sunken/40 px-3 py-2">
       <dt className="readout-label">{label}</dt>
-      <dd className={cn('mt-0.5 truncate text-fg', mono && 'num')}>{value}</dd>
+      <dd className={cn('mt-0.5 break-words text-fg', mono && 'num @container')}>{mono ? <FitText>{value}</FitText> : value}</dd>
     </div>
   );
 }

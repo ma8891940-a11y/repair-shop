@@ -103,7 +103,9 @@ export const uniq = (p: string) => `${p}-${Date.now()}-${Math.random().toString(
 export const PASS = 'Secure#2026x';
 
 export async function noHorizontalScroll(page: Page) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  // عرض الشاشة المطلوب، مش innerWidth: على الموبايل بيكبر مع الصفحة الأعرض، فكان بيقول صفر والعيب موجود
+  const width = page.viewportSize()!.width;
+  const overflow = (await page.evaluate(() => document.documentElement.scrollWidth)) - width;
   expect(overflow).toBeLessThanOrEqual(1);
 }
 

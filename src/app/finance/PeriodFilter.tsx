@@ -40,14 +40,14 @@ export function PeriodFilter({ value, onChange }: { value: Period; onChange: (p:
             role="radio"
             aria-checked={value.kind === k}
             onClick={() => onChange({ kind: k, from: value.from ?? today, to: value.to ?? today })}
-            className={cn('h-7 rounded-sm px-3 text-sm transition-colors', value.kind === k ? 'bg-accent-soft text-fg' : 'text-fg-3 hover:text-fg')}
+            className={cn('h-7 whitespace-nowrap rounded-sm px-3 text-sm transition-colors max-sm:text-xs', value.kind === k ? 'bg-accent-soft text-fg' : 'text-fg-3 hover:text-fg')}
           >
             {t(`fin.periods.${k}`)}
           </button>
         ))}
       </div>
       {value.kind === 'custom' && (
-        <div className="flex items-center gap-1.5 text-sm">
+        <div className="flex flex-wrap items-center gap-1.5 text-sm">
           <input type="date" aria-label={t('fin.fromDate')} value={value.from ?? today} onChange={(e) => onChange({ ...value, from: e.target.value })} className="num h-8 rounded-md border border-line bg-sunken/60 px-2 text-fg focus:border-accent focus:outline-none" />
           <span className="text-fg-3">{t('fin.until')}</span>
           <input type="date" aria-label={t('fin.toDate')} value={value.to ?? today} onChange={(e) => onChange({ ...value, to: e.target.value })} className="num h-8 rounded-md border border-line bg-sunken/60 px-2 text-fg focus:border-accent focus:outline-none" />

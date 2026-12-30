@@ -63,7 +63,7 @@ export function FollowUpPanel({ branch, branchReady }: { branch: string | null; 
         <ul className="divide-y divide-glass-border" data-testid="follow-list">
           {list.map((d) => (
             <li key={d.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
-              <Link to={`/devices/${d.id}`} state={{ bg: location }} className="num w-[86px] shrink-0 text-fg hover:text-accent" dir="ltr">
+              <Link to={`/devices/${d.id}`} state={{ bg: location }} className="num min-w-[86px] whitespace-nowrap shrink-0 text-fg hover:text-accent" dir="ltr">
                 {d.order_no}
               </Link>
               <div className="min-w-0 flex-1">
